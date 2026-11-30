@@ -8,6 +8,7 @@ if [ ! -f "${OME_CONFIG}" ]; then
 	echo "Config not found at ${OME_CONFIG}; mount config.json there." >&2
 	exit 1
 fi
-j2 --filters=/tmp/j2_filters.py --format=json -o /app/.env /app/.env.j2 "${OME_CONFIG}"
+# The image's venv (uv venv in /) has Jinja2, through FastAPI.
+/.venv/bin/python /usr/local/lib/ome/render_config.py "${OME_CONFIG}" /app/.env.j2
 
 exec "$@"
