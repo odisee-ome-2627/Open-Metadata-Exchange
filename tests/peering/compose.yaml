@@ -16,6 +16,7 @@ services:
     hostname: node-a
     environment:
       OME_CONFIG: /run/secrets/node_a_config
+      OME_INNFEED_FLUSH_INTERVAL: 15  # seconds; 300 in production (#308)
     secrets:
       - node_a_config
     volumes:
@@ -30,6 +31,7 @@ services:
     hostname: node-b
     environment:
       OME_CONFIG: /run/secrets/node_b_config
+      OME_INNFEED_FLUSH_INTERVAL: 15  # seconds; 300 in production (#308)
     secrets:
       - node_b_config
     volumes:
