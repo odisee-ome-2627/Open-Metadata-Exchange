@@ -3,7 +3,11 @@ FROM debian:stable
 # gnupg1: pgpverify checks signed newgroup messages with gpg1 (Debian builds INN with
 # gpg=/usr/bin/gpg1). GnuPG 1.4 has no Ed25519, so library keys are RSA.
 # python3: library_keys.py checks the library keys at every start (see docker-entrypoint.sh).
-RUN apt-get update && apt-get install --yes --no-install-recommends gnupg1 inn2 j2cli netcat-traditional openssl python3 tini
+RUN apt-get update && apt-get install --yes --no-install-recommends \
+	busybox-syslogd gnupg1 inn2 j2cli netcat-traditional openssl python3 tini
+
+# INN logs through syslog: send every message to the output of the container (docker logs).
+COPY ./server_config/news_server/etc/syslog.conf /etc/syslog.conf
 
 COPY ./server_config/news_server/docker-entrypoint.sh /docker-entrypoint.sh
 COPY ./server_config/news_server/library_keys.py /usr/local/lib/ome/library_keys.py
@@ -14,7 +18,8 @@ COPY ./tools/docker_tools/j2_related/templatize.sh /tmp/templatize.sh
 COPY ./tools/docker_tools/j2_related/j2_filters.py /tmp/j2_filters.py
 
 COPY ./server_config/news_server/etc/news/* /etc/news/
-RUN chown root:root /etc/news -R
+# Group news: INN runs as news, and Debian keeps the files that can hold passwords at 640.
+RUN chown root:news /etc/news -R
 
 # Starting files of the data folders (active, history, spool folders). docker-entrypoint.sh copies
 # the missing ones into the volumes, which start empty when they are host folders.
