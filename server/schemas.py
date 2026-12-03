@@ -87,6 +87,22 @@ class NewsgroupPost(BaseModel):
     headers: dict
     body: str
 
+    @field_validator("headers")
+    @classmethod
+    def validate_headers(cls, headers: dict) -> dict:
+        """Called by Pydantic; raise ValueError when a header is not UTF-8.
+
+        pynntp decodes a raw 8bit header, such as a latin-1 Subject, with
+        surrogateescape, and such a str cannot become JSON or HTML later.
+        """
+        for key, value in headers.items():
+            try:
+                f"{key}: {value}".encode()
+            except UnicodeEncodeError as err:
+                msg = f"The header {key!r} is not UTF-8"
+                raise ValueError(msg) from err
+        return headers
+
 
 class Attachment(BaseModel):
     filename: str

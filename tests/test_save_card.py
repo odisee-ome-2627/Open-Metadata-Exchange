@@ -216,6 +216,24 @@ def test_a_card_this_node_cannot_read_gives_422(
     assert len(SavingPlugin.calls) == calls_before  # nothing half-empty is saved
 
 
+@pytest.mark.usefixtures("saving_plugin")
+@pytest.mark.thread_unsafe(reason="replaces ome_node.get_post and the plugin")
+def test_an_article_this_node_cannot_read_gives_422(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unreadable(channel: str, number: int) -> Post:
+        # pynntp gives the body as bytes, which pydantic reads only as UTF-8
+        latin_1 = NewsgroupPost(id=number, channel=channel, headers={}, body=b"\xe9")
+        return ome_node.from_post(latin_1)
+
+    monkeypatch.setattr(ome_node, "get_post", unreadable)
+    calls_before = len(SavingPlugin.calls)
+    response = client.post(SAVE_URL, json={"id": 7})
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert response.json() == {"detail": "This card cannot be read by this node"}
+    assert len(SavingPlugin.calls) == calls_before  # the plugin was never called
+
+
 def test_from_post_keeps_the_message_id() -> None:
     article = NewsgroupPost(
         id=7,
