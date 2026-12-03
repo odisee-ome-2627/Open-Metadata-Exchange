@@ -66,6 +66,10 @@ def libraries(config: dict) -> list[Library]:
         if missing:
             msg = f"{where} misses {', '.join(missing)}"
             raise ConfigError(msg)
+        # The name is rendered into control.ctl.local: a line break would add rules.
+        if not entry["name"].isprintable():
+            msg = f"{where}: name must not contain line breaks or control characters"
+            raise ConfigError(msg)
         namespace = entry["namespace"]
         if not NAMESPACE.fullmatch(namespace):
             msg = (

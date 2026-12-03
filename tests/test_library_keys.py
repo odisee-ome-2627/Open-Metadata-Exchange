@@ -46,6 +46,12 @@ def test_fingerprint_with_spaces_and_lower_case_is_accepted() -> None:
     assert found.fingerprint == FINGERPRINT
 
 
+def test_a_name_with_spaces_and_accents_is_accepted() -> None:
+    name = "Hogeschool Gent, Bibliothèque Ünïversité"
+    (found,) = library_keys.libraries({"libraries": [entry(name=name)]})
+    assert found.name == name
+
+
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
@@ -55,6 +61,9 @@ def test_fingerprint_with_spaces_and_lower_case_is_accepted() -> None:
         ({"namespace": "ome.Odisee"}, "lower"),
         ({"fingerprint": "ABC"}, "40 hexadecimal"),
         ({"public_key": " "}, "misses public_key"),
+        # The name is rendered into control.ctl.local: a line break would add rules.
+        ({"name": "HoGent\nnewgroup:*:*:doit"}, "control characters"),
+        ({"name": "HoGent\rrmgroup:*:*:doit"}, "control characters"),
     ],
 )
 def test_a_wrong_library_stops_the_node(changes: dict[str, str], message: str) -> None:
