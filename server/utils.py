@@ -180,7 +180,9 @@ def browse_results(sortby: str = "timestamp", per_page: int = 10) -> BrowseRespo
     plugin_by_slug = {slug: plugin for slug, _description, plugin in get_channels()}
     latest = [post_to_summary(x) for x in get_latest_articles(per_page)]
     for item in latest:
-        item.thumbnail = plugin_by_slug[item.micrositeSlug].logo
+        # A group of another node has no plugin here
+        channel_plugin = plugin_by_slug.get(item.micrositeSlug)
+        item.thumbnail = channel_plugin.logo if channel_plugin else ""
 
     tenant_slug = next(iter(plugin.newsgroups.keys()))
     return BrowseResponse(
@@ -222,7 +224,8 @@ def get_channel_summary(
     plugin = site_plugin
     plugin_by_slug = {slug: plugin for slug, _description, plugin in get_channels()}
 
-    channel_plugin = plugin_by_slug[channel_slug]
+    # A group of another node has no plugin here: show its newsgroup name
+    channel_plugin = plugin_by_slug.get(channel_slug)
 
     tenant_slug = next(iter(plugin.newsgroups.keys()))
     return ChannelSummaryResponse(
@@ -236,14 +239,14 @@ def get_channel_summary(
                 "Community College / Lower Division",
                 "High School",
             ],
-            micrositeName=channel_plugin.site_name,
+            micrositeName=channel_plugin.site_name if channel_plugin else channel_slug,
             micrositeSlug=channel_slug,
             channel=channel_slug,
             numAlerts=0,
             numResources=100,
             numSubscribers=0,
             subscribed=False,
-            thumbnail=channel_plugin.logo,
+            thumbnail=channel_plugin.logo if channel_plugin else "",
             updatedOn=datetime.now(tz=UTC),
         ),
         response=ResponseCode(code=200, message="Successful operation"),
@@ -262,7 +265,9 @@ def get_channel_resources(
     plugin_by_slug = {slug: plugin for slug, _description, plugin in get_channels()}
     latest = [post_to_details(x) for x in get_last_n_posts(channel_slug, per_page)]
     for item in latest:
-        item.thumbnail = plugin_by_slug[item.site].logo
+        # A group of another node has no plugin here
+        channel_plugin = plugin_by_slug.get(item.site)
+        item.thumbnail = channel_plugin.logo if channel_plugin else ""
 
     tenant_slug = next(iter(plugin.newsgroups.keys()))
     return ChannelResourcesResponse(
