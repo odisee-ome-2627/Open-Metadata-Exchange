@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from server import utils
 from server.main import app
-from server.schemas import Channel, Post
+from server.schemas import Channel, ChannelSummary, Post
 
 FOREIGN = "ome.another-library"
 client = TestClient(app)
@@ -37,6 +37,13 @@ def foreign_group_on_inn(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(utils, "site_plugin", plugin)  # the site of this node
     monkeypatch.setattr(
         utils, "channels_on_inn", lambda: iter([Channel(name=FOREIGN, description="")])
+    )
+    monkeypatch.setattr(
+        utils,
+        "channel_summary",
+        lambda slug: ChannelSummary(
+            name=slug, estimated_total_articles=1, first_article=1, last_article=1
+        ),
     )
     monkeypatch.setattr(utils, "get_last_n_posts", lambda _slug, _num=3: [a_post()])
     monkeypatch.setattr(utils, "get_latest_articles", lambda _num: [a_post()])
