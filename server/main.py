@@ -283,7 +283,9 @@ async def save_card(
 
 
 @app.get("/api/imls/v2/collections/browse/")
-async def browse(sortby: str = "timestamp", per_page: int = 10) -> BrowseResponse:
+async def browse(
+    sortby: str = "timestamp", per_page: Annotated[int, Query(ge=1, le=100)] = 10
+) -> BrowseResponse:
     return browse_results(sortby, per_page)
 
 
