@@ -219,8 +219,8 @@ SAVE_RESPONSES = {
     },
     422: {
         "description": (
-            "The body has no card number, or this node cannot read the card's"
-            " metadata.json"
+            "The body has no card number, or this node cannot read the article or"
+            " the card's metadata.json"
         ),
         "content": {
             "application/json": {
@@ -266,6 +266,10 @@ async def save_card(
     except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
         raise HTTPException(
             404, detail=f"Card {card.id} not found in {name}"
+        ) from error
+    except ValidationError as error:  # an article from a peer this node cannot read
+        raise HTTPException(
+            422, detail="This card cannot be read by this node"
         ) from error
     try:
         card = card_of(post)
@@ -326,7 +330,17 @@ async def get_resources(
 
 @app.get(
     "/api/imls/v2/resources/{channel}/materials/{article}",
-    responses={404: {"model": ErrorResponse, "description": "No such card"}},
+    responses={
+        404: {"model": ErrorResponse, "description": "No such card"},
+        422: {
+            "description": "The article is not a number, or this node cannot read it",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "This card cannot be read by this node"}
+                }
+            },
+        },
+    },
 )
 async def get_resource(channel: str, article: int) -> ResourcePageResponse:
     """One card for the resource page, with its channel for the save button."""
@@ -335,6 +349,10 @@ async def get_resource(channel: str, article: int) -> ResourcePageResponse:
     except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
         raise HTTPException(
             404, detail=f"Card {article} not found in {channel}"
+        ) from error
+    except ValidationError as error:  # an article from a peer this node cannot read
+        raise HTTPException(
+            422, detail="This card cannot be read by this node"
         ) from error
     return post_to_page(post)
 

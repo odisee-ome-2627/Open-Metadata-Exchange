@@ -23,6 +23,7 @@ from email.mime.text import MIMEText
 
 import dateparser
 import nntp
+from pydantic import ValidationError
 
 from server.get_ome_plugins import get_newsgroups_from_plugins, load_plugin
 from server.schemas import (
@@ -47,6 +48,7 @@ DEFAULT_NEWSGROUP_NAMES: set[str] = {
 }
 
 NO_SUCH_GROUP = 411
+NO_SUCH_ARTICLE = 423
 
 plugin = load_plugin()
 
@@ -175,16 +177,37 @@ def get_post(channel: str, message_id: int) -> Post:
 
 
 def get_last_n_posts(channel: str, num: int = 3) -> Iterator[Post]:
+    """The newest `num` articles of a channel that this node can read, newest first.
+
+    A number without an article (423, for example after a cancel) and an article
+    that cannot be read are skipped, so one bad article does not break Explore,
+    Browse and the channel page. It goes on down until it has `num` articles or
+    reaches the first article of the group.
+    """
     with ClientContextManager() as nntp_client:
         _est_total, first, last, _name = select_group(nntp_client, channel)
-        start = max(last - num + 1, first)
-        for i in range(last, start - 1, -1):
-            post_number, headers, body = nntp_client.article(i)
-            yield from_post(
-                NewsgroupPost(
-                    id=post_number, channel=channel, headers=headers, body=body
+        found = 0
+        for i in range(last, first - 1, -1):
+            if found >= num:
+                break
+            try:
+                post_number, headers, body = nntp_client.article(i)
+            except nntp.NNTPTemporaryError as error:
+                if error.code != NO_SUCH_ARTICLE:
+                    raise
+                print(f"Skipping {channel}/{i}: no such article", flush=True)
+                continue
+            try:
+                post = from_post(
+                    NewsgroupPost(
+                        id=post_number, channel=channel, headers=headers, body=body
+                    )
                 )
-            )
+            except ValidationError:
+                print(f"Skipping {channel}/{i}: this node cannot read it", flush=True)
+                continue
+            found += 1
+            yield post
 
 
 if __name__ == "__main__":

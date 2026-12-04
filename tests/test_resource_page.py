@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from server import ome_node, utils
 from server.main import app
 from server.plugins.ome_plugin import EducationResource
-from server.schemas import Attachment, Post
+from server.schemas import Attachment, NewsgroupPost, Post
 
 CHANNEL = "ome.odisee"
 PAGE_URL = f"/api/imls/v2/resources/{CHANNEL}/materials/7"
@@ -122,6 +122,16 @@ def no_such_article(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ome_node, "get_post", missing)
 
 
+@pytest.fixture
+def unreadable_article(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unreadable(channel: str, article: int) -> Post:
+        # pynntp gives the body as bytes, which pydantic reads only as UTF-8
+        latin_1 = NewsgroupPost(id=article, channel=channel, headers={}, body=b"\xe9")
+        return ome_node.from_post(latin_1)
+
+    monkeypatch.setattr(ome_node, "get_post", unreadable)
+
+
 @pytest.mark.usefixtures("card_on_the_node")
 @pytest.mark.thread_unsafe(reason="replaces ome_node.get_post for every thread")
 def test_the_route_gives_the_page_with_the_channel_and_number() -> None:
@@ -139,6 +149,14 @@ def test_a_missing_article_gives_404() -> None:
     response = client.get(PAGE_URL)
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response.json() == {"detail": f"Card 7 not found in {CHANNEL}"}
+
+
+@pytest.mark.usefixtures("unreadable_article")
+@pytest.mark.thread_unsafe(reason="replaces ome_node.get_post for every thread")
+def test_an_article_this_node_cannot_read_gives_422() -> None:
+    response = client.get(PAGE_URL)
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert response.json() == {"detail": "This card cannot be read by this node"}
 
 
 def test_an_unknown_channel_gives_404_from_inn() -> None:
