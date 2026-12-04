@@ -26,9 +26,8 @@ fi
 # The public keys of the libraries whose signed newgroups this node accepts. Checked
 # before the templates, because control.ctl.local trusts the same libraries.
 python3 /usr/local/lib/ome/library_keys.py || exit 1
-for dir in /etc/news /usr/local/bin; do
-	/tmp/templatize.sh /tmp/j2_filters.py "${dir}" "${OME_CONFIG}" || exit 1
-done
+find /etc/news /usr/local/bin -name '*.j2' -exec \
+	python3 /usr/local/lib/ome/render_config.py "${OME_CONFIG}" {} + || exit 1
 chown root:news /etc/news -R
 chmod a+x /usr/local/bin/preseed.sh
 
