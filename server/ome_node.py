@@ -177,7 +177,7 @@ def get_post(channel: str, message_id: int) -> Post:
 def get_last_n_posts(channel: str, num: int = 3) -> Iterator[Post]:
     with ClientContextManager() as nntp_client:
         _est_total, first, last, _name = select_group(nntp_client, channel)
-        start = max(last - num, first)
+        start = max(last - num + 1, first)
         for i in range(last, start - 1, -1):
             post_number, headers, body = nntp_client.article(i)
             yield from_post(
