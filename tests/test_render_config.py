@@ -119,3 +119,50 @@ def test_stdout_prints_instead_of_writing(
     assert render_config.main([str(config), str(template), "--stdout"]) == 0
     assert capsys.readouterr().out == "a\n"
     assert not (tmp_path / "x").exists()
+
+
+ENV_TEMPLATE = Path(__file__).resolve().parent.parent / "env.j2"
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Secret123",
+        "a #b",
+        "pa$HOME",
+        "my pass",
+        "it's",
+        'a"b',
+        "back\\slash",
+        "x; echo RAN",
+        "`id`",
+    ],
+)
+def test_env_password_reaches_the_api_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, password: str
+) -> None:
+    """The API reads .env with uv run --env-file: it must get the exact password."""
+    monkeypatch.setenv("INN_SERVER_NAME", "nntp-server")
+    config = {"cms_plugin": "x", "nntp_user": {"username": "api", "password": password}}
+    env_file = tmp_path / ".env"
+    env_file.write_text(render_config.render(ENV_TEMPLATE, config), encoding="utf-8")
+    read_back = subprocess.run(  # noqa: S603 - test values, no shell
+        [  # noqa: S607 - uv runs these tests
+            "uv",
+            "run",
+            "--no-project",
+            f"--env-file={env_file}",
+            "python",
+            "-c",
+            "import json, os; print(json.dumps(os.environ.get('NNTP_PASSWD')))",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert json.loads(read_back) == password
+
+
+def test_dotenv_refuses_a_line_break() -> None:
+    with pytest.raises(ValueError, match="line break"):
+        render_config.dotenv("two\nlines")

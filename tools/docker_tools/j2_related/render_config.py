@@ -41,6 +41,20 @@ def passwd_hash(password: str) -> str:
     return result.stdout.strip()
 
 
+def dotenv(value: object) -> str:
+    """The value in double quotes for .env, read back unchanged by uv run --env-file.
+
+    Unquoted, a space or quote breaks the line, # starts a comment and $NAME expands.
+    Inside double quotes only \\, " and $ are special, so those are escaped.
+    """
+    text = str(value)
+    if "\n" in text or "\r" in text:
+        msg = "a value in .env cannot contain a line break"
+        raise ValueError(msg)
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
+    return f'"{escaped}"'
+
+
 def env(name: str, default: str | None = None) -> str:
     """The environment variable, like j2cli's env(): an error when it is missing."""
     value = os.environ.get(name, default)
@@ -62,6 +76,7 @@ def render(
         undefined=jinja2.StrictUndefined,
     )
     environment.filters["passwd_hash"] = hash_password
+    environment.filters["dotenv"] = dotenv
     environment.globals["env"] = env
     return environment.get_template(template.name).render(config)
 
