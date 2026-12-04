@@ -22,6 +22,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import dateparser
+import nntp
 
 from server.get_ome_plugins import get_newsgroups_from_plugins, load_plugin
 from server.schemas import (
@@ -45,7 +46,29 @@ DEFAULT_NEWSGROUP_NAMES: set[str] = {
     "local.test",
 }
 
+NO_SUCH_GROUP = 411
+
 plugin = load_plugin()
+
+
+class ChannelNotFoundError(nntp.NNTPTemporaryError):
+    """INN has no group with this name (411 No such group).
+
+    A subclass of NNTPTemporaryError, so the routes that turn any 4xx of INN into
+    a 404 keep their 404.
+    """
+
+
+def select_group(
+    nntp_client: nntp.NNTPClient, channel: str
+) -> tuple[int, int, int, str]:
+    """Select the group on INN, or raise ChannelNotFoundError for a 411."""
+    try:
+        return nntp_client.group(channel)
+    except nntp.NNTPTemporaryError as error:
+        if error.code == NO_SUCH_GROUP:
+            raise ChannelNotFoundError(error.code, error.message) from error
+        raise
 
 
 def channels() -> Iterator[Channel]:
@@ -61,7 +84,7 @@ def channels() -> Iterator[Channel]:
 
 def channel_summary(channel_name: str) -> ChannelSummary:
     with ClientContextManager() as nntp_client:
-        est_total, first, last, name = nntp_client.group(channel_name)
+        est_total, first, last, name = select_group(nntp_client, channel_name)
         return ChannelSummary(
             name=name,
             estimated_total_articles=est_total,
@@ -144,7 +167,7 @@ def from_post(post: NewsgroupPost) -> Post:
 
 def get_post(channel: str, message_id: int) -> Post:
     with ClientContextManager() as nntp_client:
-        nntp_client.group(channel)
+        select_group(nntp_client, channel)
         post_number, headers, body = nntp_client.article(message_id)
         return from_post(
             NewsgroupPost(id=post_number, channel=channel, headers=headers, body=body)
@@ -153,7 +176,7 @@ def get_post(channel: str, message_id: int) -> Post:
 
 def get_last_n_posts(channel: str, num: int = 3) -> Iterator[Post]:
     with ClientContextManager() as nntp_client:
-        _est_total, first, last, _name = nntp_client.group(channel)
+        _est_total, first, last, _name = select_group(nntp_client, channel)
         start = max(last - num, first)
         for i in range(last, start - 1, -1):
             post_number, headers, body = nntp_client.article(i)
