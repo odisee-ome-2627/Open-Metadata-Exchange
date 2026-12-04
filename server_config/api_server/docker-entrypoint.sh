@@ -8,7 +8,7 @@ if [ ! -f "${OME_CONFIG}" ]; then
 	echo "Config not found at ${OME_CONFIG}; mount config.json there." >&2
 	exit 1
 fi
-# The image's venv (uv venv in /) has Jinja2, through FastAPI.
+# render_config.py needs Jinja2, installed in the image's venv (uv venv in /, see Dockerfile-api).
 /.venv/bin/python /usr/local/lib/ome/render_config.py "${OME_CONFIG}" /app/.env.j2
 
 exec "$@"
