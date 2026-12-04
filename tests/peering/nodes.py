@@ -38,9 +38,14 @@ def _text(output: bytes | str | None) -> str:
 
 @dataclass(frozen=True)
 class PeeringNodes:
-    """Run Docker Compose commands against the two peering nodes."""
+    """Run Docker Compose commands against the two peering nodes.
+
+    files: compose.yaml first, then overrides (conftest.py adds the configs with the
+    library keys of this test run).
+    """
 
     docker: str
+    files: tuple[Path, ...] = (COMPOSE_FILE,)
 
     def compose(
         self,
@@ -49,7 +54,8 @@ class PeeringNodes:
         check: bool = True,
         timeout: float = 60,
     ) -> subprocess.CompletedProcess[str]:
-        command = [self.docker, "compose", "-f", str(COMPOSE_FILE), *args]
+        files = [arg for path in self.files for arg in ("-f", str(path))]
+        command = [self.docker, "compose", *files, *args]
         try:
             result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
                 command,

@@ -23,6 +23,9 @@ if [ ! -f "${OME_CONFIG}" ]; then
 	echo "Config not found at ${OME_CONFIG}; mount config.json there." >&2
 	exit 1
 fi
+# The public keys of the libraries whose signed newgroups this node accepts. Checked
+# before the templates, because control.ctl.local trusts the same libraries.
+python3 /usr/local/lib/ome/library_keys.py || exit 1
 for dir in /etc/news /usr/local/bin; do
 	/tmp/templatize.sh /tmp/j2_filters.py "${dir}" "${OME_CONFIG}" || exit 1
 done
@@ -72,6 +75,11 @@ done
 
 # Support for implicit TLS
 nnrpd -D -p 563 -S
+
+# This script runs as root, so innd would inherit HOME=/root. pgpverify runs gpg1 as user
+# news, which cannot create /root/.gnupg, and then refuses every signed newgroup.
+HOME=$(getent passwd news | cut -d: -f6)
+export HOME
 
 # innd only acts on SIGTERM when it next wakes up, which can take minutes on a quiet node, so
 # Docker would kill it and leave innd.pid behind. This script stays in front instead and turns
