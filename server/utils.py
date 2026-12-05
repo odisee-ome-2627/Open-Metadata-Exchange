@@ -76,6 +76,7 @@ def get_channels_filters() -> Iterable[FilterItem]:
 
 
 def get_latest_articles(num: int) -> list[Post]:
+    """The `num` newest articles of all channels on this node, newest first."""
     articles = []
     for slug, _description, _plugin in get_channels_on_this_node():
         posts = get_last_n_posts(slug, num)
