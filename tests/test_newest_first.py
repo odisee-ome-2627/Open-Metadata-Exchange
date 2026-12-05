@@ -12,7 +12,7 @@ from server.schemas import ChannelSummary, Post
 ARTICLE_DATES = {
     "ome.old": [datetime(2026, 1, 1, tzinfo=UTC)],
     "ome.middle": [datetime(2026, 6, 1, tzinfo=UTC)],
-    "ome.new": [datetime(2026, 12, 1, tzinfo=UTC)],
+    "ome.new": [datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 11, 1, tzinfo=UTC)],
 }
 
 
@@ -30,7 +30,6 @@ def a_post(channel: str, date: datetime) -> Post:
 
 @pytest.fixture
 def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three channels on this node, each with one article of a different date."""
     _slug, _description, plugin = next(iter(utils.get_channels()))
 
     def channels_on_this_node() -> Iterator[tuple[str, str, object]]:
@@ -51,9 +50,9 @@ def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("three_channels")
-def test_latest_articles_keeps_the_newest() -> None:
-    dates = [post.date for post in utils.get_latest_articles(2)]
-    assert dates == [ARTICLE_DATES["ome.new"][0], ARTICLE_DATES["ome.middle"][0]]
+def test_latest_articles_keeps_the_newest_of_all_channels() -> None:
+    dates = [post.date for post in utils.get_latest_articles(3)]
+    assert dates == [*ARTICLE_DATES["ome.new"], ARTICLE_DATES["ome.middle"][0]]
 
 
 @pytest.mark.usefixtures("three_channels")
