@@ -191,7 +191,7 @@ export function SearchResources({ className }: SearchResourcesProps) {
   return (
     <div className={classNames(cls.search_resources, {}, [className])}>
       <ArrowIcon className={cls.back_link_img} />
-      <AppLink to="/imls/explore-oer-exchange" aria-label="Go Back to Explore OER Exchange" className={cls.back_link} text="Back to Explore OER Exchange" />
+      <AppLink to="/explore" aria-label="Back to Explore" className={cls.back_link} text="Back to Explore" />
       <h1 className={cls.search_resources_title}>Search</h1>
       <div className={cls.search_block}>
         <SearchBar value={inputValue} onInputChange={handleInputChange} placeholder="Search Individual Learning Materials" onKeyDown={onPress} onClear={clearing} />

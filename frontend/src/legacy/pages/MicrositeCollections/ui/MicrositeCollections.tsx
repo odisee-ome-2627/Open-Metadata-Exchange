@@ -56,7 +56,7 @@ function throttle(func, delay) {
 const Breadcrumbs = () => (
   <div className={cls.navigation}>
     <div className={cls.frame}>
-      <Link to="/imls/explore-oer-exchange">
+      <Link to="/explore">
         <div className={cls.div}>
           <div className={cls['frame-wrapper']}>
             <div className={cls.div}>
@@ -74,7 +74,7 @@ const Breadcrumbs = () => (
       <svg className={cls.img} xmlns="http://www.w3.org/2000/svg" width="2" height="24" viewBox="0 0 2 24" fill="none">
         <path d="M1 0V24" stroke="white" />
       </svg>
-      <Link to="/imls/browse">
+      <Link to="/channels">
         <div className={cls['sort-by-wrapper']}>
           <div className={cls['text-wrapper']}>Collections</div>
         </div>
@@ -226,14 +226,13 @@ export function MicrositeCollections({ className }: AllCollectionsProps) {
         <MagnifyingGlassSolid className={cls['square-up-right']} color="#1E1E1E" />
       </div>
       {/* <ArrowIcon /> */}
-      {/* <AppLink to="/imls/explore-oer-exchange" aria-label="Go Back to Explore OER Exchange" className={cls.back_link} text="Back to Explore OER Exchange" /> */}
       <h1 className={cls.allcollections_title}>
         {title}
         {' '}
         Collections
       </h1>
       <h5 className={cls.allcollections_desc}>
-        All of the collections shared to the OER Exchange by
+        All of the collections shared to OME by
         {' '}
         <a href={`${tenantUrl}`}>{title}</a>
       </h5>

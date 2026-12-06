@@ -35,7 +35,7 @@ export function Explore({ className }: ExploreProps) {
   }, [library]);
 
   const handleSearch = () => {
-    navigate(`/imls/search/?f.search=${inputValue}`);
+    navigate(`/search?f.search=${inputValue}`);
   };
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -112,7 +112,7 @@ export function Explore({ className }: ExploreProps) {
               {section.name}
             </Typography>
             {section.type === 'Collections' && (
-              <Button variant="text" color="primary" onClick={() => navigate('/imls/browse')}>View All Collections</Button>
+              <Button variant="text" color="primary" onClick={() => navigate('/channels')}>View All Collections</Button>
             )}
           </Stack>
           {section.type === 'Collections' ? (
@@ -189,7 +189,7 @@ export function Explore({ className }: ExploreProps) {
                           >
                             {collection.educationLevels?.slice(0, 3)?.join(', ')}
                           </Typography>
-                          <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={() => navigate(`/imls/collection-details/${collection.micrositeSlug}/${collection.id}/resources`)}>
+                          <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={() => navigate(`/collection-details/${collection.micrositeSlug}/${collection.id}/resources`)}>
                             View Details
                           </Button>
                         </CardContent>
@@ -255,7 +255,7 @@ export function Explore({ className }: ExploreProps) {
                       >
                         {microsite.educationalLevels?.slice(0, 3)?.join(', ')}
                       </Typography>
-                      <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={() => navigate(`/imls/browse/?tenant=${microsite.slug}`)}>
+                      <Button variant="outlined" size="small" sx={{ mt: 2 }} onClick={() => navigate(`/channels?tenant=${microsite.slug}`)}>
                         Explore Microsite
                       </Button>
                     </CardContent>

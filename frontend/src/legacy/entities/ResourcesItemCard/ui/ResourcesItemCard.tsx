@@ -45,7 +45,7 @@ export const ResourcesItemCard = memo(({ resource, className }: CollectionItemCa
         <p className={cls.microsite}>{resource.micrositeName || resource.site}</p>
         <div className={cls.item_label_wrapper}>
           <input type="checkbox" checked={checked} onChange={({ target }) => setChecked(target.checked)} />
-          <Link to={`/imls/asset/${resource.detailURL?.split('/v2/resources/')?.pop()}`} aria-label="Go to Resource page" className={cls.item_link}>
+          <Link to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`} aria-label="Go to Resource page" className={cls.item_link}>
             <label className={cls.item_label}>
               {resource.title || resource.name}
             </label>

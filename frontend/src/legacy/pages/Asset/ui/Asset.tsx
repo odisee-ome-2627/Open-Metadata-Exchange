@@ -94,9 +94,8 @@ function HistoryModal({ open, onClose, history }) {
 }
 
 export function Asset() {
-  const params = useParams();
-  let details = params['*'];
-  if (details.endsWith('/')) details = details.substring(0, details.length - 1);
+  const { channel, id } = useParams();
+  const details = `${channel}/materials/${id}`;
 
   const [title, setTitle] = useState('');
   const [create, setCreate] = useState('');

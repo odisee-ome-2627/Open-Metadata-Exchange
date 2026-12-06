@@ -31,14 +31,14 @@ export enum AppRoutes {
 }
 
 export const RoutePath: Record<AppRoutes, string> = {
-  [AppRoutes.HOME]: '/imls',
-  [AppRoutes.EXPLORE]: '/imls/explore-oer-exchange',
-  [AppRoutes.LIBRARY]: '/imls/site-collections/*',
-  [AppRoutes.SEARCH]: '/imls/search',
-  [AppRoutes.BROWSE]: '/imls/browse',
-  [AppRoutes.DETAILS]: '/imls/collection-details/:name/:id/resources',
-  [AppRoutes.MICROSITE]: '/imls/microsite/:name',
-  [AppRoutes.ASSET]: '/imls/asset/*',
+  [AppRoutes.HOME]: '/',
+  [AppRoutes.EXPLORE]: '/explore',
+  [AppRoutes.LIBRARY]: '/my-library/*',
+  [AppRoutes.SEARCH]: '/search',
+  [AppRoutes.BROWSE]: '/channels',
+  [AppRoutes.DETAILS]: '/collection-details/:name/:id/resources',
+  [AppRoutes.MICROSITE]: '/libraries/:name',
+  [AppRoutes.ASSET]: '/channels/:channel/resources/:id',
   [AppRoutes.NOT_FOUND]: '*',
 };
 
@@ -71,7 +71,7 @@ export const routeConfig: Record<AppRoutes, RouteObject> = {
         index: true,
         element: (
           <Navigate
-            to="/imls/site-collections/subscribed-collections"
+            to="/my-library/subscribed-collections"
             replace
           />
         ),

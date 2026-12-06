@@ -43,22 +43,22 @@ export function Library({ className }: LibraryProps) {
     setMainTab(newValue);
     setSubTab(0);
     if (newValue === 0) {
-      navigate('/imls/site-collections/subscribed-collections');
+      navigate('/my-library/subscribed-collections');
     } else if (newValue === 1) {
-      navigate('/imls/site-collections/shared-collections');
+      navigate('/my-library/shared-collections');
     }
   };
 
   const handleSubTabChange = (newValue) => {
     setSubTab(newValue);
     if (mainTab === 0) {
-      if (newValue === 0) navigate('/imls/site-collections/subscribed-collections');
-      else if (newValue === 1) navigate('/imls/site-collections/subscribed-preferences');
-      else if (newValue === 2) navigate('/imls/site-collections/subscribed-updates');
+      if (newValue === 0) navigate('/my-library/subscribed-collections');
+      else if (newValue === 1) navigate('/my-library/subscribed-preferences');
+      else if (newValue === 2) navigate('/my-library/subscribed-updates');
     } else if (mainTab === 1) {
-      if (newValue === 0) navigate('/imls/site-collections/shared-collections');
-      else if (newValue === 1) navigate('/imls/site-collections/shared-preferences');
-      else if (newValue === 2) navigate('/imls/site-collections/shared-updates');
+      if (newValue === 0) navigate('/my-library/shared-collections');
+      else if (newValue === 1) navigate('/my-library/shared-preferences');
+      else if (newValue === 2) navigate('/my-library/shared-updates');
     }
   };
 

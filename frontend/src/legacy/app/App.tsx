@@ -12,7 +12,7 @@ function App() {
     <div className={classNames('app', {}, [])}>
       <Suspense fallback="">
         <div className="content-page">
-          {window.location.href.includes('/imls') && renderAsideNav(
+          {renderAsideNav(
             <>
               <SkipLink />
               <Sidebar />

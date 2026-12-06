@@ -18,11 +18,7 @@ function getNavRoot(): HTMLElement {
 }
 
 export default function useAsideNav() {
-  const onImls = window.location.href.includes('/imls');
-
-  // Always called, so the hooks run in the same order on every render
   useEffect(() => {
-    if (!onImls) return undefined;
     const originalDisplay = document.body.style.display;
     document.body.style.display = 'flex';
     const header: any = document.querySelector('.global-wrapper');
@@ -33,6 +29,5 @@ export default function useAsideNav() {
     };
   }, []);
 
-  if (!onImls) return undefined;
   return (children) => createPortal(children, getNavRoot());
 }

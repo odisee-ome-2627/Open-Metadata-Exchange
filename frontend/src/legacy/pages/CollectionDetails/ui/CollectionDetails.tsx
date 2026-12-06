@@ -370,8 +370,8 @@ export function CollectionDetails() {
       <Drawer open={open} onClose={toggleDrawer(false)}>
         {renderFiltersBox()}
       </Drawer>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/imls/explore-oer-exchange')} sx={{ mb: 2 }}>
-        Back to Explore OER Exchange
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/explore')} sx={{ mb: 2 }}>
+        Back to Explore
       </Button>
       {!done && (
         <Box>
@@ -558,7 +558,7 @@ export function CollectionDetails() {
                         borderLeft: { sm: '1px solid #eee' },
                       }}
                       component={Link}
-                      to={`/imls/asset/${resource.detailURL?.split('/v2/resources/')?.pop()}`}
+                      to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`}
                     >
                       <img
                         src={resource.thumbnail}
@@ -575,7 +575,7 @@ export function CollectionDetails() {
                       <Typography
                         variant="h6"
                         component={Link}
-                        to={`/imls/asset/${resource.detailURL?.split('/v2/resources/')?.pop()}`}
+                        to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`}
                         sx={{
                           fontWeight: 600,
                         }}

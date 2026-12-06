@@ -99,7 +99,7 @@ export function Home({ className }: HomeProps) {
 
   function onSearch(event) {
     event.preventDefault();
-    navigate(`/imls/browse/${window.location.search.toString()}`);
+    navigate(`/channels${window.location.search.toString()}`);
   }
 
   // useEffect(() => {
@@ -112,7 +112,7 @@ export function Home({ className }: HomeProps) {
   return (
     <div className={classNames(cls.Home, {}, [className])}>
       <Typography variant="h1" sx={visuallyHidden}>
-        OER Exchange
+        OME
       </Typography>
       <Box component="form" role="search" onSubmit={onSearch} sx={sxStyles.searchBar} className={cls.searchBar}>
         <TextField
@@ -142,10 +142,10 @@ export function Home({ className }: HomeProps) {
       </Box>
 
       <Typography variant="h2" sx={sxStyles.sectionTitle}>
-        What&apos;s new in the OER Exchange
+        What&apos;s new in OME
       </Typography>
       <Typography variant="h6" component="p" sx={sxStyles.sectionSubtitle}>
-        Add collections and resources to your microsite from nationwide digital libraries sharing on the OER Exchange.
+        Add collections and resources to your microsite from nationwide digital libraries sharing on OME.
       </Typography>
       {data && (
         <Grid
@@ -174,12 +174,12 @@ export function Home({ className }: HomeProps) {
           justifyContent: 'center',
         }}
       >
-        <Button variant="outlined" sx={sxStyles.viewAllButton} onClick={() => navigate('/imls/browse')}>
-          View all the collections in OER Exchange
+        <Button variant="outlined" sx={sxStyles.viewAllButton} onClick={() => navigate('/channels')}>
+          View all the collections in OME
         </Button>
       </Box>
       <Typography variant="h2" sx={sxStyles.sectionTitle} style={{ marginTop: '64px' }}>
-        Learn About The OER Exchange
+        Learn about OME
       </Typography>
       <Grid container spacing={4}>
         <Grid
@@ -195,7 +195,7 @@ export function Home({ className }: HomeProps) {
             icon={<ShareIcon />}
             links={[{
               label: 'Manage shared OER',
-              href: '/imls/site-collections/shared-collections',
+              href: '/my-library/shared-collections',
               icon: <ManageIcon />,
             }]}
           />
@@ -213,11 +213,11 @@ export function Home({ className }: HomeProps) {
             icon={<ExploreSyncIcon />}
             links={[{
               label: 'Search for OER',
-              href: '/imls/search',
+              href: '/search',
               icon: <MangnifyIcon />,
             }, {
               label: 'Discover OER collections',
-              href: '/imls/browse',
+              href: '/channels',
               icon: <LightIcon />,
             }]}
           />
@@ -235,11 +235,11 @@ export function Home({ className }: HomeProps) {
             icon={<StayUpdatedIcon />}
             links={[{
               label: 'Subscribed OER',
-              href: '/imls/site-collections/subscribed-updates',
+              href: '/my-library/subscribed-updates',
               icon: <BellIcon />,
             }, {
               label: 'Shared OER',
-              href: '/imls/site-collections/shared-updates',
+              href: '/my-library/shared-updates',
               icon: <ManageIcon />,
             }]}
           />
@@ -257,11 +257,11 @@ export function Home({ className }: HomeProps) {
             icon={<SetPreferencesIcon />}
             links={[{
               label: 'Subscribed OER',
-              href: '/imls/site-collections/subscribed-preferences',
+              href: '/my-library/subscribed-preferences',
               icon: <BellIcon />,
             }, {
               label: 'Shared OER',
-              href: '/imls/site-collections/shared-preferences',
+              href: '/my-library/shared-preferences',
               icon: <ManageIcon />,
             }]}
           />

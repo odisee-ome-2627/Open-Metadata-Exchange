@@ -16,7 +16,7 @@ sequenceDiagram
 	participant FastAPI-Server
 	participant InterNetNews
 
-	Browser->>FE2-on-NodeServer: GET localhost:4000/imls
+	Browser->>FE2-on-NodeServer: GET localhost:4000/
 	FE2-on-NodeServer->>Browser: index.html from React app
 	Browser->>FE2-on-NodeServer: API calls (it's proxied in DEV mode)
 	FE2-on-NodeServer->>FastAPI-Server: Forwarded API calls
@@ -52,7 +52,7 @@ cd fe2
 npm ci
 npm run start
 # Wait for `VITE x.y.z ready`
-open http://localhost:4000/imls
+open http://localhost:4000/
 ```
 
 ## Additional bits

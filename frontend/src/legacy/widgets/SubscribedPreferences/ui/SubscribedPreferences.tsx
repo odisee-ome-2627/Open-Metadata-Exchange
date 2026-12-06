@@ -262,7 +262,7 @@ export const SubscribedPreferences = ({ className }: SubscribedContentProps) => 
                   }}
                 >
                   <Typography variant="subtitle1" sx={styles.sectionSubheading}>
-                    OER Exchange
+                    OME
                     {' '}
                     {section.name}
                   </Typography>

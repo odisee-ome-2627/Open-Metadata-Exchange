@@ -92,7 +92,7 @@ export const CollectionItemCard = memo(({ collection, className, isNew = false }
       >
         <CardActionArea
           component={Link}
-          to={`/imls/collection-details/${slug}/${id}/resources`}
+          to={`/collection-details/${slug}/${id}/resources`}
           aria-label="Go to Collection page"
           sx={{ display: 'block', textAlign: 'left', flex: 1 }}
         >

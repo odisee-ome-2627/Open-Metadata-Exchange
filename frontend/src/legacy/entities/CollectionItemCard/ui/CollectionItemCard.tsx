@@ -43,7 +43,7 @@ export const CollectionItemCard = memo(({ collection, className, isNew = false }
         <span>Collection added</span>
       </div>
       <li className={cls.item_card}>
-        <Link to={collection.id !== '' && `/imls/collection-details/${collection.micrositeSlug}/${collection.id}/resources`} aria-label="Go to Collection page" className="">
+        <Link to={collection.id !== '' && `/collection-details/${collection.micrositeSlug}/${collection.id}/resources`} aria-label="Go to Collection page" className="">
           <div className={cls.item_img_wrapper}>
             <img src={collection.thumbnail} alt="" width="300" height="150" />
             <p className={cls.item_name}>

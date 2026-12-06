@@ -22,8 +22,7 @@ export const SidebarItemsList: SidebarItemType[] = [
     text: 'Explore',
   },
   {
-    // path: RoutePath.library,
-    path: '/imls/site-collections/',
+    path: '/my-library',
     Icon: LibraryIcon,
     text: 'My Library',
   },
