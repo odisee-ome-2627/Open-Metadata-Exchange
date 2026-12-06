@@ -4,7 +4,8 @@ Playwright tests for today's user flow: every kept page loads, its links and but
 same pages, and search, Explore Microsite and Save to my library behave as they do now. Each test
 runs on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
 to the report and, on the desktop, fails when the page scrolls sideways. A test also fails on an
-uncaught error in the page, except where `allowPageErrors` marks a page that is broken today.
+uncaught error in the page, except in the tests where `allowPageErrors` is set because they land
+on a page that is broken today.
 The new frontend has to keep them passing. CI runs them on every pull request
 of the Odisee fork that changes `frontend/` (`.github/workflows/e2e.yml`).
 

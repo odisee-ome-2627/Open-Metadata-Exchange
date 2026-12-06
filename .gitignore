@@ -179,9 +179,6 @@ cython_debug/
 
 *~
 
-# Don't know why there were ignored. Should not be ignored.
-# frontend/src/shared/lib/
-
 # Un-Ignore the following directories
 !frontend/config/build
 

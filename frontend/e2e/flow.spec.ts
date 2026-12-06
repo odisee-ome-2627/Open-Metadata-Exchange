@@ -101,7 +101,7 @@ test.describe('Explore', () => {
   });
 
   test.describe(() => {
-    // It lands on Search, which can throw today (see Search below).
+    // It lands on Search, which throws today (see Search below).
     test.use({ allowPageErrors: true });
 
     test('the search opens Search with the query', async ({ page }) => {
@@ -208,7 +208,7 @@ test.describe('Resource', () => {
 
 test.describe('Search', () => {
   // Today the API answers this search with 422, because it asks for a tenant. The page shows no
-  // results and can throw, so only the query it sends is pinned.
+  // results and throws, so only the query it sends is pinned.
   test.use({ allowPageErrors: true });
   test('opens from a URL and searches for its query', async ({ page }, testInfo) => {
     const search = page.waitForRequest((request) => request.url().includes('/api/imls/v2/resources/?f.search=biology'));

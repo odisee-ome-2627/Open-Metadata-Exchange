@@ -79,7 +79,7 @@ function collectPageErrors(page: Page): string[] {
 }
 
 export const test = base.extend<{ allowPageErrors: boolean }>({
-  // Only for the pages that are broken today and throw: see the comment where it is set.
+  // Only for tests that land on a page that throws today, see test.use in flow.spec.ts.
   allowPageErrors: [false, { option: true }],
   page: async ({ page, allowPageErrors }, use, testInfo) => {
     await page.route((url) => !isLocal(url), (route) => route.abort());
@@ -103,7 +103,7 @@ export const test = base.extend<{ allowPageErrors: boolean }>({
   },
 });
 
-// On a phone most pages scroll sideways today, so only the desktop is checked until the restyle.
+// On a phone most pages scroll sideways today, so only the desktop is checked until the layout (#342).
 async function expectNoHorizontalScroll(page: Page, testInfo: TestInfo): Promise<void> {
   if (testInfo.project.name !== 'desktop') return;
   const width = await page.evaluate(() => ({
