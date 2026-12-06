@@ -51,7 +51,7 @@ open http://localhost:5001
 cd fe2
 npm ci
 npm run start
-# Wait for `webpack x.y.z compiled successfully`
+# Wait for `VITE x.y.z ready`
 open http://localhost:4000/imls
 ```
 

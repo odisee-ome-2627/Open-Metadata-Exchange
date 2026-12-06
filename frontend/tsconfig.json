@@ -6,7 +6,7 @@
     "target": "es2017",
     "jsx": "react-jsx",
     "allowJs": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "baseUrl": ".",
     "paths": {
       "*": ["./src/*"]
@@ -14,8 +14,7 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "noImplicitAny": false,
-    // Required by the webpack build's ts-loader transpileOnly mode, which compiles each file
-    // independently and can't elide type-only imports/exports without explicit `import type`/`export type`.
+    // Vite compiles each file on its own, so type-only imports need `import type`.
     "isolatedModules": true,
     // @types/node is pinned far behind the installed typescript version, which causes spurious
     // errors inside node_modules .d.ts files (e.g. Buffer/ArrayBuffer generics). Skip checking
@@ -24,7 +23,8 @@
   },
   "ts-node": {
     "compilerOptions": {
-      "module": "CommonJS"
+      "module": "CommonJS",
+      "moduleResolution": "node"
     }
   }
 }

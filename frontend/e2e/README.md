@@ -23,7 +23,7 @@ npx playwright show-report     # screenshots and traces
 ```
 
 `serve.mjs` serves `build/` the way the production build expects it: assets under `/static/`
-(webpack `publicPath`), and `index.html` for every other path, so React Router picks the page.
+(Vite `base`), and `index.html` for every other path, so React Router picks the page.
 
 ## Record the API answers again
 

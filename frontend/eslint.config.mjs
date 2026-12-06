@@ -77,13 +77,13 @@ export default [
                 { selector: 'typeLike', format: ['PascalCase'] },
                 // API fields that are destructured keep their name
                 { selector: 'variable', modifiers: ['destructured'], format: null },
-                // Global defined by webpack
+                // Global defined by Vite (vite.config.ts)
                 { selector: 'variable', filter: { regex: '^__IS_DEV__$', match: true }, format: null },
             ],
         },
     },
     {
-        files: ['webpack*.config.ts', 'config/**/*.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
+        files: ['vite.config.ts', 'config/**/*.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
         languageOptions: {
             globals: globals.node,
         },
