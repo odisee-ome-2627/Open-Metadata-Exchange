@@ -8,6 +8,8 @@
 
 # testing
 /coverage
+/e2e/results
+/playwright-report
 
 # production
 /build

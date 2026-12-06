@@ -1,0 +1,179 @@
+import type { Locator, Page } from '@playwright/test';
+import { attachScreenshot, expect, test } from './fixtures';
+
+// The cards of e2e/seed_cards.py, as the recorded API answers show them.
+const CHANNEL_PAGE = /\/imls\/collection-details\/ome\.[a-z_]+\/\d+\/resources$/;
+const OPENSTAX_CHANNEL = '/imls/collection-details/ome.openstax/1/resources';
+const BIOLOGY_RESOURCE = '/imls/asset/ome.openstax/materials/1';
+
+// FastAPI's own example of a successful save (SaveResponse in server/schemas.py).
+const SAVED = {
+  status: 'saved',
+  cms_id: '6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
+  cms_url: 'https://repo.example.org/items/6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
+};
+
+function biologyCard(page: Page): Locator {
+  return page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Biology 2e' }) });
+}
+
+test.describe('Navigation', () => {
+  test('the menu leads to Home, Explore and My Library', async ({ page }) => {
+    await page.goto('/imls');
+    const menu = page.getByRole('navigation', { name: 'Main' });
+    await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/imls/');
+    await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/imls/explore-oer-exchange/');
+    await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/imls/site-collections/');
+  });
+});
+
+test.describe('Home', () => {
+  test('shows the newest cards', async ({ page }, testInfo) => {
+    await page.goto('/imls');
+    await expect(page.getByRole('heading', { level: 1, name: 'OER Exchange' })).toBeVisible();
+    const cards = page.getByRole('main').getByRole('link').filter({ has: page.getByRole('heading', { level: 3 }) });
+    await expect(cards).toHaveCount(3);
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('a card opens its channel page', async ({ page }) => {
+    await page.goto('/imls');
+    await page.getByRole('link', { name: /Accessible web design/ }).click();
+    await expect(page).toHaveURL(CHANNEL_PAGE);
+  });
+
+  test('the search and View all open Browse', async ({ page }) => {
+    await page.goto('/imls');
+    await page.getByRole('textbox', { name: 'Search collections' }).fill('biology');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/imls\/browse/);
+
+    await page.goto('/imls');
+    await page.getByRole('button', { name: 'View all the collections in OER Exchange' }).click();
+    await expect(page).toHaveURL(/\/imls\/browse$/);
+  });
+
+  test('the links of Learn About lead to the same pages', async ({ page }) => {
+    await page.goto('/imls');
+    const links = {
+      'Manage shared OER': '/imls/site-collections/shared-collections',
+      'Search for OER': '/imls/search',
+      'Discover OER collections': '/imls/browse',
+    };
+    await Promise.all(Object.entries(links).map(
+      ([name, href]) => expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', href),
+    ));
+  });
+});
+
+test.describe('Explore', () => {
+  test('lists every channel of the node', async ({ page }, testInfo) => {
+    await page.goto('/imls/explore-oer-exchange');
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore Learning Materials' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Explore Microsite' })).toHaveCount(4);
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('Explore Microsite opens Browse for that channel', async ({ page }) => {
+    await page.goto('/imls/explore-oer-exchange');
+    await page.getByRole('button', { name: 'Explore Microsite' }).first().click();
+    await expect(page).toHaveURL(/\/imls\/browse\/\?tenant=ome\.[a-z_]+$/);
+  });
+
+  test('the search opens Search with the query', async ({ page }) => {
+    await page.goto('/imls/explore-oer-exchange');
+    await page.getByRole('textbox', { name: 'Search Individual Learning Materials' }).fill('biology');
+    await page.getByRole('button', { name: 'Submit search' }).click();
+    await expect(page).toHaveURL(/\/imls\/search\/\?f\.search=biology$/);
+  });
+
+  test('View All Collections opens Browse', async ({ page }) => {
+    await page.goto('/imls/explore-oer-exchange');
+    await page.getByRole('button', { name: 'View All Collections' }).click();
+    await expect(page).toHaveURL(/\/imls\/browse$/);
+  });
+});
+
+test.describe('Browse', () => {
+  test('lists the cards of every channel', async ({ page }, testInfo) => {
+    await page.goto('/imls/browse');
+    await expect(page.getByRole('link', { name: 'Go to Collection page' })).toHaveCount(6);
+    await expect(page.getByRole('button', { name: /^Save to my library: / })).toHaveCount(6);
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('a card opens its channel page', async ({ page }) => {
+    await page.goto('/imls/browse');
+    await biologyCard(page).getByRole('link', { name: 'Go to Collection page' }).click();
+    await expect(page).toHaveURL(OPENSTAX_CHANNEL);
+  });
+
+  test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
+    let savedBody: unknown;
+    await page.route('**/api/channel/ome.openstax/save', async (route) => {
+      savedBody = route.request().postDataJSON();
+      await route.fulfill({ json: SAVED });
+    });
+    await page.goto('/imls/browse');
+    const card = biologyCard(page);
+    await card.getByRole('button', { name: 'Save to my library: Biology 2e' }).click();
+    await expect(card.getByRole('status')).toHaveText(/saved/i);
+    expect(savedBody).toEqual({ id: 1 });
+  });
+});
+
+test.describe('Channel', () => {
+  test('lists the resources of the channel', async ({ page }, testInfo) => {
+    await page.goto(OPENSTAX_CHANNEL);
+    await expect(page.getByRole('link', { name: 'Biology 2e', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Introductory Statistics 2e', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Subscribe' })).toBeVisible();
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('a resource opens its resource page', async ({ page }) => {
+    await page.goto(OPENSTAX_CHANNEL);
+    await page.getByRole('link', { name: 'Biology 2e', exact: true }).first().click();
+    await expect(page).toHaveURL(BIOLOGY_RESOURCE);
+  });
+
+  test('Back to Explore opens Explore', async ({ page }) => {
+    await page.goto(OPENSTAX_CHANNEL);
+    await page.getByRole('button', { name: 'Back to Explore OER Exchange' }).click();
+    await expect(page).toHaveURL(/\/imls\/explore-oer-exchange$/);
+  });
+});
+
+test.describe('Resource', () => {
+  test('shows the resource', async ({ page }, testInfo) => {
+    await page.goto(BIOLOGY_RESOURCE);
+    await expect(page.getByRole('heading', { level: 4, name: 'Biology 2e' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View Resource' })).toBeVisible();
+    await attachScreenshot(page, testInfo);
+  });
+});
+
+test.describe('Search', () => {
+  test('opens from a URL with a query', async ({ page }, testInfo) => {
+    await page.goto('/imls/search?f.search=biology');
+    await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
+    await attachScreenshot(page, testInfo);
+  });
+});
+
+test.describe('My Library', () => {
+  test('shows the shared content', async ({ page }, testInfo) => {
+    await page.goto('/imls/site-collections/shared-collections');
+    await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeVisible();
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('the tabs switch between subscribed and shared content', async ({ page }) => {
+    await page.goto('/imls/site-collections/shared-collections');
+    await page.getByRole('button', { name: 'Subscribed Content' }).click();
+    await expect(page).toHaveURL(/\/imls\/site-collections\/subscribed-/);
+    await page.getByRole('button', { name: 'Shared Content' }).click();
+    await expect(page).toHaveURL(/\/imls\/site-collections\/shared-/);
+  });
+});
