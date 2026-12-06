@@ -50,6 +50,12 @@ export default defineConfig(({ command }) => ({
     outDir: 'build',
     emptyOutDir: true,
   },
+  experimental: {
+    // Files that JavaScript loads (the chunks of the old pages and their CSS) are found next to
+    // the script itself, so the build works under /static/, under /imls/ on a node and from a
+    // script tag on a CMS page. Only index.html keeps the /static/ that Dockerfile-fe rewrites.
+    renderBuiltUrl: (_filename, { hostType }) => (hostType === 'js' ? { relative: true } : undefined),
+  },
   test: {
     environment: 'jsdom',
     globals: true,

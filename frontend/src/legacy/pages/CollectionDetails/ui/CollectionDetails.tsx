@@ -31,6 +31,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { FilterAlt } from '@mui/icons-material';
 import { SaveToLibraryButton } from 'features/SaveToLibrary';
 import { updatedDate } from 'shared/lib/date/updatedDate';
+import { resourcePathFromDetailUrl } from '@/shared/config/routes';
 
 let PAGE = 1;
 
@@ -558,7 +559,7 @@ export function CollectionDetails() {
                         borderLeft: { sm: '1px solid #eee' },
                       }}
                       component={Link}
-                      to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`}
+                      to={resourcePathFromDetailUrl(resource.detailURL ?? '') ?? ''}
                     >
                       <img
                         src={resource.thumbnail}
@@ -575,7 +576,7 @@ export function CollectionDetails() {
                       <Typography
                         variant="h6"
                         component={Link}
-                        to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`}
+                        to={resourcePathFromDetailUrl(resource.detailURL ?? '') ?? ''}
                         sx={{
                           fontWeight: 600,
                         }}

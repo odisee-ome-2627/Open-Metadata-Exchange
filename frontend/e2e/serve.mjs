@@ -1,11 +1,14 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
-const PUBLIC_PATH = '/static/';
 const API_URL = process.env.E2E_API_URL;
+// Set to /imls to serve the build the way a node does: Dockerfile-fe moves it from /static/ to
+// /imls/ and tells the app its base path. Paths outside it are not the app's on a node.
+const NODE_BASE = process.env.E2E_NODE_BASE;
+const PUBLIC_PATH = NODE_BASE ? `${NODE_BASE}/` : '/static/';
 
 if (!existsSync(path.join(BUILD_DIR, 'index.html'))) {
   console.error(`No build in ${BUILD_DIR}: run npm run build:prod first.`);
@@ -27,6 +30,23 @@ function sendFile(response, file) {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
   });
   createReadStream(file).pipe(response);
+}
+
+function sendIndex(response) {
+  const index = path.join(BUILD_DIR, 'index.html');
+  if (!NODE_BASE) {
+    sendFile(response, index);
+    return;
+  }
+  const html = readFileSync(index, 'utf8')
+    .replaceAll('/static/', PUBLIC_PATH)
+    .replace('<div id="root">', `<div id="root" data-base-path="${NODE_BASE}">`);
+  response.writeHead(200, { 'Content-Type': CONTENT_TYPES['.html'] });
+  response.end(html);
+}
+
+function isAppPath(pathname) {
+  return !NODE_BASE || pathname === NODE_BASE || pathname.startsWith(PUBLIC_PATH);
 }
 
 function buildFile(urlPath) {
@@ -65,16 +85,18 @@ http
       response.end();
       return;
     }
-    if (!pathname.startsWith(PUBLIC_PATH)) {
-      sendFile(response, path.join(BUILD_DIR, 'index.html'));
-      return;
-    }
-    const file = buildFile(pathname);
+    const file = pathname.startsWith(PUBLIC_PATH) ? buildFile(pathname) : null;
     if (file) {
       sendFile(response, file);
       return;
     }
-    response.writeHead(404);
-    response.end();
+    // Like nginx on a node, every other path of the app gets index.html, so the router picks the page.
+    const missingAsset = !NODE_BASE && pathname.startsWith(PUBLIC_PATH);
+    if (!isAppPath(pathname) || missingAsset) {
+      response.writeHead(404);
+      response.end();
+      return;
+    }
+    sendIndex(response);
   })
   .listen(PORT, () => console.log(`e2e server on http://localhost:${PORT}`));

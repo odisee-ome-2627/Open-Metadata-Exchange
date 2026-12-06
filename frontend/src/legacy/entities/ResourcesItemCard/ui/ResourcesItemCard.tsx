@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { memo, useState } from 'react';
 import { clickOnEnterOrSpace } from 'shared/lib/a11y/clickOnEnterOrSpace';
 import { updatedDate } from 'shared/lib/date/updatedDate';
+import { resourcePathFromDetailUrl } from '@/shared/config/routes';
 import cls from './ResourcesItemCard.module.scss';
 import AccessibleIcon from '../../../shared/assets/icons/accessible.svg';
 import FullCourseIcon from '../../../shared/assets/icons/full-course.svg';
@@ -45,7 +46,7 @@ export const ResourcesItemCard = memo(({ resource, className }: CollectionItemCa
         <p className={cls.microsite}>{resource.micrositeName || resource.site}</p>
         <div className={cls.item_label_wrapper}>
           <input type="checkbox" checked={checked} onChange={({ target }) => setChecked(target.checked)} />
-          <Link to={`/channels/${resource.detailURL?.split('/v2/resources/')?.pop()?.replace('/materials/', '/resources/')}`} aria-label="Go to Resource page" className={cls.item_link}>
+          <Link to={resourcePathFromDetailUrl(resource.detailURL ?? '') ?? ''} aria-label="Go to Resource page" className={cls.item_link}>
             <label className={cls.item_label}>
               {resource.title || resource.name}
             </label>

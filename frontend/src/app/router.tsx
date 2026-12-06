@@ -1,8 +1,8 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { oldRoutePaths } from '@/shared/config/routes';
 import { LegacyPages } from './LegacyPages';
 import { OldRouteRedirect } from './OldRouteRedirect';
-
-const OLD_ROUTES = ['imls/*', 'explore-oer-exchange/*', 'browse/*', 'asset/*', 'microsite/*', 'site-collections/*'];
+import { RouteError } from './RouteError';
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -14,9 +14,14 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
   : [];
 
 export const appRoutes: RouteObject[] = [
-  ...OLD_ROUTES.map((path) => ({ path, element: <OldRouteRedirect /> })),
-  ...devRoutes,
-  { path: '*', element: <LegacyPages /> },
+  {
+    errorElement: <RouteError />,
+    children: [
+      ...oldRoutePaths.map((path) => ({ path, element: <OldRouteRedirect /> })),
+      ...devRoutes,
+      { path: '*', element: <LegacyPages /> },
+    ],
+  },
 ];
 
 export function createAppRouter(basename: string) {

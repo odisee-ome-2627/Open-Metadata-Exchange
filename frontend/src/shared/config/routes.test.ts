@@ -1,4 +1,4 @@
-import { newPathForOldRoute } from './routes';
+import { newPathForOldRoute, oldRoutePaths, resourcePathFromDetailUrl } from './routes';
 
 describe('newPathForOldRoute', () => {
   test.each([
@@ -35,4 +35,33 @@ describe('newPathForOldRoute', () => {
       expect(newPathForOldRoute(path)).toBeNull();
     },
   );
+});
+
+describe('resourcePathFromDetailUrl', () => {
+  test('turns the detailURL of the API into the page of the resource', () => {
+    expect(resourcePathFromDetailUrl('http://node/api/imls/v2/resources/ome.openstax/materials/1')).toBe(
+      '/channels/ome.openstax/resources/1',
+    );
+    expect(resourcePathFromDetailUrl('/api/imls/v2/resources/ome.odisee/materials/12/')).toBe(
+      '/channels/ome.odisee/resources/12',
+    );
+  });
+
+  test('another shape gives null', () => {
+    expect(resourcePathFromDetailUrl('/api/imls/v2/collections/ome.odisee/1')).toBeNull();
+    expect(resourcePathFromDetailUrl('')).toBeNull();
+  });
+});
+
+describe('oldRoutePaths', () => {
+  test('leaves the routes that still exist to the pages', () => {
+    expect(oldRoutePaths).toEqual([
+      'imls/*',
+      'explore-oer-exchange/*',
+      'browse/*',
+      'asset/*',
+      'microsite/*',
+      'site-collections/*',
+    ]);
+  });
 });

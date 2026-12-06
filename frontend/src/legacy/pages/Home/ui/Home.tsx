@@ -3,7 +3,7 @@
 // @ts-nocheck
 import { classNames } from 'shared/lib/classNames/classNames';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import axios from 'axios';
 import {
   Typography,
@@ -44,7 +44,7 @@ function FeatureCard({
         {text}
       </Typography>
       {links.map((item) => (
-        <Link href={item.href} sx={sxStyles.featureLink}>
+        <Link component={RouterLink} to={item.href} key={item.href} sx={sxStyles.featureLink}>
           {item.icon}
           <span style={{ marginLeft: '16px' }}>{item.label}</span>
         </Link>

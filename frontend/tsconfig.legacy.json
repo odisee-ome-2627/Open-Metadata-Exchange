@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
+      "@/*": ["./src/*"],
       "*": ["./src/legacy/*"]
     },
     "types": ["vite/client", "vitest/globals", "node"]
