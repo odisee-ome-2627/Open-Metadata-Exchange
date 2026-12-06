@@ -50,14 +50,6 @@ The npm packages in `frontend/` are kept up to date like this:
 * A package that the code in `frontend/src` imports belongs in `dependencies`, not in
   `devDependencies`, so that `npm audit --omit=dev` shows what ends up in the browser.
 
-Dependabot skips these major updates in `.github/dependabot.yml` on purpose. Remove the entry
-when the reason is gone:
-
-* React 19: `ckeditor4-react` only supports React 18
-* video.js 9 and later: `videojs-hls-quality-selector` only works with video.js 8
-* `@grapesjs/react` 2 and grapesjs 0.23: `@grapesjs/react` 2 depends on React 19 itself and
-  only supports grapesjs 0.22
-
 ## Starting from scratch
 
 Start by creating your own `fork` of the `Open-Metadata-Exchange` GitHub repository.
