@@ -42,12 +42,14 @@ test.describe('Home', () => {
     await expect(page).toHaveURL(CHANNEL_PAGE);
   });
 
-  test('the search and View all open Browse', async ({ page }) => {
+  test('the search opens Browse with the query', async ({ page }) => {
     await page.goto('/imls');
     await page.getByRole('textbox', { name: 'Search collections' }).fill('biology');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(page).toHaveURL(/\/imls\/browse/);
+    await expect(page).toHaveURL(/\/imls\/browse\/\?f\.search=biology$/);
+  });
 
+  test('View all opens Browse', async ({ page }) => {
     await page.goto('/imls');
     await page.getByRole('button', { name: 'View all the collections in OER Exchange' }).click();
     await expect(page).toHaveURL(/\/imls\/browse$/);
@@ -101,6 +103,20 @@ test.describe('Browse', () => {
     await expect(page.getByRole('link', { name: 'Go to Collection page' })).toHaveCount(6);
     await expect(page.getByRole('button', { name: /^Save to my library: / })).toHaveCount(6);
     await attachScreenshot(page, testInfo);
+  });
+
+  test('shows the three filters', async ({ page }) => {
+    await page.goto('/imls/browse');
+    await Promise.all(['Collection publisher', 'Subject area', 'Educational level'].map(
+      (name) => expect(page.getByRole('combobox', { name })).toBeVisible(),
+    ));
+  });
+
+  test('the search puts the query in the URL', async ({ page }) => {
+    await page.goto('/imls/browse');
+    await page.getByRole('textbox', { name: 'Search Collections' }).fill('biology');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/imls\/browse\?f\.search=biology$/);
   });
 
   test('a card opens its channel page', async ({ page }) => {
