@@ -1,0 +1,139 @@
+import { createTheme, type Theme, type TypographyVariantsOptions } from '@mui/material/styles';
+import {
+  breakpoint,
+  color,
+  fontFamily,
+  motion,
+  radius,
+  rootFontSize,
+  shadow,
+  space,
+  targetSize,
+  tile,
+  type,
+  type TypeStyle,
+} from './tokens';
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    ome: typeof color;
+    tile: typeof tile;
+  }
+  interface PaletteOptions {
+    ome: typeof color;
+    tile: typeof tile;
+  }
+}
+
+export function pxToRem(px: number): string {
+  return `${px / rootFontSize}rem`;
+}
+
+function typeStyle(style: TypeStyle) {
+  return {
+    fontSize: pxToRem(style.size),
+    fontWeight: style.weight,
+    lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing === 0 ? 'normal' : pxToRem(style.letterSpacing),
+    textTransform: style.uppercase ? ('uppercase' as const) : ('none' as const),
+  };
+}
+
+const typography: TypographyVariantsOptions = {
+  fontFamily,
+  htmlFontSize: rootFontSize,
+  h1: typeStyle(type.pageTitle),
+  h2: typeStyle(type.sectionTitle),
+  h3: typeStyle(type.cardTitle),
+  subtitle1: typeStyle(type.bodyStrong),
+  body1: typeStyle(type.body),
+  body2: typeStyle(type.small),
+  overline: typeStyle(type.label),
+  button: typeStyle(type.button),
+};
+
+const focusRing = {
+  outline: `2px solid ${color.focus}`,
+  outlineOffset: 2,
+};
+
+export function createOmeTheme(): Theme {
+  return createTheme({
+    palette: {
+      primary: { main: color.brand, dark: color.brandStrong, light: color.brandTint, contrastText: color.onBrand },
+      error: { main: color.danger, light: color.dangerTint, contrastText: color.onBrand },
+      text: { primary: color.text, secondary: color.textMuted },
+      background: { default: color.bg, paper: color.surface },
+      divider: color.border,
+      ome: color,
+      tile,
+    },
+    typography,
+    spacing: [...space],
+    shape: { borderRadius: radius.md },
+    breakpoints: { values: { xs: 0, ...breakpoint, xl: 1536 } },
+    transitions: {
+      duration: { shortest: motion.fast, shorter: motion.fast, short: motion.base, standard: motion.base },
+      easing: { easeInOut: motion.easing, easeOut: motion.easing },
+    },
+    components: {
+      MuiScopedCssBaseline: {
+        styleOverrides: {
+          root: {
+            color: color.text,
+            backgroundColor: color.bg,
+            '@media (prefers-reduced-motion: reduce)': {
+              '& *, & *::before, & *::after': {
+                animationDuration: '0.01ms !important',
+                transitionDuration: '0.01ms !important',
+              },
+            },
+          },
+        },
+      },
+      MuiButtonBase: {
+        defaultProps: { disableRipple: true },
+        styleOverrides: { root: { '&.Mui-focusVisible': focusRing } },
+      },
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: {
+          root: { minHeight: targetSize, borderRadius: radius.md, paddingInline: space[4] },
+          outlined: {
+            color: color.text,
+            borderColor: color.borderStrong,
+            backgroundColor: color.surface,
+            '&:hover': { borderColor: color.text, backgroundColor: color.surfaceMuted },
+          },
+          text: { color: color.textBrand, '&:hover': { backgroundColor: color.brandTint } },
+        },
+      },
+      MuiLink: {
+        defaultProps: { underline: 'always' },
+        styleOverrides: {
+          root: {
+            color: color.link,
+            textUnderlineOffset: '0.15em',
+            '&:focus-visible': focusRing,
+          },
+        },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            minHeight: targetSize,
+            backgroundColor: color.surface,
+            borderRadius: radius.md,
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: color.borderStrong },
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: color.focus, borderWidth: 2 },
+          },
+        },
+      },
+      MuiPaper: {
+        defaultProps: { elevation: 0 },
+        styleOverrides: { outlined: { borderColor: color.border, borderRadius: radius.lg } },
+      },
+    },
+    shadows: ['none', shadow.sm, shadow.sm, ...Array<string>(22).fill(shadow.md)] as Theme['shadows'],
+  });
+}

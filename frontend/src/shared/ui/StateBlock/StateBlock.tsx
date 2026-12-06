@@ -1,0 +1,73 @@
+import CircularProgress from '@mui/material/CircularProgress';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
+import { Button } from '../Button/Button';
+
+interface StateBlockProps {
+  title: string;
+  message?: ReactNode;
+  // Above the text, such as a spinner
+  visual?: ReactNode;
+  // Below the text, such as a button
+  action?: ReactNode;
+}
+
+function StateBlock({ title, message, visual, action }: StateBlockProps) {
+  return (
+    <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', paddingBlock: 7, paddingInline: 4 }}>
+      {visual}
+      <Typography variant="subtitle1" component="p">
+        {title}
+      </Typography>
+      {message && (
+        <Typography variant="body1" color="text.secondary">
+          {message}
+        </Typography>
+      )}
+      {action && <Stack sx={{ paddingBlockStart: 2 }}>{action}</Stack>}
+    </Stack>
+  );
+}
+
+export function LoadingState({ title = 'Loading…' }: { title?: string }) {
+  return (
+    <div role="status">
+      <StateBlock title={title} visual={<CircularProgress size={32} aria-hidden />} />
+    </div>
+  );
+}
+
+export interface EmptyStateProps {
+  title: string;
+  message?: ReactNode;
+  action?: ReactNode;
+}
+
+export function EmptyState({ title, message, action }: EmptyStateProps) {
+  return <StateBlock title={title} message={message} action={action} />;
+}
+
+export interface ErrorStateProps {
+  title?: string;
+  message?: ReactNode;
+  onRetry?: () => void;
+}
+
+export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
+  return (
+    <div role="alert">
+      <StateBlock
+        title={title}
+        message={message}
+        action={
+          onRetry && (
+            <Button variant="secondary" onClick={onRetry}>
+              Try again
+            </Button>
+          )
+        }
+      />
+    </div>
+  );
+}
