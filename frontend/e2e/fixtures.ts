@@ -72,9 +72,18 @@ async function collectUnrecordedRequests(page: Page): Promise<string[]> {
   return unrecorded;
 }
 
-export const test = base.extend({
-  page: async ({ page }, use, testInfo) => {
+function collectPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
+}
+
+export const test = base.extend<{ allowPageErrors: boolean }>({
+  // Only for the pages that are broken today and throw: see the comment where it is set.
+  allowPageErrors: [false, { option: true }],
+  page: async ({ page, allowPageErrors }, use, testInfo) => {
     await page.route((url) => !isLocal(url), (route) => route.abort());
+    const pageErrors = collectPageErrors(page);
     const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
     await page.routeFromHAR(harFile(testInfo), {
       url: '**/api/**',
@@ -90,11 +99,23 @@ export const test = base.extend({
     if (RECORD) await waitForQuietApi(page);
     expect(serverErrors, 'API answers with a server error').toEqual([]);
     expect(unrecorded, 'API requests without a recorded answer').toEqual([]);
+    if (!allowPageErrors) expect(pageErrors, 'Uncaught errors in the page').toEqual([]);
   },
 });
 
+// On a phone most pages scroll sideways today, so only the desktop is checked until the restyle.
+async function expectNoHorizontalScroll(page: Page, testInfo: TestInfo): Promise<void> {
+  if (testInfo.project.name !== 'desktop') return;
+  const width = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    window: window.innerWidth,
+  }));
+  expect(width.page, 'Page wider than the window').toBeLessThanOrEqual(width.window);
+}
+
 export async function attachScreenshot(page: Page, testInfo: TestInfo): Promise<void> {
   await waitForApiAnswers(page);
+  await expectNoHorizontalScroll(page, testInfo);
   await testInfo.attach(`${testInfo.project.name} screenshot`, {
     body: await page.screenshot({ fullPage: true }),
     contentType: 'image/png',
