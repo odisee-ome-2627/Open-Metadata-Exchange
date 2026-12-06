@@ -48,6 +48,8 @@ Record when a test needs an answer the recordings do not have, or when the API c
    With `E2E_API_URL` set, `serve.mjs` passes `/api/` on to the node and Playwright writes every
    answer to the test's HAR file.
 
+   A test fails when the node answers with a server error, so no such answer is recorded.
+
 3. Check the new HAR files before committing. No entry may have `"status": -1`: that request
    got no answer and would hang on playback.
 

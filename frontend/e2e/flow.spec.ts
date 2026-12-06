@@ -21,6 +21,7 @@ test.describe('Navigation', () => {
   test('the menu leads to Home, Explore and My Library', async ({ page }) => {
     await page.goto('/imls');
     const menu = page.getByRole('navigation', { name: 'Main' });
+    await expect(menu).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/imls/');
     await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/imls/explore-oer-exchange/');
     await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/imls/site-collections/');
@@ -80,7 +81,7 @@ test.describe('Explore', () => {
   test('Explore Microsite opens Browse for that channel', async ({ page }) => {
     await page.goto('/imls/explore-oer-exchange');
     await page.getByRole('button', { name: 'Explore Microsite' }).first().click();
-    await expect(page).toHaveURL(/\/imls\/browse\/\?tenant=ome\.[a-z_]+$/);
+    await expect(page).toHaveURL(/\/imls\/browse\/\?tenant=ome\.odisee$/);
   });
 
   test('the search opens Search with the query', async ({ page }) => {
@@ -134,7 +135,7 @@ test.describe('Browse', () => {
     await page.goto('/imls/browse');
     const card = biologyCard(page);
     await card.getByRole('button', { name: 'Save to my library: Biology 2e' }).click();
-    await expect(card.getByRole('status')).toHaveText(/saved/i);
+    await expect(card.getByRole('status')).toHaveText('Saved to your library.');
     expect(savedBody).toEqual({ id: 1 });
   });
 });
@@ -171,15 +172,20 @@ test.describe('Resource', () => {
 });
 
 test.describe('Search', () => {
-  test('opens from a URL with a query', async ({ page }, testInfo) => {
+  // Today the API answers this search with 422, because it asks for a tenant. The page shows no
+  // results, so only the query it sends is pinned.
+  test('opens from a URL and searches for its query', async ({ page }, testInfo) => {
+    const search = page.waitForRequest((request) => request.url().includes('/api/imls/v2/resources/?f.search=biology'));
     await page.goto('/imls/search?f.search=biology');
+    await search;
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
     await attachScreenshot(page, testInfo);
   });
 });
 
 test.describe('My Library', () => {
-  test('shows the shared content', async ({ page }, testInfo) => {
+  // The API has no My Library routes yet (they answer 404), so only the page itself is pinned.
+  test('opens on the shared content', async ({ page }, testInfo) => {
     await page.goto('/imls/site-collections/shared-collections');
     await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeVisible();
     await attachScreenshot(page, testInfo);

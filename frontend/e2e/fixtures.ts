@@ -34,20 +34,46 @@ async function waitForApiAnswers(page: Page): Promise<void> {
   await expect.poll(() => openApiRequests.get(page)?.size).toBe(0);
 }
 
+// While recording, an answer the node could not give must not end up in a HAR file.
+function collectServerErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().includes('/api/') && response.status() >= 500) {
+      errors.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  return errors;
+}
+
+// While playing back, an API request with no recorded answer fails the test instead of leaving
+// the page without data. Images, such as channel logos, are not data.
+async function collectUnrecordedRequests(page: Page): Promise<string[]> {
+  const unrecorded: string[] = [];
+  await page.route('**/api/**', (route) => {
+    if (route.request().resourceType() !== 'image') unrecorded.push(route.request().url());
+    return route.abort();
+  });
+  return unrecorded;
+}
+
 export const test = base.extend({
   page: async ({ page }, use, testInfo) => {
     // Images, fonts and scripts of other sites never load, so a test does not depend on them.
     await page.route((url) => !isLocal(url), (route) => route.abort());
+    const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
     await page.routeFromHAR(harFile(testInfo), {
       url: '**/api/**',
       update: RECORD,
       updateContent: 'embed',
-      notFound: 'abort',
+      notFound: 'fallback',
     });
+    const serverErrors = collectServerErrors(page);
     trackApiRequests(page);
     await use(page);
     // A request still open when the test ends is saved without an answer and would hang on playback.
     if (RECORD) await waitForApiAnswers(page);
+    expect(serverErrors, 'API answers with a server error').toEqual([]);
+    expect(unrecorded, 'API requests without a recorded answer').toEqual([]);
   },
 });
 
