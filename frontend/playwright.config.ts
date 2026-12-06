@@ -23,7 +23,8 @@ export default defineConfig({
   webServer: {
     command: 'node e2e/serve.mjs',
     url: `http://localhost:${PORT}/imls`,
-    reuseExistingServer: !process.env.CI,
+    // A running server may not pass /api/ on to the node, so recording always starts its own.
+    reuseExistingServer: !process.env.CI && !RECORDING,
     env: { E2E_PORT: String(PORT), E2E_API_URL: process.env.E2E_API_URL ?? '' },
   },
 });

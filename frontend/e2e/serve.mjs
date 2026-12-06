@@ -8,6 +8,11 @@ const PUBLIC_PATH = '/static/';
 // Only set while recording the fixtures: then /api/ goes to a running node.
 const API_URL = process.env.E2E_API_URL;
 
+if (!existsSync(path.join(BUILD_DIR, 'index.html'))) {
+  console.error(`No build in ${BUILD_DIR}: run npm run build:prod first.`);
+  process.exit(1);
+}
+
 const CONTENT_TYPES = {
   '.css': 'text/css',
   '.html': 'text/html',
@@ -22,9 +27,7 @@ function sendFile(response, file) {
   response.writeHead(200, {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
   });
-  createReadStream(file)
-    .on('error', () => response.end())
-    .pipe(response);
+  createReadStream(file).pipe(response);
 }
 
 function buildFile(urlPath) {
@@ -43,7 +46,8 @@ function proxyToApi(request, response) {
       apiResponse.pipe(response);
     },
   );
-  upstream.on('error', () => {
+  upstream.on('error', (error) => {
+    console.error(`The node at ${API_URL} did not answer ${request.url}: ${error.message}`);
     response.writeHead(502);
     response.end();
   });
@@ -62,7 +66,16 @@ http
       response.end();
       return;
     }
-    const file = pathname.startsWith(PUBLIC_PATH) ? buildFile(pathname) : null;
-    sendFile(response, file ?? path.join(BUILD_DIR, 'index.html'));
+    if (!pathname.startsWith(PUBLIC_PATH)) {
+      sendFile(response, path.join(BUILD_DIR, 'index.html'));
+      return;
+    }
+    const file = buildFile(pathname);
+    if (file) {
+      sendFile(response, file);
+      return;
+    }
+    response.writeHead(404);
+    response.end();
   })
   .listen(PORT, () => console.log(`e2e server on http://localhost:${PORT}`));
