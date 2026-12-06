@@ -22,7 +22,9 @@ function sendFile(response, file) {
   response.writeHead(200, {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
   });
-  createReadStream(file).pipe(response);
+  createReadStream(file)
+    .on('error', () => response.end())
+    .pipe(response);
 }
 
 function buildFile(urlPath) {

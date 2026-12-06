@@ -11,7 +11,6 @@ export default defineConfig({
   timeout: RECORDING ? 120_000 : 30_000,
   expect: { timeout: RECORDING ? 60_000 : 5_000 },
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

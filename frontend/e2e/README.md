@@ -2,8 +2,10 @@
 
 Playwright tests for today's user flow: every kept page loads, its links and buttons lead to the
 same pages, and search, Explore Microsite and Save to my library behave as they do now. Each test
-runs on a desktop and on a phone (Pixel 7) and attaches a full-page screenshot to the report.
-The new frontend has to keep them passing.
+runs on a desktop and on a phone (Pixel 7). The first test of each page attaches a full-page
+screenshot to the report.
+The new frontend has to keep them passing. CI runs them on every pull request
+of the Odisee fork that changes `frontend/` (`.github/workflows/e2e.yml`).
 
 The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked.
@@ -46,7 +48,8 @@ Record when a test needs an answer the recordings do not have, or when the API c
    With `E2E_API_URL` set, `serve.mjs` passes `/api/` on to the node and Playwright writes every
    answer to the test's HAR file.
 
-3. Check the new HAR files in the diff before committing.
+3. Check the new HAR files before committing. No entry may have `"status": -1`: that request
+   got no answer and would hang on playback.
 
 Saving needs a CMS behind the node, so the Save test answers the save route itself with the
 example `SaveResponse` of the API.
