@@ -6,7 +6,7 @@ from typing import Annotated
 
 import httpx2
 import nntp
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -109,9 +109,36 @@ async def main() -> list[Channel]:
     return list(ome_node.channels())
 
 
-@app.get("/api/channel/{name}")
-async def get_channel_synopsis(name: str) -> ChannelSummaryResponse:
-    return get_channel_summary(name)
+# Dot-separated components of letters, digits, "+", "-" and "_" (RFC 5536 3.1.4)
+NEWSGROUP_NAME = r"^[A-Za-z0-9+_-]+(\.[A-Za-z0-9+_-]+)*$"
+# An NNTP argument is at most 497 octets (RFC 3977 3.1): INN answers 501 to more
+NEWSGROUP_NAME_MAX_LENGTH = 497
+ChannelInPath = Annotated[
+    str, Path(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
+]
+CHANNEL_RESPONSES = {
+    404: {
+        "model": ErrorResponse,
+        "description": "No group with this name on INN",
+        "content": {
+            "application/json": {
+                "example": {"detail": "Channel ome.does-not-exist not found"}
+            }
+        },
+    },
+}
+
+
+def channel_not_found(channel: str) -> HTTPException:
+    return HTTPException(404, detail=f"Channel {channel} not found")
+
+
+@app.get("/api/channel/{name}", responses=CHANNEL_RESPONSES)
+async def get_channel_synopsis(name: ChannelInPath) -> ChannelSummaryResponse:
+    try:
+        return get_channel_summary(name)
+    except ome_node.ChannelNotFoundError as error:
+        raise channel_not_found(name) from error
 
 
 @app.get("/api/channel/{name}/cards")
@@ -265,19 +292,34 @@ async def explore_oer_exchange(_request: Request) -> ExploreSummary:
     return explore_summary()
 
 
-@app.get("/api/imls/v2/collections/{channel}/{_id}")
-async def channel_summary(channel: str, _id: int) -> ChannelSummaryResponse:
-    return get_channel_summary(channel)
+@app.get("/api/imls/v2/collections/{channel}/{_id}", responses=CHANNEL_RESPONSES)
+async def channel_summary(channel: ChannelInPath, _id: int) -> ChannelSummaryResponse:
+    try:
+        return get_channel_summary(channel)
+    except ome_node.ChannelNotFoundError as error:
+        raise channel_not_found(channel) from error
 
 
-@app.get("/api/imls/v2/collections/{channel}/{_id}/resources")
-async def get_channel(channel: str, _id: int) -> ChannelResourcesResponse:
-    return get_channel_resources(channel)
+@app.get(
+    "/api/imls/v2/collections/{channel}/{_id}/resources", responses=CHANNEL_RESPONSES
+)
+async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesResponse:
+    try:
+        return get_channel_resources(channel)
+    except ome_node.ChannelNotFoundError as error:
+        raise channel_not_found(channel) from error
 
 
-@app.get("/api/imls/v2/resources/")
-async def get_resources(tenant: str) -> ChannelResourcesResponse:
-    return get_channel_resources(tenant)
+@app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
+async def get_resources(
+    tenant: Annotated[
+        str, Query(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
+    ],
+) -> ChannelResourcesResponse:
+    try:
+        return get_channel_resources(tenant)
+    except ome_node.ChannelNotFoundError as error:
+        raise channel_not_found(tenant) from error
 
 
 @app.get(

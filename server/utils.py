@@ -224,6 +224,8 @@ def get_channel_summary(
     plugin = site_plugin
     plugin_by_slug = {slug: plugin for slug, _description, plugin in get_channels()}
 
+    # Raises ChannelNotFoundError for a group that is not on INN
+    channel_summary(channel_slug)
     # A group of another node has no plugin here: show its newsgroup name
     channel_plugin = plugin_by_slug.get(channel_slug)
 
