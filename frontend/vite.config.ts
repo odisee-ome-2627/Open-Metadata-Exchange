@@ -35,6 +35,7 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: [
       { find: /^@\//, replacement: `${SRC}/` },
+      { find: /^@legacy$/, replacement: `${LEGACY}/LegacyApp.tsx` },
       ...SOURCE_ROOTS.map((root) => ({ find: new RegExp(`^${root}/`), replacement: `${LEGACY}/${root}/` })),
     ],
   },

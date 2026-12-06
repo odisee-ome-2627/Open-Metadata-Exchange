@@ -1,17 +1,14 @@
-// @ts-nocheck
-import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
 import { Provider } from 'react-redux';
 import { setupStore } from 'app/providers/StoreProvider/config/store';
 import App from './app/App';
 
 const store = setupStore();
 
-const root = createRoot(document.getElementById('root')!);
-root.render(
-  <BrowserRouter>
+// The pages of today, until each one is rebuilt. They run inside the router of the new app.
+export default function LegacyApp() {
+  return (
     <Provider store={store}>
       <App />
     </Provider>
-  </BrowserRouter>,
-);
+  );
+}
