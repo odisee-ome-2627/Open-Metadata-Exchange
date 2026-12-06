@@ -53,13 +53,9 @@ function FeatureCard({
   );
 }
 
-type ValuePiece = Date | null;
-type Value = ValuePiece | [ValuePiece, ValuePiece];
-
 export function Home({ className }: HomeProps) {
   const [inputValue, setInputValue] = useState<string>('');
   const [data, setData] = useState<any>();
-  const [date, setDate] = useState<Value>(null); // ([new Date('2000'), new Date()]);
   const [subjects, setSubjects] = useState([]);
   const [levels, setLevels] = useState([]);
   const [tenants, setTenants] = useState([]);
@@ -98,12 +94,8 @@ export function Home({ className }: HomeProps) {
       tenant: selectedTenants.map(({ slug }) => slug),
       'f.search': inputValue,
     };
-    if (date && date[0]) {
-      params['f.date_gte'] = date[0].toISOString().substring(0, 10);
-      params['f.date_lte'] = date[1].toISOString().substring(0, 10);
-    }
     setSearchParams(params);
-  }, [inputValue, JSON.stringify(selectedTenants), JSON.stringify(selectedLevels), JSON.stringify(selectedSubjects), date]);
+  }, [inputValue, JSON.stringify(selectedTenants), JSON.stringify(selectedLevels), JSON.stringify(selectedSubjects)]);
 
   function onSearch(event) {
     event.preventDefault();
