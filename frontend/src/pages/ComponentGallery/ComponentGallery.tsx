@@ -7,6 +7,10 @@ import { AppLink, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader
 
 const swatches = Object.entries(tokens.color);
 
+// The size of a colour sample in the gallery
+const SWATCH_MIN_WIDTH = 160;
+const SWATCH_HEIGHT = 40;
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack component="section" spacing={4} sx={{ marginBlockEnd: 7 }}>
@@ -33,7 +37,7 @@ export function ComponentGallery() {
           component="ul"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+            gridTemplateColumns: `repeat(auto-fill, minmax(${SWATCH_MIN_WIDTH}px, 1fr))`,
             gap: 3,
             padding: 0,
             margin: 0,
@@ -42,7 +46,15 @@ export function ComponentGallery() {
         >
           {swatches.map(([name, value]) => (
             <Card key={name} component="li" sx={{ padding: 3 }}>
-              <Box sx={{ blockSize: 40, borderRadius: 1, backgroundColor: value, border: 1, borderColor: 'divider' }} />
+              <Box
+                sx={{
+                  blockSize: SWATCH_HEIGHT,
+                  borderRadius: 1,
+                  backgroundColor: value,
+                  border: 1,
+                  borderColor: 'divider',
+                }}
+              />
               <Typography variant="body2" sx={{ marginBlockStart: 2 }}>
                 {name}
               </Typography>

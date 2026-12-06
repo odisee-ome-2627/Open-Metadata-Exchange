@@ -9,8 +9,9 @@ export interface MountOptions {
   apiUrl?: string;
 }
 
-// Starts the app inside the given element. It never touches anything outside it, so a CMS page
-// can host it (#341). Returns a function that stops it again.
+// Starts the app inside the given element, so a CMS page can host it (#341). The new app never
+// touches anything outside it. The old pages still change <body> for their side navigation,
+// until the layout of #342 replaces it. Returns a function that stops the app again.
 export function mountOme(container: HTMLElement, { basePath = '/', apiUrl = '/' }: MountOptions = {}): () => void {
   const root = createRoot(container);
   root.render(

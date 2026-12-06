@@ -16,7 +16,8 @@ export const color = {
   surface: '#ffffff',
   surfaceMuted: '#eef0f3',
   border: '#e5e7eb',
-  borderStrong: '#9ca3af',
+  // 4.8:1 on surface: the edge of a field needs 3:1 (WCAG 1.4.11)
+  borderStrong: '#6b7280',
   danger: '#b42318',
   dangerTint: '#fdecea',
   infoTint: '#e8effd',
@@ -75,6 +76,8 @@ export const contentMaxWidth = 1200;
 
 // The smallest touch target (WCAG 2.5.8 asks for 24, we use 44).
 export const targetSize = 44;
+
+export const iconSize = { md: 24, lg: 32 } as const;
 
 export const motion = {
   fast: 120,

@@ -2,6 +2,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
+import { iconSize } from '@/shared/theme/tokens';
 import { Button } from '../Button/Button';
 
 interface StateBlockProps {
@@ -33,7 +34,7 @@ function StateBlock({ title, message, visual, action }: StateBlockProps) {
 export function LoadingState({ title = 'Loading…' }: { title?: string }) {
   return (
     <div role="status">
-      <StateBlock title={title} visual={<CircularProgress size={32} aria-hidden />} />
+      <StateBlock title={title} visual={<CircularProgress size={iconSize.lg} aria-hidden />} />
     </div>
   );
 }
