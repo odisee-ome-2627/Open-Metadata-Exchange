@@ -5,7 +5,6 @@ import path from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
 const PUBLIC_PATH = '/static/';
-// Only set while recording the fixtures: then /api/ goes to a running node.
 const API_URL = process.env.E2E_API_URL;
 
 if (!existsSync(path.join(BUILD_DIR, 'index.html'))) {

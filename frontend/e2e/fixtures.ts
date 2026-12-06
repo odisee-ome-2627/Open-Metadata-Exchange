@@ -3,8 +3,6 @@ import {
 } from '@playwright/test';
 import path from 'node:path';
 
-// Set E2E_API_URL to record: the API answers of a running node are saved per test and per
-// project. Without it, every test plays its saved answers back and needs no node at all.
 const RECORD = Boolean(process.env.E2E_API_URL);
 
 function harFile(testInfo: TestInfo): string {
@@ -18,8 +16,9 @@ function isLocal(url: URL): boolean {
 
 const openApiRequests = new WeakMap<Page, Set<Request>>();
 
-// Waiting for an idle network does not work: Explore and the channel page request their missing
-// default thumbnail again after every error, without end.
+// Waiting for an idle network does not work: Explore and the channel page request a default
+// thumbnail under /static/ that the build does not have, again after every error. So only /api/
+// requests are tracked.
 function trackApiRequests(page: Page): void {
   const open = new Set<Request>();
   openApiRequests.set(page, open);
@@ -34,7 +33,7 @@ async function waitForApiAnswers(page: Page): Promise<void> {
   await expect.poll(() => openApiRequests.get(page)?.size).toBe(0);
 }
 
-// While recording, an answer the node could not give must not end up in a HAR file.
+// A server error fails the test. A failed recording still writes its HAR file, so record again.
 function collectServerErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('response', (response) => {
@@ -45,8 +44,9 @@ function collectServerErrors(page: Page): string[] {
   return errors;
 }
 
-// While playing back, an API request with no recorded answer fails the test instead of leaving
-// the page without data. Images, such as channel logos, are not data.
+// An API request with no recorded answer fails the test instead of leaving the page without
+// data. Only works when routed before routeFromHAR: later routes go first, and its notFound
+// 'fallback' passes the request on to this one. Channel logos and other images are not data.
 async function collectUnrecordedRequests(page: Page): Promise<string[]> {
   const unrecorded: string[] = [];
   await page.route('**/api/**', (route) => {
@@ -58,7 +58,6 @@ async function collectUnrecordedRequests(page: Page): Promise<string[]> {
 
 export const test = base.extend({
   page: async ({ page }, use, testInfo) => {
-    // Images, fonts and scripts of other sites never load, so a test does not depend on them.
     await page.route((url) => !isLocal(url), (route) => route.abort());
     const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
     await page.routeFromHAR(harFile(testInfo), {

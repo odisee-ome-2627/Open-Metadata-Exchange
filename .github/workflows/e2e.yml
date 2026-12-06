@@ -1,6 +1,5 @@
 # Today's user flow in a real browser, on desktop and phone, against recorded API answers
-# (frontend/e2e/README.md). Runs on pull requests that change the frontend, into every branch of the
-# Odisee fork, so also on the frontend rebuild. Not on other repositories.
+# (frontend/e2e/README.md). Only on the Odisee fork (the `if` below).
 name: e2e
 on:
   push:
