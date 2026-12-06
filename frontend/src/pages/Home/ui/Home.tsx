@@ -54,10 +54,6 @@ function FeatureCard({
   );
 }
 
-const openFreshdesk = () => {
-  (window as any)?.FreshWidget?.show();
-};
-
 type ValuePiece = Date | null;
 type Value = ValuePiece | [ValuePiece, ValuePiece];
 
@@ -281,16 +277,6 @@ export function Home({ className }: HomeProps) {
           />
         </Grid>
       </Grid>
-      <Box sx={sxStyles.footerSection}>
-        <Typography variant="h2" component="h2" sx={sxStyles.footerText}>
-          Let us help you out
-        </Typography>
-        {(window as any).FreshWidget && (
-          <Button variant="outlined" sx={sxStyles.footerButton} onClick={openFreshdesk}>
-            Send us a note
-          </Button>
-        )}
-      </Box>
     </div>
   );
 }
