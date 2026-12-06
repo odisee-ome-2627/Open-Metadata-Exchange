@@ -2,7 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
 
 // The cards of e2e/seed_cards.py, as the recorded API answers show them.
-const CHANNEL_PAGE = /\/imls\/collection-details\/ome\.[a-z_]+\/\d+\/resources$/;
 const OPENSTAX_CHANNEL = '/imls/collection-details/ome.openstax/1/resources';
 const BIOLOGY_RESOURCE = '/imls/asset/ome.openstax/materials/1';
 
@@ -12,6 +11,19 @@ const SAVED = {
   cms_id: '6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
   cms_url: 'https://repo.example.org/items/6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
 };
+
+function apiRequest(page: Page, path: string): Promise<unknown> {
+  return page.waitForRequest((request) => request.url().endsWith(path));
+}
+
+async function saveAnswering(page: Page, channel: string): Promise<() => unknown> {
+  let body: unknown;
+  await page.route(`**/api/channel/${channel}/save`, async (route) => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: SAVED });
+  });
+  return () => body;
+}
 
 function biologyCard(page: Page): Locator {
   return page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Biology 2e' }) });
@@ -40,14 +52,16 @@ test.describe('Home', () => {
   test('a card opens its channel page', async ({ page }) => {
     await page.goto('/imls');
     await page.getByRole('link', { name: /Accessible web design/ }).click();
-    await expect(page).toHaveURL(CHANNEL_PAGE);
+    await expect(page).toHaveURL('/imls/collection-details/ome.odisee/2/resources');
   });
 
   test('the search opens Browse with the query', async ({ page }) => {
     await page.goto('/imls');
     await page.getByRole('textbox', { name: 'Search collections' }).fill('biology');
+    const search = apiRequest(page, '/api/imls/v2/collections/browse/?f.search=biology');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(/\/imls\/browse\/\?f\.search=biology$/);
+    await search;
   });
 
   test('View all opens Browse', async ({ page }) => {
@@ -80,8 +94,10 @@ test.describe('Explore', () => {
 
   test('Explore Microsite opens Browse for that channel', async ({ page }) => {
     await page.goto('/imls/explore-oer-exchange');
+    const browse = apiRequest(page, '/api/imls/v2/collections/browse/?tenant=ome.odisee');
     await page.getByRole('button', { name: 'Explore Microsite' }).first().click();
     await expect(page).toHaveURL(/\/imls\/browse\/\?tenant=ome\.odisee$/);
+    await browse;
   });
 
   test('the search opens Search with the query', async ({ page }) => {
@@ -116,8 +132,10 @@ test.describe('Browse', () => {
   test('the search puts the query in the URL', async ({ page }) => {
     await page.goto('/imls/browse');
     await page.getByRole('textbox', { name: 'Search Collections' }).fill('biology');
+    const search = apiRequest(page, '/api/imls/v2/collections/browse/?f.search=biology');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL(/\/imls\/browse\?f\.search=biology$/);
+    await search;
   });
 
   test('a card opens its channel page', async ({ page }) => {
@@ -127,16 +145,12 @@ test.describe('Browse', () => {
   });
 
   test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
-    let savedBody: unknown;
-    await page.route('**/api/channel/ome.openstax/save', async (route) => {
-      savedBody = route.request().postDataJSON();
-      await route.fulfill({ json: SAVED });
-    });
+    const savedBody = await saveAnswering(page, 'ome.openstax');
     await page.goto('/imls/browse');
     const card = biologyCard(page);
     await card.getByRole('button', { name: 'Save to my library: Biology 2e' }).click();
     await expect(card.getByRole('status')).toHaveText('Saved to your library.');
-    expect(savedBody).toEqual({ id: 1 });
+    expect(savedBody()).toEqual({ id: 1 });
   });
 });
 
@@ -153,6 +167,22 @@ test.describe('Channel', () => {
     await page.goto(OPENSTAX_CHANNEL);
     await page.getByRole('link', { name: 'Biology 2e', exact: true }).first().click();
     await expect(page).toHaveURL(BIOLOGY_RESOURCE);
+  });
+
+  test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
+    const savedBody = await saveAnswering(page, 'ome.openstax');
+    await page.goto(OPENSTAX_CHANNEL);
+    await page.getByRole('button', { name: /^Save to my library/ }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toHaveText('Saved to your library.');
+    expect(savedBody()).toEqual({ id: 1 });
+  });
+
+  test('the search asks the channel for the query', async ({ page }) => {
+    await page.goto(OPENSTAX_CHANNEL);
+    await page.getByRole('searchbox', { name: 'Search Individual Learning Materials' }).fill('biology');
+    const search = page.waitForRequest((request) => /\/collections\/ome\.openstax\/1\/resources\?.*biology/.test(request.url()));
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await search;
   });
 
   test('Back to Explore opens Explore', async ({ page }) => {
@@ -194,8 +224,15 @@ test.describe('My Library', () => {
   test('the tabs switch between subscribed and shared content', async ({ page }) => {
     await page.goto('/imls/site-collections/shared-collections');
     await page.getByRole('button', { name: 'Subscribed Content' }).click();
-    await expect(page).toHaveURL(/\/imls\/site-collections\/subscribed-/);
+    await expect(page).toHaveURL('/imls/site-collections/subscribed-collections');
     await page.getByRole('button', { name: 'Shared Content' }).click();
-    await expect(page).toHaveURL(/\/imls\/site-collections\/shared-/);
+    await expect(page).toHaveURL('/imls/site-collections/shared-collections');
+  });
+});
+
+test.describe('Library page', () => {
+  // Kept page, but broken today: the API has no microsite route (404) and the page throws.
+  test.fixme('loads for a channel', async ({ page }) => {
+    await page.goto('/imls/microsite/ome.odisee');
   });
 });
