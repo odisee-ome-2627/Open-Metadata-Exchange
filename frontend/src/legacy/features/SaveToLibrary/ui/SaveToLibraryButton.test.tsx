@@ -2,7 +2,7 @@ import {
   act, fireEvent, render, screen, waitFor,
 } from '@testing-library/react';
 import axios from 'axios';
-import responses from '../../../../config/mock/saveToLibraryResponses';
+import responses from '../../../../../config/mock/saveToLibraryResponses';
 import { SaveToLibraryButton } from './SaveToLibraryButton';
 
 jest.mock('axios');
