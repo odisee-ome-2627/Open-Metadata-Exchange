@@ -24,16 +24,19 @@ class RecordedRun:
     """Stand-in for subprocess.run: remembers how it was called."""
 
     def __init__(self) -> None:
+        self.command: list[str] = []
         self.kwargs: dict[str, object] = {}
 
     def __call__(
         self, command: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[bytes]:
+        self.command = command
         self.kwargs = kwargs
         return subprocess.CompletedProcess(command, 0, stdout=b"out\r\n", stderr=b"")
 
 
 def test_input_goes_to_docker_as_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The article reaches Docker as bytes, with its line endings unchanged."""
     run = RecordedRun()
     monkeypatch.setattr(subprocess, "run", run)
     article = "Newsgroups: ome.test\nSubject: x\n\nBody\n"
@@ -47,6 +50,7 @@ def test_input_goes_to_docker_as_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_no_input_stays_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without input nothing is sent to the command."""
     run = RecordedRun()
     monkeypatch.setattr(subprocess, "run", run)
 
@@ -56,6 +60,7 @@ def test_no_input_stays_none(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_output_comes_back_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The output is text again, as the other helpers expect."""
     monkeypatch.setattr(subprocess, "run", RecordedRun())
 
     result = PeeringNodes("docker").compose("ps")
@@ -67,6 +72,8 @@ def test_output_comes_back_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_timeout_gives_exit_code_124_and_the_partial_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """A hanging command counts as a failed attempt, with its partial output."""
+
     def hang(
         command: list[str], **_kwargs: object
     ) -> subprocess.CompletedProcess[bytes]:
@@ -81,18 +88,13 @@ def test_a_timeout_gives_exit_code_124_and_the_partial_output(
     assert "Timed out after 1 s" in result.stderr
 
 
-def test_the_compose_file_can_be_chosen(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_compose_files_can_be_chosen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every file in files becomes a -f, in the same order."""
     run = RecordedRun()
-    seen: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "run", run)
+    files = (Path("one.yaml"), Path("two.yaml"))
 
-    def record(
-        command: list[str], **kwargs: object
-    ) -> subprocess.CompletedProcess[bytes]:
-        seen.append(command)
-        return run(command, **kwargs)
+    PeeringNodes("docker", files=files).compose("ps")
 
-    monkeypatch.setattr(subprocess, "run", record)
-
-    PeeringNodes("docker", compose_file=Path("other.yaml")).compose("ps")
-
-    assert seen[0][:5] == ["docker", "compose", "-f", str(Path("other.yaml")), "ps"]
+    expected = ["docker", "compose", "-f", str(files[0]), "-f", str(files[1]), "ps"]
+    assert run.command == expected

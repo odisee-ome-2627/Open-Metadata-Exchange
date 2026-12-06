@@ -63,6 +63,11 @@ to restart the containers, not rebuild them. The contents of the file should loo
 | innfeed                    | optional                                     | How innfeed retries a peer that cannot be reached. Whole seconds, at least 1; initial not above max, or the NNTP container does not start |
 | innfeed.initial\_reconnect\_time | seconds                                | First wait before a retry, doubled after each failure. Default 30      |
 | innfeed.max\_reconnect\_time | seconds                                    | Longest wait between retries. Default 3600                             |
+| libraries                  | optional list                                | The libraries whose signed newgroups this node accepts, your own included. See [Create a newsgroup](#create-a-newsgroup). Default: none |
+| libraries[i].name          | name of the library                          |                                                                        |
+| libraries[i].namespace     | such as `ome.odisee`                         | The library may create groups under it (`ome.odisee.*`) and nowhere else. Lower case, at least two parts, no overlap with another library |
+| libraries[i].fingerprint   | 40 hexadecimal digits                        | Pins the key: a key with another fingerprint stops the NNTP container  |
+| libraries[i].public\_key   | ASCII-armored PGP public key                 | One key, with exactly one user ID: the namespace                       |
 
 [^1]: The IP address that is seen inside your Docker container might be NATted. e.g., 172.21.0.1, the gateway of the docker network.
 
@@ -90,6 +95,49 @@ To update automatically, start the node with `docker compose --profile autoupdat
 [Watchtower](https://github.com/nicholas-fedor/watchtower) then checks every hour for a new `stable`
 image. It is off by default: it needs access to the Docker socket (root on the host),
 and it does not check who published an image.
+
+## Create a newsgroup
+
+A newsgroup reaches every node through a newgroup message that the library signs with its own
+PGP key. Each node creates the group only when it trusts that key for that namespace
+(`libraries` in `config.json`), so nobody can create groups in the name of another library.
+Removing a group is never automatic: a signed `rmgroup` or `checkgroups` only reaches the admin.
+
+Run these commands on the admin's machine, where the private key stays. They need GnuPG (`gpg`)
+and the repository. The key never goes into a container or an image.
+
+1. Make the key of your library, once:
+
+   ```shell
+   KEY="--homedir ~/.ome-key --namespace ome.odisee --name Odisee --mail ome@odisee.example"
+   uv run python -m tools.ome_control $KEY make-key
+   uv run python -m tools.ome_control $KEY fingerprint
+   uv run python -m tools.ome_control $KEY public-key
+   ```
+
+2. Add the namespace, the fingerprint and the public key to `libraries` in the `config.json` of
+   your node, and send them to the admins of the other nodes. Check the fingerprint with them over
+   a second channel (a call, for example). Restart the NNTP container.
+
+3. Create a group: sign the newgroup and hand it to your node, which sends it to its peers.
+
+   ```shell
+   uv run python -m tools.ome_control $KEY newgroup ome.odisee.physics "Odisee: Physics" \
+     | docker compose exec -T -u news nntp-server /usr/lib/news/bin/rnews
+   ```
+
+   Create the group before you post in it: a node refuses an article for a group it does not
+   know yet, and does not accept that article again later.
+
+4. A node that missed a newgroup (it was down, or joined later) gets it when you send the
+   newgroups of your groups again. A node that already has a group changes nothing, so it is
+   safe to send all of them. It brings the groups, not the articles that were posted before.
+
+   ```shell
+   uv run python -m tools.ome_control $KEY resend \
+     "ome.odisee.physics=Odisee: Physics" "ome.odisee.biology=Odisee: Biology" \
+     | docker compose exec -T -u news nntp-server /usr/lib/news/bin/rnews
+   ```
 
 ## Data
 

@@ -19,7 +19,7 @@ TLS_PORT = 5119  # the port of the sidecars, between the nodes (see stunnel-*.co
 class TlsNodes(PeeringNodes):
     """The two INN nodes with their stunnel sidecars, plus an intruder and a sniffer."""
 
-    compose_file: Path = TLS_COMPOSE_FILE
+    files: tuple[Path, ...] = (TLS_COMPOSE_FILE,)
 
     def run_in(self, service: str, script: str, timeout: float = 60) -> str:
         """Run a shell script in a service (intruder, sniffer, ...): stdout + stderr."""
