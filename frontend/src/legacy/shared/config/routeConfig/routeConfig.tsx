@@ -1,5 +1,5 @@
 // routeConfig.tsx
-import { Navigate, RouteObject } from 'react-router-dom';
+import { Navigate, RouteObject } from 'react-router';
 import { NotFoundPage } from 'pages/NotFoundPage';
 import { Home } from 'pages/Home';
 import { Library } from 'pages/Library';

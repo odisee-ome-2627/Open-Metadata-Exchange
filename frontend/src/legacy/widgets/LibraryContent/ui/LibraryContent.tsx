@@ -1,7 +1,7 @@
 // @ts-ignore
 import {
   Link, useNavigate,
-} from 'react-router-dom';
+} from 'react-router';
 import { clickOnEnterOrSpace } from 'shared/lib/a11y/clickOnEnterOrSpace';
 import cls from './LibraryContent.module.scss';
 

@@ -1,7 +1,7 @@
 /* eslint-disable react/jsx-no-bind */
 import {
   useLocation, useSearchParams, useParams, Link,
-} from 'react-router-dom';
+} from 'react-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { classNames } from 'shared/lib/classNames/classNames';
 

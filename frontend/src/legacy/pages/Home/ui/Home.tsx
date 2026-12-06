@@ -3,7 +3,7 @@
 // @ts-nocheck
 import { classNames } from 'shared/lib/classNames/classNames';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import axios from 'axios';
 import {
   Typography,

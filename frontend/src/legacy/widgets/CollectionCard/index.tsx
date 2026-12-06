@@ -2,7 +2,7 @@ import {
   Card, CardMedia, CardContent, Typography,
 } from '@mui/material';
 import { sxStyles } from 'shared/theme/styles';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 export function CollectionCard({ item }) {
   const level = [];

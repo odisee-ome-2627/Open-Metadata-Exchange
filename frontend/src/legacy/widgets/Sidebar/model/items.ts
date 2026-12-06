@@ -7,7 +7,7 @@ import LibraryIcon from '../../../shared/assets/icons/library.svg';
 export interface SidebarItemType {
     path: string;
     text: string;
-    Icon: React.VFC<React.SVGProps<SVGSVGElement>>;
+    Icon: React.FC<React.SVGProps<SVGSVGElement>>;
 }
 
 export const SidebarItemsList: SidebarItemType[] = [

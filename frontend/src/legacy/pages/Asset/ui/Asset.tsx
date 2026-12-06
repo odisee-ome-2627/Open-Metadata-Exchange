@@ -1,6 +1,6 @@
 // @ts-nocheck
 import axios from 'axios';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Box,

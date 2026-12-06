@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'hooks/redux';
 import { fetchLibrary } from 'widgets/CollectionList/model/services/ActionCreators';
 import Box from '@mui/material/Box';

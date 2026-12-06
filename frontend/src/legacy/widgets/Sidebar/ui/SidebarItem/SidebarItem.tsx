@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import cls from './SidebarItem.module.scss';
 import { SidebarItemType } from '../../model/items';
 

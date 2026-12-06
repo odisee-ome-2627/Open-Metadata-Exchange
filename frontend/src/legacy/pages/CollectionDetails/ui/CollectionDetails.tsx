@@ -4,7 +4,7 @@
 // @ts-nocheck
 import {
   useLocation, useParams, useSearchParams, useNavigate, Link,
-} from 'react-router-dom';
+} from 'react-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import qs from 'query-string';

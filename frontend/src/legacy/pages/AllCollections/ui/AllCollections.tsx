@@ -19,7 +19,7 @@ import {
   TextField,
 } from '@mui/material';
 import FilterAltIcon from '@mui/icons-material/FilterAlt';
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router';
 import axios from 'axios';
 import qstring from 'query-string';
 import { sxStyles } from 'shared/theme/styles';

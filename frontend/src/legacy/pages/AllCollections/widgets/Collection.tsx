@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { memo } from 'react';
 import { SaveToLibraryButton } from 'features/SaveToLibrary';
 import {

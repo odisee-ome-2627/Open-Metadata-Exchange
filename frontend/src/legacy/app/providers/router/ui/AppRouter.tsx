@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { Suspense } from 'react';
-import { Route, RouteObject, Routes } from 'react-router-dom';
+import { Route, RouteObject, Routes } from 'react-router';
 import { routeConfig } from 'shared/config/routeConfig/routeConfig';
 import { PageLoader } from 'shared/ui/PageLoader/PageLoader';
 
