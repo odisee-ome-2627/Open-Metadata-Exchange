@@ -1,5 +1,4 @@
 // @ts-nocheck
-/* eslint-disable */
 import { useState, useEffect } from 'react';
 
 enum IFetchState {

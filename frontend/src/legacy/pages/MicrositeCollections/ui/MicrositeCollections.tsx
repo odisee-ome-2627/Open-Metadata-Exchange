@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-no-bind */
 import {
   useLocation, useSearchParams, useParams, Link,
 } from 'react-router';

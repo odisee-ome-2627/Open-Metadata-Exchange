@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { memo, useState } from 'react';
 import { classNames } from 'shared/lib/classNames/classNames';
 import { Checkbox } from 'shared/ui/Checkbox/Checkbox';

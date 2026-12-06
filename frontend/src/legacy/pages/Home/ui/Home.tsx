@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-no-bind */
 
 // @ts-nocheck
 import { classNames } from 'shared/lib/classNames/classNames';

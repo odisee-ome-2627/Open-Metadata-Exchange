@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { classNames } from 'shared/lib/classNames/classNames';
 import SearchIcon from 'shared/assets/icons/search.svg';
 import { memo, useEffect, useRef } from 'react';

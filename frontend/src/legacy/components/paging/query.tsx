@@ -1,5 +1,4 @@
 // @ts-nocheck
-/* eslint-disable */
 import React, { useState, useEffect } from 'react';
 import { AsyncPaging } from './async';
 

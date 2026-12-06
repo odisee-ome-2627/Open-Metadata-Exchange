@@ -1,6 +1,4 @@
-/* eslint-disable react/button-has-type */
 
-/* eslint-disable react/jsx-no-bind */
 
 import { useLocation, useSearchParams } from 'react-router';
 import React, { useCallback, useEffect, useState } from 'react';

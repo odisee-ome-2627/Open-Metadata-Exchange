@@ -185,7 +185,6 @@ export function AllCollections() {
       <Grid container spacing={3}>
         {items.map((data, i) => (
           <Grid
-            // eslint-disable-next-line react/no-array-index-key -- the same collection can come back on two pages, so the id alone is not unique
             key={`${data.id || i}-${i}`}
             size={{
               xs: 12,

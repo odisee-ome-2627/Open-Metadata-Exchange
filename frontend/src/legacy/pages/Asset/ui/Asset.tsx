@@ -33,11 +33,9 @@ function StarRating({ rate }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center' }}>
       {[...Array(full)].map((_, i) => (
-        // eslint-disable-next-line react/no-array-index-key -- the stars only show the rating and have no identity of their own
         <StarIcon color="success" key={i} />
       ))}
       {[...Array(empty)].map((_, i) => (
-        // eslint-disable-next-line react/no-array-index-key -- the stars only show the rating and have no identity of their own
         <StarBorderIcon color="disabled" key={i} />
       ))}
     </Box>
@@ -60,7 +58,6 @@ function HistoryModal({ open, onClose, history }) {
         <Typography variant="h6" gutterBottom>Version History</Typography>
         {history.map((item, idx) => (
           <Box
-            // eslint-disable-next-line react/no-array-index-key -- the history is only shown, in the order of the API
             key={idx}
             sx={{
               mb: 2,
@@ -391,7 +388,6 @@ export function Asset() {
             }}
           >
             {keywords.map((item, idx) => (
-              // eslint-disable-next-line react/no-array-index-key -- keywords can repeat and are only shown
               <Chip key={idx} label={item} variant="outlined" sx={{ bgcolor: 'ark.innerCardsBackgroundColor', color: 'ark.innerCardsTextColor' }} />
             ))}
           </Box>

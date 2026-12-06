@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import {
   memo, SelectHTMLAttributes, useRef, useState, useEffect,
 } from 'react';

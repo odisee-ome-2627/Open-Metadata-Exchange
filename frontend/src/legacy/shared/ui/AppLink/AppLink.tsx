@@ -1,4 +1,3 @@
-/* eslint-disable react/jsx-props-no-spreading */
 
 import { Link, LinkProps } from 'react-router';
 import { FC, memo } from 'react';
