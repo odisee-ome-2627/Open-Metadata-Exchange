@@ -2,11 +2,12 @@ import {
   act, fireEvent, render, screen, waitFor,
 } from '@testing-library/react';
 import axios from 'axios';
+import { vi } from 'vitest';
 import responses from '../../../../../config/mock/saveToLibraryResponses';
 import { SaveToLibraryButton } from './SaveToLibraryButton';
 
-jest.mock('axios');
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+vi.mock('axios');
+const mockedAxios = vi.mocked(axios, true);
 
 type Example = { status: number; body: unknown };
 

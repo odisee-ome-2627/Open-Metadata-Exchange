@@ -1,12 +1,13 @@
+import { vi } from 'vitest';
 import { clickOnEnterOrSpace } from './clickOnEnterOrSpace';
 
 const keyEvent = (key: string, onTarget = true) => {
-  const element = { click: jest.fn() };
+  const element = { click: vi.fn() };
   const event = {
     key,
     target: onTarget ? element : {},
     currentTarget: element,
-    preventDefault: jest.fn(),
+    preventDefault: vi.fn(),
   };
   return { element, event };
 };

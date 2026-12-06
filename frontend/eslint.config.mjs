@@ -31,7 +31,7 @@ export default [
             },
             globals: {
                 ...globals.browser,
-                ...globals.jest,
+                ...globals.vitest,
                 __IS_DEV__: 'readonly',
             },
         },

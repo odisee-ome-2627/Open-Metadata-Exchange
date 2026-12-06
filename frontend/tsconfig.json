@@ -19,12 +19,7 @@
     // @types/node is pinned far behind the installed typescript version, which causes spurious
     // errors inside node_modules .d.ts files (e.g. Buffer/ArrayBuffer generics). Skip checking
     // third-party declaration files instead of our own code.
-    "skipLibCheck": true
-  },
-  "ts-node": {
-    "compilerOptions": {
-      "module": "CommonJS",
-      "moduleResolution": "node"
-    }
+    "skipLibCheck": true,
+    "types": ["vitest/globals", "node"]
   }
 }
