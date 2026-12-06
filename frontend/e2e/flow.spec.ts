@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
 
-// The cards of e2e/seed_cards.py, as the recorded API answers show them.
+// Ids from the cards of seed_cards.py.
 const OPENSTAX_CHANNEL = '/imls/collection-details/ome.openstax/1/resources';
 const BIOLOGY_RESOURCE = '/imls/asset/ome.openstax/materials/1';
 

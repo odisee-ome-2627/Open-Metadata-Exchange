@@ -1,12 +1,9 @@
 """Post the cards that the recorded API responses of the e2e tests are made from.
 
-Run it once on an empty node, then record the responses (see frontend/e2e/README.md):
+Run it once on an empty node, then record the responses (see frontend/e2e/README.md).
+A second run posts the cards again and changes their ids.
 
-    API=$(docker compose ps -q fastapi-server)
-    docker cp frontend/e2e/seed_cards.py $API:/app/seed_cards.py
-    docker exec -w /app $API uv run python seed_cards.py
-
-ome.oapen_books gets no cards, so the tests also cover an empty channel.
+ome.oapen_books gets no cards, so Explore also lists an empty channel.
 """
 
 from server import ome_node
