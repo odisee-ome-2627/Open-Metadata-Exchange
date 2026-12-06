@@ -3,10 +3,64 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+
+// The new app in src/, outside src/legacy: strict TypeScript rules, formatting left to Prettier.
+const NEW_CODE = ['src/**/*.{ts,tsx}'];
+const LEGACY_CODE = ['src/legacy/**'];
+
+const newCode = [
+    ...tseslint.configs.strict.map((config) => ({ ...config, files: NEW_CODE, ignores: LEGACY_CODE })),
+    {
+        files: NEW_CODE,
+        ignores: LEGACY_CODE,
+        rules: {
+            '@typescript-eslint/no-explicit-any': 'error',
+            '@typescript-eslint/consistent-type-imports': 'error',
+            'no-unused-vars': 'off',
+            '@typescript-eslint/no-unused-vars': 'error',
+            'react/jsx-props-no-spreading': 'off',
+            'import/prefer-default-export': 'off',
+            'react/require-default-props': 'off',
+            // Function components: an inline handler is cheap and easier to read
+            'react/jsx-no-bind': 'off',
+            'lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
+            // for...of reads better than forEach with an early return
+            'no-restricted-syntax': ['error', 'ForInStatement', 'LabeledStatement', 'WithStatement'],
+            'no-restricted-imports': ['error', {
+                paths: [{ name: 'axios', message: 'Use the query hooks of a feature, axios lives in src/api.' }],
+                patterns: [{ group: ['**/legacy/**', 'app/*', 'shared/*', 'pages/*', 'widgets/*', 'features/*', 'entities/*'], message: 'Import new code with @/, the old pages only through @legacy.' }],
+            }],
+            // Styles come from the theme: no style props and no colours outside the tokens
+            'react/forbid-dom-props': ['error', { forbid: ['style'] }],
+            'react/forbid-component-props': ['error', { forbid: ['style'] }],
+        },
+    },
+    {
+        files: NEW_CODE,
+        ignores: [...LEGACY_CODE, 'src/shared/theme/tokens.ts'],
+        rules: {
+            'no-restricted-syntax': ['error', 'ForInStatement', 'LabeledStatement', 'WithStatement', {
+                selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$|rgba?\\(/]',
+                message: 'Colours come from src/shared/theme/tokens.ts.',
+            }],
+        },
+    },
+    {
+        files: ['src/api/**'],
+        rules: { 'no-restricted-imports': 'off' },
+    },
+    { ...prettier, files: NEW_CODE, ignores: LEGACY_CODE },
+    {
+        files: NEW_CODE,
+        ignores: LEGACY_CODE,
+        rules: { 'max-len': 'off', 'react/jsx-indent': 'off', 'react/jsx-indent-props': 'off', indent: 'off' },
+    },
+];
 
 export default [
     {
-        ignores: ['build/**', 'node_modules/**'],
+        ignores: ['build/**', 'node_modules/**', 'src/api/schema.d.ts'],
     },
     react.configs.flat.recommended,
     ...airbnb.react.recommended,
@@ -121,4 +175,5 @@ export default [
             'react/jsx-no-target-blank': ['error', { allowReferrer: true, enforceDynamicLinks: 'always' }],
         },
     },
+    ...newCode,
 ];

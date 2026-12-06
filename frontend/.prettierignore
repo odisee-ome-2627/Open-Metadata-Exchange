@@ -1,0 +1,5 @@
+# Only the new app is formatted by Prettier. The rest keeps its own style until it is rebuilt.
+/*
+!/src
+/src/legacy
+/src/api/schema.d.ts

@@ -4,7 +4,8 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 
-const LEGACY = fileURLToPath(new URL('./src/legacy', import.meta.url));
+const SRC = fileURLToPath(new URL('./src', import.meta.url));
+const LEGACY = `${SRC}/legacy`;
 
 // The legacy code imports its own folders without a path, as in `shared/ui/Button`.
 const SOURCE_ROOTS = ['app', 'components', 'entities', 'features', 'hooks', 'pages', 'shared', 'widgets'];
@@ -32,7 +33,10 @@ export default defineConfig(({ command }) => ({
     svgr({ include: '**/*.svg', svgrOptions: { exportType: 'default' } }),
   ],
   resolve: {
-    alias: SOURCE_ROOTS.map((root) => ({ find: new RegExp(`^${root}/`), replacement: `${LEGACY}/${root}/` })),
+    alias: [
+      { find: /^@\//, replacement: `${SRC}/` },
+      ...SOURCE_ROOTS.map((root) => ({ find: new RegExp(`^${root}/`), replacement: `${LEGACY}/${root}/` })),
+    ],
   },
   define: {
     __IS_DEV__: JSON.stringify(command === 'serve'),
