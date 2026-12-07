@@ -15,7 +15,9 @@ function isChannel(item: ExploreItem): item is Channel {
 export function channelsOf(summary: Schemas['ExploreSummary']): Channel[] {
   const section = summary.sections.find(({ type }) => type === CHANNEL_SECTION);
   if (!section) throw new Error(`The Explore answer has no ${CHANNEL_SECTION} section`);
-  return section.data.filter(isChannel);
+  if (!section.data.every(isChannel))
+    throw new Error(`The ${CHANNEL_SECTION} section holds items that are not channels`);
+  return section.data;
 }
 
 export function resourceCount(count: number): string {

@@ -32,7 +32,7 @@ export function isHttpError(error: unknown): error is ApiError & { kind: 'http';
   return error instanceof ApiError && error.kind === 'http';
 }
 
-export function isServerError(error: unknown): boolean {
+export function isServerError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
   return isHttpError(error) && error.status >= FIRST_SERVER_ERROR;
 }
 
@@ -94,11 +94,12 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
 
 const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 
-// Null for a path that leaves the folder of the node, such as /\host/x or /../x. A browser would
-// load /\host/x from another site, so such a path must not stay as it came.
-function onNode(path: string, nodeUrl: URL): string | null {
+// Empty for a path that leaves the folder of the node, such as /\host/x or /../x. A browser would
+// load /\host/x from another site, so such a path must not stay as it came. Empty and not null,
+// because the schema types thumbnail as a string.
+function onNode(path: string, nodeUrl: URL): string {
   const url = new URL(path.slice(1), nodeUrl);
-  return url.href.startsWith(nodeUrl.href) ? url.href : null;
+  return url.href.startsWith(nodeUrl.href) ? url.href : '';
 }
 
 // The API gives images as paths from the root of the node, such as /api/imls/demo/odisee.svg

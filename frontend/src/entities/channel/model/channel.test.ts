@@ -37,6 +37,13 @@ describe('channelsOf', () => {
   test('throws when the API has no channel section', () => {
     expect(() => channelsOf(summary([]))).toThrow('no Microsites section');
   });
+
+  test('throws when the channel section holds an item without a slug', () => {
+    const withoutSlug: Partial<Channel> = { ...openstax };
+    delete withoutSlug.slug;
+    const answer = summary([{ type: 'Microsites', name: 'By Channels', data: [openstax, withoutSlug as Channel] }]);
+    expect(() => channelsOf(answer)).toThrow('items that are not channels');
+  });
 });
 
 test.each([

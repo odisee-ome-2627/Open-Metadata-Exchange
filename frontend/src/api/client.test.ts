@@ -145,7 +145,7 @@ describe('imagesFromNode', () => {
   test('drops a path that would leave the folder of the node', () => {
     const ome = new URL('https://host.example/ome/');
     const data = { logo: '/\\cdn.example/a.svg', thumbnail: '/../b.png' };
-    expect(imagesFromNode(data, ome)).toEqual({ logo: null, thumbnail: null });
+    expect(imagesFromNode(data, ome)).toEqual({ logo: '', thumbnail: '' });
   });
 
   test('leaves full and protocol-relative URLs alone', () => {

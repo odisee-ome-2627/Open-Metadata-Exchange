@@ -10,13 +10,13 @@ const LEGACY_PAGES = [
   '/channels/ome.openstax/resources/1',
   '/libraries/odisee',
   '/my-library',
-];
+] as const satisfies readonly `/${string}`[];
 const EXPLORE_API = '**/api/imls/v2/explore-oer-exchange/';
 
 interface RebuiltPage {
   name: string;
   path: string;
-  answerApi?: (page: Page) => Promise<unknown>;
+  prepare?: (page: Page) => Promise<unknown>;
   // Visible only once the state is rendered, so the checks never run on a half-built page
   ready: (page: Page) => Locator;
 }
@@ -25,7 +25,7 @@ const REBUILT_PAGES: RebuiltPage[] = [
   {
     name: 'Explore with channels',
     path: '/explore',
-    answerApi: (page) =>
+    prepare: (page) =>
       page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node'), { url: EXPLORE_API }),
     ready: (page) => page.getByRole('main').getByRole('listitem').getByRole('link').first(),
   },
@@ -33,14 +33,14 @@ const REBUILT_PAGES: RebuiltPage[] = [
   {
     name: 'Explore without channels',
     path: '/explore',
-    answerApi: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ json: { sections: [{ type: 'Microsites', name: 'By Channels', data: [] }] } })),
+    prepare: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ json: { sections: [{ type: 'Microsites', name: 'By Channels', data: [] }] } })),
     ready: (page) => page.getByText('No channels yet'),
   },
   {
     name: 'Explore when the node fails',
     path: '/explore',
     // A 404, because the app retries a 5xx
-    answerApi: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
+    prepare: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
     ready: (page) => page.getByRole('alert').filter({ hasText: 'The channels could not be loaded' }),
   },
   {
@@ -51,7 +51,7 @@ const REBUILT_PAGES: RebuiltPage[] = [
   {
     name: 'the error screen',
     path: '/accessibility',
-    answerApi: (page) => page.route('**/assets/Accessibility-*.js', (route) => route.abort()),
+    prepare: (page) => page.route('**/assets/Accessibility-*.js', (route) => route.abort()),
     ready: (page) => page.getByRole('heading', { level: 1, name: 'This page could not be shown' }),
   },
 ];
@@ -74,7 +74,7 @@ test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
   // Never answered: the old pages stay in their loading state and throw nothing, and 'Explore while
-  // loading' depends on it. An answerApi route goes first, because a later route wins.
+  // loading' depends on it. An prepare route goes first, because a later route wins.
   await page.route('**/api/**', () => {});
 });
 
@@ -95,9 +95,9 @@ for (const width of WIDTHS) {
       });
     }
 
-    for (const { name, path, answerApi, ready } of REBUILT_PAGES) {
+    for (const { name, path, prepare, ready } of REBUILT_PAGES) {
       test(name, async ({ page }) => {
-        await answerApi?.(page);
+        await prepare?.(page);
         await page.goto(path);
         await expect(ready(page)).toBeVisible();
         await expectNoHorizontalScroll(page);
