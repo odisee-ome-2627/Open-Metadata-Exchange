@@ -14,7 +14,8 @@ export const routes = {
   myLibrary: '/my-library',
 } as const;
 
-// The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a query.
+// The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a trailing
+// slash, query or hash.
 const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/?#]+)\/?(?:[?#].*)?$/;
 
 // The page of a resource, from the detailURL the API sends, or null when it has none or another shape.
@@ -65,8 +66,8 @@ const oldRoutes: OldRoute[] = [
 export const OLD_PREFIX = 'imls';
 const OLD_PREFIX_PATTERN = new RegExp(`^/${OLD_PREFIX}(?=/|$)`);
 
-// The router paths that may be an old route: with the prefix when the app runs at /, without it
-// when the app itself is mounted under /imls.
+// Router paths that may be an old route, with or without /imls. Without it is what the router
+// sees when the app itself is mounted under /imls.
 export const oldRoutePaths = [
   `${OLD_PREFIX}/*`,
   ...oldRoutes.filter(({ stillARoute }) => !stillARoute).map(({ prefix }) => `${prefix}/*`),
@@ -93,6 +94,7 @@ export function newPathForOldRoute(pathname: string): string | null {
       const groups = decodeGroups(match.slice(1));
       if (!groups) return null;
       const newPath = toNewPath(groups);
+      // Without the prefix, a path that already is its new path is not a move: it would loop
       return hadPrefix || newPath !== path ? newPath : null;
     }
   }

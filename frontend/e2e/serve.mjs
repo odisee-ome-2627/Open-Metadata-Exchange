@@ -91,7 +91,7 @@ http
       return;
     }
     // Like nginx on a node, every other path of the app gets index.html, so the router picks the page.
-    // A missing build file is a 404, also under /imls/assets/.
+    // A missing build file is a 404: anything under /static/, or under /imls/assets/ in node mode.
     const missingAsset = pathname.startsWith(NODE_BASE ? `${PUBLIC_PATH}assets/` : PUBLIC_PATH);
     if (!isAppPath(pathname) || missingAsset) {
       response.writeHead(404);

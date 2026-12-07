@@ -71,7 +71,7 @@ export function createOmeTheme(): Theme {
     typography,
     spacing: [...space],
     shape: { borderRadius: radius.md },
-    breakpoints: { values: { xs: 0, ...breakpoint, xl: 1536 } },
+    breakpoints: { values: { xs: 0, ...breakpoint, xl: 1536 /* MUI default, no token */ } },
     transitions: {
       duration: { shortest: motion.fast, shorter: motion.fast, short: motion.base, standard: motion.base },
       easing: { easeInOut: motion.easing, easeOut: motion.easing },
@@ -134,6 +134,7 @@ export function createOmeTheme(): Theme {
         styleOverrides: { outlined: { borderColor: color.border, borderRadius: radius.lg } },
       },
     },
+    // MUI needs 25 shadows: elevation 1 and 2 are sm, higher is md
     shadows: ['none', shadow.sm, shadow.sm, ...Array<string>(22).fill(shadow.md)] as Theme['shadows'],
   });
 }

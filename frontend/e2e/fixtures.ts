@@ -79,7 +79,7 @@ function collectPageErrors(page: Page): string[] {
 }
 
 export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean }>({
-  // Only for tests that land on a page that throws today, see test.use in flow.spec.ts.
+  // For tests whose page throws: broken today, fed an empty API answer, or without its code.
   allowPageErrors: [false, { option: true }],
   // Off for tests that answer the API themselves and need no recording.
   playRecordedApi: [true, { option: true }],

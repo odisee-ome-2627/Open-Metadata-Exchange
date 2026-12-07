@@ -7,7 +7,6 @@ import { AppLink, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader
 
 const swatches = Object.entries(tokens.color);
 
-// The size of a colour sample in the gallery
 const SWATCH_MIN_WIDTH = 160;
 const SWATCH_HEIGHT = 40;
 

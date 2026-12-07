@@ -6,7 +6,7 @@ import { AppLink, ErrorState } from '@/shared/ui';
 // An unknown path never gets here: the old pages answer it with their own "Page not found".
 export function RouteError() {
   const error = useRouteError();
-  // React Router does not log errors of lazy routes itself
+  // React Router logs render errors itself, but not a failed route lazy() or loader
   console.error(error);
   return (
     <ErrorState

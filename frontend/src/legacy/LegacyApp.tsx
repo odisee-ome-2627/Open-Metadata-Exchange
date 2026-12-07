@@ -4,7 +4,7 @@ import App from './app/App';
 
 const store = setupStore();
 
-// The pages of today, until each one is rebuilt. They run inside the router of the new app.
+// Runs inside the router of the new app, so it has no router of its own.
 export default function LegacyApp() {
   return (
     <Provider store={store}>

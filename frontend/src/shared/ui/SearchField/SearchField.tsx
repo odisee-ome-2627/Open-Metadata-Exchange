@@ -10,7 +10,7 @@ export interface SearchFieldProps {
   placeholder?: string;
 }
 
-// A search form: a labelled field and a Search button. Enter submits too.
+// onSearch gets the trimmed query.
 export function SearchField({ label, onSearch, defaultValue = '', placeholder }: SearchFieldProps) {
   const id = useId();
   const [query, setQuery] = useState(defaultValue);

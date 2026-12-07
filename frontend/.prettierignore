@@ -1,4 +1,4 @@
-# Only the new app is formatted by Prettier. The rest keeps its own style until it is rebuilt.
+# Prettier formats only src/ outside src/legacy and the generated schema.
 /*
 !/src
 /src/legacy

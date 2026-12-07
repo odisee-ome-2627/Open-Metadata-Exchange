@@ -4,7 +4,7 @@ const TIMEOUT_MS = 15_000;
 const FIRST_ERROR_STATUS = 400;
 
 // http: the server answered with an error status. bad-response: it answered, but not with JSON,
-// such as the HTML page of a CMS. unknown: a bug in the request itself, not the network.
+// such as the HTML page of a CMS. unknown: anything else, such as a bug in the request code.
 export type ApiErrorKind = 'http' | 'bad-response' | 'network' | 'timeout' | 'cancelled' | 'unknown';
 
 // Every failed API call rejects with this error, so a page can tell why without knowing axios.
@@ -31,6 +31,7 @@ function fromAxiosError(error: AxiosError): ApiError {
   const request = describeRequest(error);
   if (error.response) {
     const { status, data } = error.response;
+    // A 2xx only gets here when its JSON could not be parsed
     if (status < FIRST_ERROR_STATUS) {
       return new ApiError('bad-response', `${request}: the answer is not JSON`, { status, body: data, cause: error });
     }
@@ -67,7 +68,7 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
   });
 }
 
-// The one HTTP client of the app. Only the query hooks use it, never a component.
+// The one HTTP client of the new app. Only the query hooks use it, never a component.
 // The tenant comes from the hostname of the node (#298), so no tenant header is sent.
 export function createApiClient(baseURL: string): AxiosInstance {
   const client = axios.create({

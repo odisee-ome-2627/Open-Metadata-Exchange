@@ -1,6 +1,6 @@
 // The design tokens of OME. The names follow the variables in Figma (page "4 · Iteratie"):
 // `color.brand` here is `color/brand` in Figma and `var(--ome-color-brand)` in its code view.
-// Every colour, size and font in the app comes from this file, through the theme.
+// Every colour, size and font in the new app comes from this file, through the theme.
 
 export const color = {
   brand: '#1f6b45',
@@ -23,7 +23,7 @@ export const color = {
   infoTint: '#e8effd',
 } as const;
 
-// Background and text of the channel tiles, picked per channel.
+// Background and text of the channel tiles. The channel pages will pick one per channel.
 export const tile = [
   { bg: '#e8f3ec', fg: '#175236' },
   { bg: '#e8effd', fg: '#1e3a8a' },
