@@ -37,7 +37,7 @@ describe('searchRequest', () => {
     expect(params.toString()).toBe('f.search=cell+biology&channel=ome.openstax&channel=ome.odisee&per_page=3');
   });
 
-  test('sends an empty query, so the API searches and does not take the channel route', () => {
+  test('sends an empty query as an empty f.search', () => {
     expect(searchRequest({ query: '', channels: [] }).params.toString()).toBe('f.search=');
   });
 });

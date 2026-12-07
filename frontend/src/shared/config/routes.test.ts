@@ -135,7 +135,7 @@ describe('browseRedirectPath', () => {
   test.each([
     ['', '/explore'],
     ['?tenant=ome.odisee', '/collection-details/ome.odisee/0/resources'],
-    ['?tenant=ome.odisee&f.search=biology', '/search?q=biology'],
+    ['?tenant=ome.odisee&f.search=biology', '/search?q=biology&channel=ome.odisee'],
     ['?f.search=', '/explore'],
     ['?f.search=biology', '/search?q=biology'],
   ])('Browse with "%s" goes to %s', (search, path) => {

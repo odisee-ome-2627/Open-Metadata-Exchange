@@ -43,11 +43,12 @@ export function searchStateOf(search: string): SearchState {
   return { query: params.get(QUERY) ?? params.get(OLD_QUERY) ?? '', channels: params.getAll(CHANNEL) };
 }
 
+// /channels is the old Browse URL. Its links can carry a search query, one channel or both.
 export function browseRedirectPath(search: string): string {
   const params = new URLSearchParams(search);
   const query = params.get(OLD_QUERY);
-  if (query) return searchPath({ query });
   const tenant = params.get('tenant');
+  if (query) return searchPath({ query, channels: tenant ? [tenant] : [] });
   if (tenant) return channelPath(tenant);
   return routes.explore;
 }
