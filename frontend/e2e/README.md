@@ -27,7 +27,8 @@ the error screen. Add a rebuilt page and its states to `REBUILT_PAGES`.
 `npm run lighthouse` measures the rebuilt pages in `lighthouserc.cjs` against the budget of the
 proposal: LCP under 2.5 s, CLS under 0.1, and total blocking time under 200 ms in place of INP.
 It needs `npm run build:prod` first, and answers the API from a desktop recording
-(`E2E_RECORDING`). The reports go to `lighthouse/`. Add a rebuilt page to its `url` list.
+(`E2E_RECORDING`). `serve.mjs` compresses the build as the nginx of a node does. The reports go
+to `lighthouse/`. Add a rebuilt page to its `url` list.
 
 `dspace.spec.ts` checks OME in the real DSpace UI of the dev stack, with real data. It only runs
 with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`.

@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { createGzip } from 'node:zlib';
 
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
@@ -31,18 +32,28 @@ function corsFor(file) {
   return relative === 'ome.js' || relative.startsWith(`assets${path.sep}`) ? { 'Access-Control-Allow-Origin': '*' } : {};
 }
 
-function sendFile(response, file) {
+// As gzip_types in the nginx.conf of a node, so Lighthouse measures the bytes a node sends
+const COMPRESSED = new Set(['.css', '.html', '.js', '.json', '.svg']);
+
+function acceptsGzip(request) {
+  return /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+}
+
+function sendFile(request, response, file) {
+  const gzip = COMPRESSED.has(path.extname(file)) && acceptsGzip(request);
   response.writeHead(200, {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
     ...corsFor(file),
+    ...(gzip && { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }),
   });
-  createReadStream(file).pipe(response);
+  const content = createReadStream(file);
+  (gzip ? content.pipe(createGzip()) : content).pipe(response);
 }
 
-function sendIndex(response) {
+function sendIndex(request, response) {
   const index = path.join(BUILD_DIR, 'index.html');
   if (!NODE_BASE) {
-    sendFile(response, index);
+    sendFile(request, response, index);
     return;
   }
   const html = readFileSync(index, 'utf8')
@@ -126,7 +137,7 @@ http
     }
     const file = pathname.startsWith(PUBLIC_PATH) ? buildFile(pathname) : null;
     if (file) {
-      sendFile(response, file);
+      sendFile(request, response, file);
       return;
     }
     // Like nginx on a node, every other path of the app gets index.html, so the router picks the page.
@@ -137,6 +148,6 @@ http
       response.end();
       return;
     }
-    sendIndex(response);
+    sendIndex(request, response);
   })
   .listen(PORT, () => console.log(`e2e server on http://localhost:${PORT}`));
