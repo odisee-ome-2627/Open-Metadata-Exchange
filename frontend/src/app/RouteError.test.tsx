@@ -16,7 +16,8 @@ describe('RouteError on the routes of the app', () => {
     const router = createMemoryRouter(createAppRoutes({ embedded: true }), { initialEntries: ['/explore'] });
     render(<RouterProvider router={router} />, { wrapper: ThemeWrapper });
 
-    expect((await screen.findByRole('alert')).textContent).toContain('could not be shown');
+    expect(await screen.findByRole('heading', { level: 1, name: 'This page could not be shown' })).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Home' }).getAttribute('href')).toBe('/');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
