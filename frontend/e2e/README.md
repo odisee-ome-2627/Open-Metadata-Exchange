@@ -14,6 +14,10 @@ of the Odisee fork that changes `frontend/` (`.github/workflows/e2e.yml`).
 with `index.html` rewritten as `Dockerfile-fe` does, so links, chunks and redirects are checked
 the way a node serves them.
 
+`cms.spec.ts` runs in the project `cms`: a page of an example library on another origin
+(`e2e/cms`), with a strict CSP, loads `ome.js` from the build. It plays the recordings of the
+desktop tests, with the CORS header the node sends.
+
 The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
 with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages and
