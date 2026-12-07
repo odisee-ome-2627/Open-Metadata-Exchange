@@ -5,7 +5,6 @@ import { desktopRecording, expect, expectNoHorizontalScroll, test } from './fixt
 const WIDTHS = [320, 768, 1024];
 const LEGACY_PAGES = [
   '/libraries/odisee',
-  '/my-library',
 ] as const satisfies readonly `/${string}`[];
 const EXPLORE_API = '**/api/imls/v2/explore-oer-exchange/';
 const RESOURCES_API = '**/api/imls/v2/resources/?*';
@@ -160,6 +159,27 @@ const REBUILT_PAGES: RebuiltPage[] = [
     path: '/channels/ome.openstax/resources/1',
     prepare: (page) => page.route('**/api/**', (route) => route.fulfill({ status: 403, json: {} })),
     ready: (page) => page.getByRole('heading', { level: 1, name: 'The resource could not be loaded' }),
+  },
+  { name: 'My Library, Saved', path: '/my-library/saved', ready: (page) => page.getByText('Your saved resources will show here') },
+  {
+    name: 'My Library, Subscribed',
+    path: '/my-library/subscribed',
+    ready: (page) => page.getByText('No subscriptions yet'),
+  },
+  {
+    name: 'My Library, Shared',
+    path: '/my-library/shared',
+    prepare: (page) =>
+      page.routeFromHAR(desktopRecording('my-library-shared-lists-the-resources-of-the-channel-of-this-library'), {
+        url: '**/api/**',
+      }),
+    ready: (page) => page.getByRole('main').getByRole('article').first(),
+  },
+  {
+    name: 'My Library, Shared when the node fails',
+    path: '/my-library/shared',
+    prepare: (page) => page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} })),
+    ready: (page) => page.getByRole('alert').filter({ hasText: 'What your library shares could not be loaded' }),
   },
   {
     name: 'Accessibility statement',
