@@ -413,9 +413,10 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     """The cards of every channel that match the query and the subjects.
 
     Each filter counts its options before that filter narrows the cards down, so a
-    reader sees what another option would give. Without a query or subjects every
-    card matches: only the cards up to this page are read, and the channel counts
-    come from INN. The subjects are those of the cards that were read.
+    reader sees what another option would give. Every search reads the same cards,
+    so the subject counts do not change with the page or the sort. Without a query
+    or subjects every card matches, and the channel counts come from INN. The pages
+    hold only the cards that were read.
     """
     plugin = site_plugin
     subjects = params.subject
@@ -423,19 +424,13 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     page, per_page = params.page, params.per_page
     words = params.query.casefold().split()
     filtered = bool(words or subjects)
-    newest_only = not filtered and params.sort == "newest"
     found: dict[str, list[Post]] = {}
     counts: dict[str, int] = {}
     logos: dict[str, str] = {}
     channel_filter = []
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = channel_plugin.logo
-        read = (
-            get_last_n_posts(slug, page * per_page)
-            if newest_only
-            else get_all_posts(slug)
-        )
-        matching = [p for p in dated(read, slug) if matches(p, words)]
+        matching = [p for p in dated(get_all_posts(slug), slug) if matches(p, words)]
         found[slug] = matching
         with_subjects = [p for p in matching if has_any_subject(p, subjects)]
         counts[slug] = (
@@ -481,7 +476,7 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
             sortByOptions=list(SORTS.values()),
             pagination=PaginationOptions(
                 count=total,
-                numPages=max(1, math.ceil(total / per_page)),
+                numPages=max(1, math.ceil(len(shown) / per_page)),
                 page=page,
                 perPage=per_page,
                 perPageOptions=[per_page],

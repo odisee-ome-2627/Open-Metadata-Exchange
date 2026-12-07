@@ -203,9 +203,8 @@ def test_every_card_shows_the_logo_of_its_channel() -> None:
     assert {item["thumbnail"] for item in items} == {plugin.logo}
 
 
-def test_a_query_of_only_spaces_is_no_query(three_channels: list[int]) -> None:
+def test_a_query_of_only_spaces_is_no_query() -> None:
     assert search({"f.search": "   "}) == search({})
-    assert set(three_channels) == {30}
 
 
 def test_tenant_gives_the_cards_of_that_channel(
@@ -222,11 +221,8 @@ def test_tenant_gives_the_cards_of_that_channel(
     assert asked == ["ome.openstax"]
 
 
-def test_without_a_query_it_reads_only_a_page_and_counts_every_card(
-    three_channels: list[int],
-) -> None:
+def test_without_a_query_the_channel_counts_come_from_the_node() -> None:
     resources = search({"per_page": "1"})
-    assert three_channels == [1, 1, 1]
     assert counts(resources) == {
         "ome.openstax": 2,
         "ome.oapen_books": 1,
@@ -234,11 +230,21 @@ def test_without_a_query_it_reads_only_a_page_and_counts_every_card(
     }
 
 
-def test_a_query_reads_every_card_of_every_channel(
-    three_channels: list[int],
+@pytest.mark.parametrize(
+    "params",
+    [{}, {"f.search": "python"}, {"page": "2", "per_page": "1"}, {"sort": "title"}],
+)
+def test_every_search_reads_the_newest_cards_up_to_the_search_depth(
+    three_channels: list[int], params: dict[str, str]
 ) -> None:
-    search({"f.search": "python"})
+    search(params)
     assert three_channels == [sys.maxsize] * len(CARDS)
+
+
+def test_the_subject_counts_do_not_change_with_the_page_or_the_sort() -> None:
+    first_page = subject_counts(search({"per_page": "1"}))
+    assert subject_counts(search({"per_page": "1", "page": "2"})) == first_page
+    assert subject_counts(search({"sort": "title"})) == first_page
 
 
 def test_a_subject_keeps_the_cards_with_that_subject() -> None:
@@ -303,6 +309,20 @@ def test_a_page_shows_the_cards_after_the_pages_before_it() -> None:
         "perPage": 2,
         "perPageOptions": [2],
     }
+
+
+def test_the_pages_hold_only_the_cards_that_can_be_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def summary(slug: str) -> ChannelSummary:
+        return ChannelSummary(
+            name=slug, estimated_total_articles=50, first_article=1, last_article=50
+        )
+
+    monkeypatch.setattr(utils, "channel_summary", summary)
+    pagination = search({"per_page": "2"})["pagination"]
+    assert pagination["count"] == 150
+    assert pagination["numPages"] == 2
 
 
 def test_a_page_past_the_last_one_is_empty() -> None:

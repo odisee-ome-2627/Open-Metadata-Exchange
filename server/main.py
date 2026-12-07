@@ -293,8 +293,9 @@ async def browse(
     return browse_results(sortby, per_page)
 
 
+# def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 @app.get("/api/imls/v2/explore-oer-exchange/")
-async def explore_oer_exchange(_request: Request) -> ExploreSummary:
+def explore_oer_exchange(_request: Request) -> ExploreSummary:
     return explore_summary()
 
 
