@@ -211,6 +211,7 @@ class ChannelSummaryData(BaseModel):
     logo: str | None
     # The site_name of the plugin: one library can share more than one channel
     library: str
+    subjects: list[str] = []
     numCollections: int
     lastModified: datetime
 

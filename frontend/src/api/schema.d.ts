@@ -325,6 +325,11 @@ export interface components {
             logo: string | null;
             /** Library */
             library: string;
+            /**
+             * Subjects
+             * @default []
+             */
+            subjects: string[];
             /** Numcollections */
             numCollections: number;
             /**

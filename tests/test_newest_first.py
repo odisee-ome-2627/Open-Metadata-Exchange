@@ -92,3 +92,16 @@ def test_each_channel_carries_the_name_of_its_library() -> None:
     _slug, _description, plugin = next(iter(utils.get_channels()))
     libraries = {channel.library for channel in utils.get_active_channels()}
     assert libraries == {plugin.site_name}
+
+
+def test_each_channel_carries_the_subjects_of_its_newest_cards_most_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    use_channels(monkeypatch, {"ome.new": ARTICLE_DATES["ome.new"]})
+    subjects = {
+        datetime(2026, 12, 1, tzinfo=UTC): ["Physics", "biology"],
+        datetime(2026, 11, 1, tzinfo=UTC): ["Physics", "Art"],
+    }
+    monkeypatch.setattr(utils, "subjects_of", lambda post: subjects[post.date])
+    (channel,) = utils.get_active_channels()
+    assert channel.subjects == ["Physics", "Art", "biology"]

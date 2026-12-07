@@ -86,12 +86,28 @@ def get_latest_articles(num: int) -> list[Post]:
     return newest_first[:num]
 
 
+# The subjects of a channel are those of this many of its newest cards
+CHANNEL_SUBJECT_DEPTH = 10
+
+
+def subject_counts(posts: Iterable[Post]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for post in posts:
+        for subject in subjects_of(post):
+            counts[subject] = counts.get(subject, 0) + 1
+    return counts
+
+
+def most_common_subjects(counts: dict[str, int]) -> list[str]:
+    return sorted(counts, key=lambda subject: (-counts[subject], subject.casefold()))
+
+
 def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
     """The `num` most recently active channels on this node, or all with -1."""
     channels = []
     for slug, description, plugin in get_channels_on_this_node():
         summary = channel_summary(slug)
-        posts = list(get_last_n_posts(slug, 1))
+        posts = list(get_last_n_posts(slug, CHANNEL_SUBJECT_DEPTH))
         latest_post = posts[0] if posts else None
         channel = ChannelSummaryData(
             id=0,
@@ -100,6 +116,7 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
             educationLevels=[],
             logo=plugin.logo,
             library=plugin.site_name,
+            subjects=most_common_subjects(subject_counts(posts)),
             numCollections=summary.estimated_total_articles,
             lastModified=latest_post.date
             if latest_post
@@ -378,21 +395,17 @@ def sorted_posts(posts: list[Post], sort: str) -> list[Post]:
 
 def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[FilterItem]:
     """Every subject of the posts, with how many posts have it, most first."""
-    counts: dict[str, int] = {}
-    for post in posts:
-        for subject in subjects_of(post):
-            counts[subject] = counts.get(subject, 0) + 1
-    most_first = sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold()))
+    counts = subject_counts(posts)
     return [
         FilterItem(
             name=subject,
             slug=subject,
             isSelected=subject in selected_subjects,
-            numResources=count,
+            numResources=counts[subject],
             level=0,
             icons=[],
         )
-        for subject, count in most_first
+        for subject in most_common_subjects(counts)
     ]
 
 
