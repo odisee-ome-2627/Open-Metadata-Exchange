@@ -4,7 +4,6 @@ import { routes } from '@/shared/config/routes';
 import { NotFoundPage } from 'pages/NotFoundPage';
 import { Home } from 'pages/Home';
 import { Library } from 'pages/Library';
-import { Explore } from 'pages/Explore';
 import { SearchResources } from 'pages/SearchResources';
 import { MicrositeCollections } from 'pages/MicrositeCollections';
 import { SharedPreferences } from 'widgets/SharedPreferences';
@@ -14,17 +13,14 @@ import { SharedUpdates } from 'widgets/SharedUpdates';
 import IMLSThemeProvider from 'shared/theme/IMLSThemeProvider';
 import { Asset } from '../../../pages/Asset';
 import { CollectionDetails } from '../../../pages/CollectionDetails/ui/CollectionDetails';
-import { AllCollections } from '../../../pages/AllCollections';
 import { SubscribedContent } from '../../../widgets/SubscribedContent';
 import { SharedContent } from '../../../widgets/SharedContent';
 import { LibraryContent } from '../../../widgets/LibraryContent';
 
 export enum AppRoutes {
   HOME = 'home',
-  EXPLORE = 'explore',
   LIBRARY = 'library',
   SEARCH = 'search',
-  BROWSE = 'browse',
   DETAILS = 'details',
   MICROSITE = 'microsite',
   ASSET = 'asset',
@@ -33,10 +29,8 @@ export enum AppRoutes {
 
 export const RoutePath: Record<AppRoutes, string> = {
   [AppRoutes.HOME]: routes.home,
-  [AppRoutes.EXPLORE]: routes.explore,
   [AppRoutes.LIBRARY]: `${routes.myLibrary}/*`,
   [AppRoutes.SEARCH]: routes.search,
-  [AppRoutes.BROWSE]: routes.channels,
   [AppRoutes.DETAILS]: routes.channelPage,
   [AppRoutes.MICROSITE]: routes.library,
   [AppRoutes.ASSET]: routes.resource,
@@ -49,14 +43,6 @@ export const routeConfig: Record<AppRoutes, RouteObject> = {
     element: (
       <IMLSThemeProvider>
         <Home />
-      </IMLSThemeProvider>
-    ),
-  },
-  [AppRoutes.EXPLORE]: {
-    path: RoutePath.explore,
-    element: (
-      <IMLSThemeProvider>
-        <Explore />
       </IMLSThemeProvider>
     ),
   },
@@ -112,14 +98,6 @@ export const routeConfig: Record<AppRoutes, RouteObject> = {
     element: (
       <IMLSThemeProvider>
         <SearchResources />
-      </IMLSThemeProvider>
-    ),
-  },
-  [AppRoutes.BROWSE]: {
-    path: RoutePath.browse,
-    element: (
-      <IMLSThemeProvider>
-        <AllCollections />
       </IMLSThemeProvider>
     ),
   },
