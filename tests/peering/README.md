@@ -28,7 +28,6 @@ entrypoint, peers in `config.json`) without the API or the frontend.
 | `test_backlog.py` | Checks that the backlog for a peer that was down survives a power cut of the sender (#308) |
 | `test_stranger.py` | A container that is not a peer cannot feed, stream or post an article; a client that logs in can read and post |
 | `test_signed_newgroups.py` | A newgroup signed by a library creates the group on both nodes; unsigned, untrusted, changed or out-of-namespace messages, `rmgroup` and `checkgroups` change nothing; sending the newgroups again brings a missed group and restarts nothing; a wrong fingerprint stops the node |
-| `syslog_to_file.py` | Copied into the test nodes by `test_signed_newgroups.py`: keeps INN's syslog lines, to see why a message was refused |
 
 Each config is mounted as a Docker secret in `/run/secrets/`, and `OME_CONFIG` tells the
 entrypoint which file to read. The fixture adds a `libraries` block to both configs, with
