@@ -62,7 +62,7 @@ Record when a test needs an answer the recordings do not have, or when the API c
 
 1. Start a node without cards and post them, from the repository root. The tests expect the ids
    1 and 2 in each seeded channel, so start from fresh volumes. Starting the news server also
-   pulls cards from the dev node: check that Browse lists no cards before you post them.
+   pulls cards from the dev node: check that the browse route lists no cards before you post them.
 
    `docker compose down -v` also removes the volumes of your dev node: its INN articles and its
    node database are gone.
@@ -87,8 +87,8 @@ Record when a test needs an answer the recordings do not have, or when the API c
    Or one test, by its title:
 
    ```sh
-   rm e2e/har/*/browse-lists-the-cards-of-every-channel.har
-   E2E_API_URL=http://localhost:5001 npm run e2e -- -g "lists the cards of every channel"
+   rm e2e/har/*/explore-lists-every-channel-of-the-node.har
+   E2E_API_URL=http://localhost:5001 npm run e2e -- -g "lists every channel of the node"
    ```
 
    With `E2E_API_URL` set, `serve.mjs` passes `/api/` on to the node and Playwright writes every

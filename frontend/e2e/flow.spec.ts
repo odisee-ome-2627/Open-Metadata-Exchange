@@ -108,18 +108,15 @@ test.describe('Explore', () => {
 });
 
 test.describe('Browse is part of Explore', () => {
-  test.describe(() => {
-    test.use({ recordingOf: 'explore-lists-every-channel-of-the-node' });
-
-    test('/channels opens Explore', async ({ page }) => {
-      await page.goto('/channels');
-      await expect(page).toHaveURL(/\/explore$/);
-      await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
-    });
+  test('/channels opens Explore', async ({ page }) => {
+    await page.goto('/channels');
+    await expect(page).toHaveURL(/\/explore$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
   });
 
   test.describe(() => {
-    test.use({ recordingOf: 'explore-the-search-opens-search-with-the-query', allowPageErrors: true });
+    // It lands on Search, which throws (see Search below).
+    test.use({ allowPageErrors: true });
 
     test('/channels with a query opens Search', async ({ page }) => {
       await page.goto('/channels?f.search=biology');
