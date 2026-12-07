@@ -48,6 +48,15 @@ describe('SearchPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Think Python' })).toBeTruthy();
   });
 
+  test('a channel the node does not know shows ticked, so it can be removed', async () => {
+    answering({ data: resultOf([]) });
+    const router = renderSearch('/search?q=python&channel=ome.gone');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'ome.gone (0)', checked: true }));
+
+    expect(at(router)).toBe('/search?q=python');
+  });
+
   test('reads the query of an old f.search link', () => {
     answering({ data: resultOf([]) });
     renderSearch('/search?f.search=biology');
