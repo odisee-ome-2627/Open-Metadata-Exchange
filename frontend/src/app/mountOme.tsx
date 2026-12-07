@@ -19,7 +19,11 @@ export type MountOptions = CommonOptions & ({ embedded: true } | { embedded?: fa
 function layoutFrom(options: MountOptions): LayoutOptions {
   const embedded = options.embedded ?? false;
   if (typeof embedded !== 'boolean') throw new Error(`mountOme: embedded must be true or false, got "${embedded}"`);
-  if (embedded) return { embedded };
+  if (embedded) {
+    if ('cmsUrl' in options)
+      throw new Error('mountOme: cmsUrl has no use with embedded, a CMS page has no footer of OME');
+    return { embedded };
+  }
   const cmsUrl = 'cmsUrl' in options ? options.cmsUrl : undefined;
   if (cmsUrl !== undefined && !isWebUrl(cmsUrl)) {
     throw new Error(`mountOme: cmsUrl must be a full http(s) URL, got "${cmsUrl}"`);
