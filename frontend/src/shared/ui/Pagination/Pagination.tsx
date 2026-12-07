@@ -30,7 +30,8 @@ const linkSx = {
 } as const;
 
 export function Pagination({ page, pageCount, pathOf, label, onNavigate }: PaginationProps) {
-  if (pageCount <= 1) return null;
+  // Past the last page, the page offers a way back itself
+  if (pageCount <= 1 || page > pageCount) return null;
   const items = pageItems(page, pageCount);
   return (
     <Box component="nav" aria-label={label}>

@@ -119,8 +119,10 @@ describe('Pagination', () => {
     );
   }
 
-  test('is not there for one page', () => {
+  test('is not there for one page, nor past the last page', () => {
     renderPages(1, 1);
+    expect(screen.queryByRole('navigation')).toBeNull();
+    renderPages(7, 2);
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 

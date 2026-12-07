@@ -11,12 +11,19 @@ const ALREADY_SAVED = 409;
 
 // Trying again gives the same answer for these
 const FINAL_FAILURES: Record<number, string> = {
+  401: 'This node does not let you save resources.',
+  403: 'This node does not let you save resources.',
   404: 'This resource is no longer on the exchange.',
   422: 'Your library cannot read this resource.',
   501: 'This node cannot save resources to a library.',
 };
 
 const RETRY_MESSAGE = 'Saving failed. Try again.';
+
+// These pass on a retry, but the reader should know which side failed
+const RETRYABLE_FAILURES: Record<number, string> = {
+  502: 'Your library did not answer. Try again later.',
+};
 
 function isSavedItem(value: unknown): value is Schemas['SavedItem'] {
   return typeof value === 'object' && value !== null && typeof (value as { cms_url?: unknown }).cms_url === 'string';
@@ -35,5 +42,5 @@ export function stateAfterError(error: unknown): SaveState {
   }
   const finalMessage = FINAL_FAILURES[error.status];
   if (finalMessage) return { kind: 'failed', message: finalMessage, canRetry: false };
-  return { kind: 'failed', message: RETRY_MESSAGE, canRetry: true };
+  return { kind: 'failed', message: RETRYABLE_FAILURES[error.status] ?? RETRY_MESSAGE, canRetry: true };
 }

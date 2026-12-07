@@ -22,4 +22,8 @@ describe('pageSuffix', () => {
     expect(pageSuffix(1, 1)).toBe('');
     expect(pageSuffix(2, 3)).toBe(' · page 2 of 3');
   });
+
+  test('names no page past the last one', () => {
+    expect(pageSuffix(7, 2)).toBe('');
+  });
 });

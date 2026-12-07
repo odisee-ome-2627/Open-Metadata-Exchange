@@ -27,13 +27,23 @@ describe('stateAfterError', () => {
     expect(stateAfterError(httpError(409, { detail: 'exists' }))).toEqual({ kind: 'saved', cmsUrl: null });
   });
 
-  test.each([404, 422, 501])('%i says why and offers no retry, as a retry gives the same answer', (status) => {
-    const state = stateAfterError(httpError(status));
-    expect(state).toMatchObject({ kind: 'failed', canRetry: false });
+  test.each([401, 403, 404, 422, 501])(
+    '%i says why and offers no retry, as a retry gives the same answer',
+    (status) => {
+      const state = stateAfterError(httpError(status));
+      expect(state).toMatchObject({ kind: 'failed', canRetry: false });
+    },
+  );
+
+  test('a library that did not answer can be tried again, and says which side failed', () => {
+    expect(stateAfterError(httpError(502))).toEqual({
+      kind: 'failed',
+      message: 'Your library did not answer. Try again later.',
+      canRetry: true,
+    });
   });
 
   test.each([
-    ['a down CMS', httpError(502)],
     ['a server error', httpError(500)],
     ['no answer', new ApiError('offline', { kind: 'network' })],
   ])('%s can be tried again', (_case, error) => {

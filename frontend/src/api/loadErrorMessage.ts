@@ -6,9 +6,11 @@ export function loadErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return UNREADABLE;
   switch (error.kind) {
     case 'network':
-    case 'timeout':
     case 'cancelled':
       return 'Check your connection and try again.';
+    // A slow node, not a lost connection: the request reached it
+    case 'timeout':
+      return 'The node took too long to answer. Try again in a moment.';
     case 'http':
       return isServerError(error) ? 'The node had a problem. Try again in a moment.' : UNREADABLE;
     case 'bad-response':

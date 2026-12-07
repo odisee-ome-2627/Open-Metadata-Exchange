@@ -106,6 +106,8 @@ describe('SearchPage', () => {
     renderSearch('/search?q=python&page=9');
 
     expect(screen.getByText('This page is past the last page of results')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('3 resources for “python”');
+    expect(screen.queryByRole('navigation', { name: 'Pages of results' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Go to page 1' }).getAttribute('href')).toBe('/search?q=python');
   });
 
