@@ -30,6 +30,7 @@ from server.schemas import (
     ResourceSummaryData,
     ResponseCode,
     ResponseCodeExtended,
+    SearchParams,
     SortOption,
     UserInfo,
 )
@@ -174,6 +175,7 @@ def post_to_details(post: Post) -> ResourceDetailData:
         license_bucket_title="Read the Fine Print",
         visits=22,
         collections=post.channels,
+        subjects=subjects_of(post),
     )
 
 
@@ -344,9 +346,6 @@ def get_channel_resources(
     )
 
 
-DEFAULT_PER_PAGE = 30
-
-
 def dated(posts: Iterable[Post], channel: str) -> list[Post]:
     with_date = []
     for post in posts:
@@ -362,24 +361,74 @@ def matches(post: Post, words: list[str]) -> bool:
     return all(word in text for word in words)
 
 
-def search_resources(
-    query: str, selected_channels: list[str], per_page: int = DEFAULT_PER_PAGE
-) -> ChannelResourcesResponse:
+SORTS = {
+    "newest": SortOption(name="Newest first", slug="newest"),
+    "oldest": SortOption(name="Oldest first", slug="oldest"),
+    "title": SortOption(name="Title A to Z", slug="title"),
+}
+SUBJECT_FILTER = "subject"
+
+
+def sorted_posts(posts: list[Post], sort: str) -> list[Post]:
+    if sort == "title":
+        return sorted(posts, key=lambda post: post.subject.casefold())
+    return sorted(posts, key=attrgetter("date"), reverse=sort == "newest")
+
+
+def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[FilterItem]:
+    """Every subject of the posts, with how many posts have it, most first."""
+    counts: dict[str, int] = {}
+    for post in posts:
+        for subject in subjects_of(post):
+            counts[subject] = counts.get(subject, 0) + 1
+    most_first = sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold()))
+    return [
+        FilterItem(
+            name=subject,
+            slug=subject,
+            isSelected=subject in selected_subjects,
+            numResources=count,
+            level=0,
+            icons=[],
+        )
+        for subject, count in most_first
+    ]
+
+
+def search_resources(params: SearchParams) -> ChannelResourcesResponse:
+    """The cards of every channel that match the query and the subjects.
+
+    Each filter counts its options before that filter narrows the cards down, so a
+    reader sees what another option would give. Without a query or subjects every
+    card matches: only the cards up to this page are read, and the channel counts
+    come from INN. The subjects are those of the cards that were read.
+    """
     plugin = site_plugin
-    words = query.casefold().split()
+    subjects = params.subject
+    selected_channels = params.channel
+    page, per_page = params.page, params.per_page
+    words = params.query.casefold().split()
+    filtered = bool(words or subjects)
+    newest_only = not filtered and params.sort == "newest"
     found: dict[str, list[Post]] = {}
     counts: dict[str, int] = {}
     logos: dict[str, str] = {}
     channel_filter = []
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = channel_plugin.logo
-        if words:
-            every_card = dated(get_all_posts(slug), slug)
-            found[slug] = [post for post in every_card if matches(post, words)]
-            counts[slug] = len(found[slug])
-        else:
-            found[slug] = dated(get_last_n_posts(slug, per_page), slug)
-            counts[slug] = channel_summary(slug).estimated_total_articles
+        read = (
+            get_last_n_posts(slug, page * per_page)
+            if newest_only
+            else get_all_posts(slug)
+        )
+        matching = [p for p in dated(read, slug) if matches(p, words)]
+        found[slug] = matching
+        with_subjects = [p for p in matching if has_any_subject(p, subjects)]
+        counts[slug] = (
+            len(with_subjects)
+            if filtered
+            else channel_summary(slug).estimated_total_articles
+        )
         channel_filter.append(
             FilterItem(
                 name=description,
@@ -393,22 +442,33 @@ def search_resources(
     shown_channels = [
         slug for slug in found if not selected_channels or slug in selected_channels
     ]
-    shown = [post for slug in shown_channels for post in found[slug]]
+    in_channels = [post for slug in shown_channels for post in found[slug]]
+    shown = [post for post in in_channels if has_any_subject(post, subjects)]
     total = sum(counts[slug] for slug in shown_channels)
-    newest_first = sorted(shown, key=attrgetter("date"), reverse=True)
-    items = [post_to_details(post) for post in newest_first[:per_page]]
+    first = (page - 1) * per_page
+    items = [
+        post_to_details(p)
+        for p in sorted_posts(shown, params.sort)[first : first + per_page]
+    ]
     for item in items:
         item.thumbnail = logos.get(item.channel)
     return ChannelResourcesResponse(
         resources=CollectionDetails(
             items=items,
-            filters=[Filter(name="Channel", keyword="channel", items=channel_filter)],
-            sortBy="timestamp",
-            sortByOptions=[],
+            filters=[
+                Filter(name="Channel", keyword="channel", items=channel_filter),
+                Filter(
+                    name="Subject",
+                    keyword=SUBJECT_FILTER,
+                    items=subject_filter(in_channels, subjects),
+                ),
+            ],
+            sortBy=params.sort,
+            sortByOptions=list(SORTS.values()),
             pagination=PaginationOptions(
                 count=total,
                 numPages=max(1, math.ceil(total / per_page)),
-                page=1,
+                page=page,
                 perPage=per_page,
                 perPageOptions=[per_page],
             ),
@@ -438,6 +498,18 @@ def card_of(post: Post) -> EducationResource:
         if attachment.filename == "metadata.json":
             return EducationResource.model_validate_json(attachment.data)
     return card_from_headers(post)
+
+
+def subjects_of(post: Post) -> list[str]:
+    """The subjects of the card, none for a card this version cannot read."""
+    try:
+        return card_of(post).subject_tags
+    except ValidationError:
+        return []
+
+
+def has_any_subject(post: Post, subjects: list[str]) -> bool:
+    return not subjects or any(subject in subjects_of(post) for subject in subjects)
 
 
 def post_to_page(post: Post) -> ResourcePageResponse:

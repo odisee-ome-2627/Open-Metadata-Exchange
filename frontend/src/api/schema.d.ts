@@ -231,7 +231,8 @@ export interface paths {
          * Get Resources
          * @description The cards of one channel with tenant, or else a search over every channel.
          *
-         *     The search takes a query in f.search and any number of channels in channel.
+         *     The search takes a query in f.search, and any number of channels in channel and
+         *     of subjects in subject.
          */
         get: operations["get_resources_api_imls_v2_resources__get"];
         put?: never;
@@ -508,6 +509,11 @@ export interface components {
             visits: number;
             /** Collections */
             collections: string[];
+            /**
+             * Subjects
+             * @default []
+             */
+            subjects: string[];
         };
         /**
          * ResourcePageData
@@ -1172,8 +1178,11 @@ export interface operations {
             query?: {
                 tenant?: string | null;
                 "f.search"?: string;
-                channel?: string[] | null;
+                channel?: string[];
+                subject?: string[];
                 per_page?: number;
+                page?: number;
+                sort?: "newest" | "oldest" | "title";
             };
             header?: never;
             path?: never;
