@@ -1,9 +1,21 @@
 import { ThemeProvider } from '@mui/material/styles';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { createOmeTheme } from '@/shared/theme';
-import { Button, EmptyState, ErrorState, LoadingState, PageHeader, SearchField } from '.';
+import {
+  ActiveFilter,
+  Button,
+  EmptyState,
+  ErrorState,
+  FilterGroup,
+  LoadingState,
+  PageHeader,
+  Pagination,
+  SearchField,
+  SelectField,
+} from '.';
 
 function renderWithTheme(element: ReactElement) {
   return render(<ThemeProvider theme={createOmeTheme()}>{element}</ThemeProvider>);
@@ -87,5 +99,94 @@ describe('States', () => {
   test('an error without onRetry has no button', () => {
     renderWithTheme(<ErrorState />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('Pagination', () => {
+  function renderPages(page: number, pageCount: number) {
+    return render(
+      <MemoryRouter>
+        <ThemeProvider theme={createOmeTheme()}>
+          <Pagination label="Pages of results" page={page} pageCount={pageCount} pathOf={(to) => `/list?page=${to}`} />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  test('is not there for one page', () => {
+    renderPages(1, 1);
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  test('marks the current page and links to the pages around it', () => {
+    renderPages(5, 10);
+    const pages = within(screen.getByRole('navigation', { name: 'Pages of results' }));
+    expect(pages.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Previous',
+      '1',
+      '4',
+      '5',
+      '6',
+      '10',
+      'Next',
+    ]);
+    expect(pages.getByRole('link', { name: 'Page 5' }).getAttribute('aria-current')).toBe('page');
+    expect(pages.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe('/list?page=6');
+  });
+
+  test('has no Previous on the first page and no Next on the last', () => {
+    renderPages(1, 2);
+    expect(screen.queryByRole('link', { name: 'Previous' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Next' })).toBeTruthy();
+  });
+});
+
+describe('ActiveFilter', () => {
+  test('is a button that removes its filter, also from the keyboard', async () => {
+    const onRemove = vi.fn();
+    renderWithTheme(<ActiveFilter label="Biology" onRemove={onRemove} />);
+    const chip = screen.getByRole('button', { name: 'Remove filter Biology' });
+
+    fireEvent.click(chip);
+    chip.focus();
+    fireEvent.keyUp(chip, { key: 'Backspace' });
+
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SelectField', () => {
+  test('is a select named by its label that gives the chosen value', () => {
+    const onChange = vi.fn();
+    renderWithTheme(
+      <SelectField
+        label="Sort"
+        value="a"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'b' } });
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+});
+
+describe('FilterGroup', () => {
+  test('is a group of checkboxes named by the legend, each with its count', () => {
+    const onChange = vi.fn();
+    renderWithTheme(
+      <FilterGroup
+        legend="Channel"
+        options={[{ value: 'ome.openstax', label: 'OpenStax', count: 2 }]}
+        selected={[]}
+        onChange={onChange}
+      />,
+    );
+    const group = within(screen.getByRole('group', { name: 'Channel' }));
+    fireEvent.click(group.getByRole('checkbox', { name: 'OpenStax 2' }));
+    expect(onChange).toHaveBeenCalledWith(['ome.openstax']);
   });
 });

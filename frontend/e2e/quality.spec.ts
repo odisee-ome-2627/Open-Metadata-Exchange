@@ -14,7 +14,10 @@ const RESOURCES_API = '**/api/imls/v2/resources/?*';
 const NO_RESOURCES = {
   resources: {
     items: [],
-    filters: [{ name: 'Channel', keyword: 'channel', items: [] }],
+    filters: [
+      { name: 'Channel', keyword: 'channel', items: [] },
+      { name: 'Subject', keyword: 'subject', items: [] },
+    ],
     pagination: { count: 0, numPages: 1, page: 1, perPage: 30, perPageOptions: [30] },
   },
 };
@@ -45,6 +48,23 @@ const REBUILT_PAGES: RebuiltPage[] = [
     path: '/search?q=biology',
     prepare: (page) => page.routeFromHAR(desktopRecording('search-shows-the-results-for-the-query-of-the-url'), { url: RESOURCES_API }),
     ready: (page) => page.getByRole('main').getByRole('article').first(),
+  },
+  {
+    name: 'Search with a filter and more than one page',
+    path: '/search?q=biology&channel=ome.openstax&page=2',
+    prepare: (page) =>
+      page.route(RESOURCES_API, (route) =>
+        route.fulfill({
+          json: {
+            ...NO_RESOURCES,
+            resources: {
+              ...NO_RESOURCES.resources,
+              pagination: { count: 45, numPages: 2, page: 2, perPage: 30, perPageOptions: [30] },
+            },
+          },
+        }),
+      ),
+    ready: (page) => page.getByRole('navigation', { name: 'Pages of results' }),
   },
   { name: 'Search while searching', path: '/search?q=biology', ready: (page) => page.getByRole('status').filter({ hasText: 'Searching…' }) },
   {

@@ -5,26 +5,78 @@ import Typography from '@mui/material/Typography';
 import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { searchStatus, useResources } from '@/entities/resource';
+import { searchStatus, useResources, type SearchResult } from '@/entities/resource';
 import { searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
 import { filterWidth, iconSize, targetSize } from '@/shared/theme/tokens';
-import { Button, EmptyState, ErrorState, PageHeader, SearchField } from '@/shared/ui';
+import {
+  ActiveFilter,
+  Button,
+  EmptyState,
+  ErrorState,
+  FilterGroup,
+  FilterPanel,
+  PageHeader,
+  Pagination,
+  SearchField,
+  SelectField,
+} from '@/shared/ui';
 import { ResourceList } from '@/widgets/ResourceList';
-import { ChannelFilter } from './ChannelFilter';
+import { activeFilters, channelOptions, sortOptions, subjectOptions, withoutFilters } from './searchFilters';
 
-interface SearchResultsProps {
+interface SearchControlsProps {
   search: SearchState;
+  result: SearchResult | undefined;
   onChange: (next: SearchState) => void;
 }
 
-function SearchResults({ search, onChange }: SearchResultsProps) {
+function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
+  return (
+    <SelectField
+      label="Sort"
+      value={search.sort}
+      options={sortOptions}
+      onChange={(sort) => onChange({ ...search, sort, page: 1 })}
+    />
+  );
+}
+
+function Filters({ search, result, onChange }: SearchControlsProps) {
+  const filterCount = search.channels.length + search.subjects.length;
+  return (
+    <FilterPanel label={filterCount ? `Filters and sort (${filterCount})` : 'Filters and sort'}>
+      {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
+      <Stack spacing={5} useFlexGap>
+        {/* On a wide screen the sort is above the results */}
+        <Box sx={{ display: { md: 'none' } }}>
+          <SortSelect search={search} onChange={onChange} />
+        </Box>
+        <FilterGroup
+          legend="Channel"
+          options={channelOptions(result)}
+          selected={search.channels}
+          onChange={(channels) => onChange({ ...search, channels, page: 1 })}
+        />
+        <FilterGroup
+          legend="Subject area"
+          options={subjectOptions(result)}
+          selected={search.subjects}
+          onChange={(subjects) => onChange({ ...search, subjects, page: 1 })}
+        />
+      </Stack>
+    </FilterPanel>
+  );
+}
+
+function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
   const { data: result, isPending, isPlaceholderData, isError, error, refetch } = useResources(search);
   const retry = () => void refetch();
   const searching = isPending || isPlaceholderData;
   const statusRef = useRef<HTMLElement>(null);
+  const active = activeFilters(search, result);
 
-  function clearFilters() {
-    onChange({ ...search, channels: [] });
+  // The chip or button goes away, so focus moves to the result count it changes
+  function change(next: SearchState) {
+    onChange(next);
     statusRef.current?.focus();
   }
 
@@ -49,40 +101,50 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
         ) : (
           <ResourceList result={result} />
         )}
+        <Pagination
+          label="Pages of results"
+          page={search.page}
+          pageCount={result.pageCount}
+          pathOf={(page) => searchPath({ ...search, page })}
+        />
       </>
     );
   }
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 6,
-        gridTemplateColumns: { xs: '1fr', md: `${filterWidth}px minmax(0, 1fr)` },
-        alignItems: 'start',
-      }}
-    >
-      {result && (
-        <ChannelFilter
-          channels={result.channels}
-          selected={search.channels}
-          onChange={(channels) => onChange({ ...search, channels })}
-        />
-      )}
-      <Stack spacing={4} sx={{ gridColumn: { md: 2 } }}>
-        <Stack direction="row" spacing={4} sx={{ alignItems: 'center', flexWrap: 'wrap', minBlockSize: targetSize }}>
-          <Typography ref={statusRef} role="status" variant="body2" tabIndex={-1}>
+    <Stack spacing={5}>
+      <Stack direction="row" spacing={4} sx={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        {/* As high as the chips beside it, so the results do not move when the chips come */}
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 3, minBlockSize: targetSize }}>
+          {/* Always on the page, so a screen reader reads each new count */}
+          <Typography ref={statusRef} role="status" variant="body1" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>
-          {search.channels.length > 0 && (
-            <Button variant="ghost" onClick={clearFilters}>
+          {active.map((filter) => (
+            <ActiveFilter key={filter.key} label={filter.label} onRemove={() => change(filter.without)} />
+          ))}
+          {active.length > 0 && (
+            <Button variant="ghost" onClick={() => change(withoutFilters(search))}>
               Clear filters
             </Button>
           )}
         </Stack>
-        {content()}
+        <Box sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0 }}>
+          <SortSelect search={search} onChange={onChange} />
+        </Box>
       </Stack>
-    </Box>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 6,
+          gridTemplateColumns: { xs: '1fr', md: `${filterWidth}px minmax(0, 1fr)` },
+          alignItems: 'start',
+        }}
+      >
+        <Filters search={search} result={result} onChange={onChange} />
+        <Stack spacing={4}>{content()}</Stack>
+      </Box>
+    </Stack>
   );
 }
 
@@ -94,8 +156,12 @@ export function SearchPage() {
 
   return (
     <Stack spacing={6}>
-      <PageHeader title="Search" />
-      <SearchField label="Search resources on OME" query={state.query} onSearch={(query) => go({ ...state, query })} />
+      <SearchField
+        label="Search resources on OME"
+        query={state.query}
+        onSearch={(query) => go({ ...state, query, page: 1 })}
+      />
+      <PageHeader title="Search" description="Resources from every channel on the exchange." />
       <SearchResults search={state} onChange={go} />
     </Stack>
   );
