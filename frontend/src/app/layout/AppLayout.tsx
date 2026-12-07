@@ -36,16 +36,28 @@ function Column({ children }: { children: ReactNode }) {
   return <Box sx={{ maxWidth: contentMaxWidth, marginInline: 'auto', paddingInline: 5 }}>{children}</Box>;
 }
 
+// The title of the host page comes back when the app stops (mountOme's unmount)
+function useRestoreTitleOnUnmount() {
+  useEffect(() => {
+    const hostTitle = document.title;
+    return () => {
+      document.title = hostTitle;
+    };
+  }, []);
+}
+
 export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
   const { pathname } = useLocation();
   const page = pageFor(pathname);
   const mainRef = useRef<HTMLElement>(null);
   const nodeHost = window.location.host;
 
+  // First, so it keeps the title of the host page and not the one set below
+  useRestoreTitleOnUnmount();
   useEffect(() => {
     document.title = documentTitle(page.title);
   }, [page.title]);
-  usePageFocus(mainRef);
+  usePageFocus(mainRef, page.path);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: embedded ? undefined : '100vh' }}>
@@ -58,7 +70,15 @@ export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
       <Band border="bottom">
         <TabNav active={page.tab} />
       </Band>
-      <Box component="main" id={MAIN_ID} ref={mainRef} tabIndex={-1} sx={{ flex: 1, outline: 'none' }}>
+      {/* A CMS page has its own main: one inside another confuses landmark navigation */}
+      <Box
+        component={embedded ? 'section' : 'main'}
+        aria-label={embedded ? 'OME' : undefined}
+        id={MAIN_ID}
+        ref={mainRef}
+        tabIndex={-1}
+        sx={{ flex: 1, outline: 'none' }}
+      >
         <Column>
           <Box sx={{ paddingBlockStart: 5, paddingBlockEnd: 7 }}>
             <Outlet />

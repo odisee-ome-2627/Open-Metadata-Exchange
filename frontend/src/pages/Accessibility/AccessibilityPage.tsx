@@ -19,11 +19,11 @@ export function AccessibilityPage() {
           What works
         </Typography>
         <Typography component="ul" sx={{ margin: 0, paddingInlineStart: 5 }}>
-          <li>Every page can be used with a keyboard, and a skip link leads past the navigation.</li>
-          <li>Focus is always visible, and after a link it moves to the heading of the new page.</li>
-          <li>
-            Pages work from 320 px wide and at 400% zoom, and animations stop when your device asks for less motion.
-          </li>
+          <li>The navigation can be used with a keyboard, and a skip link leads past it.</li>
+          <li>Focus is visible, and after a link it moves to the heading of the new page.</li>
+          <li>Every page has its own title.</li>
+          <li>The navigation and this statement work from 320 px wide and at 400% zoom.</li>
+          <li>Animations stop when your device asks for less motion.</li>
         </Typography>
       </Stack>
       <Stack component="section" spacing={3} aria-labelledby="a11y-known">
@@ -31,8 +31,9 @@ export function AccessibilityPage() {
           Known problems
         </Typography>
         <Typography>
-          Explore, Channels, the channel and resource pages, Search and My Library still come from the earlier frontend.
-          They are rebuilt one by one and may not yet work fully with a keyboard or a screen reader.
+          Home, Explore, Channels, the channel, resource and library pages, Search and My Library still come from the
+          earlier frontend. They are rebuilt one by one. Until then some of their controls do not work with a keyboard
+          or a screen reader, some have no main heading, and some do not fit a narrow screen.
         </Typography>
       </Stack>
       <Stack component="section" spacing={3} aria-labelledby="a11y-report">

@@ -10,6 +10,7 @@ function Page({ heading }: { heading?: string }) {
       {heading && <h1>{heading}</h1>}
       <Link to="/explore">To Explore</Link>
       <Link to="/search">To Search</Link>
+      <Link to="/my-library/shared">To shared</Link>
     </>
   );
 }
@@ -23,6 +24,7 @@ function renderLayout(options: LayoutOptions, path = '/') {
           { path: '/', element: <Page heading="Home page" /> },
           { path: '/explore', element: <Page heading="Explore page" /> },
           { path: '/search', element: <Page /> },
+          { path: '/my-library/*', element: <Page heading="My Library page" /> },
         ],
       },
     ],
@@ -53,6 +55,8 @@ describe('AppLayout', () => {
     renderLayout({ embedded: true });
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByRole('main')).toBeNull();
+    expect(screen.getByRole('region', { name: 'OME' })).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
 
@@ -84,6 +88,28 @@ describe('AppLayout', () => {
 
     await user.click(screen.getByRole('link', { name: 'To Search' }));
     await nextFrame();
-    expect(document.activeElement).toBe(screen.getByRole('main'));
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'OME' }));
+  });
+
+  test('a section within My Library keeps the focus where it was', async () => {
+    const user = userEvent.setup();
+    renderLayout({ embedded: true }, '/my-library');
+    const link = screen.getByRole('link', { name: 'To shared' });
+    await user.click(link);
+    await nextFrame();
+    expect(document.activeElement).toBe(link);
+  });
+
+  test('the title of the host page comes back when the app stops', () => {
+    document.title = 'Library site';
+    const { unmount } = render(
+      <RouterProvider
+        router={createMemoryRouter([{ path: '*', element: <AppLayout embedded /> }], { initialEntries: ['/explore'] })}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    expect(document.title).toBe('Explore · OME');
+    unmount();
+    expect(document.title).toBe('Library site');
   });
 });

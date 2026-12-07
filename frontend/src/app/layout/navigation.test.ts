@@ -14,7 +14,12 @@ describe('pageFor', () => {
     ['/accessibility', 'Accessibility statement', null],
     ['/does-not-exist', 'Page not found', null],
   ])('%s is %s, under tab %s', (pathname, title, tab) => {
-    expect(pageFor(pathname)).toEqual({ title, tab });
+    expect(pageFor(pathname)).toMatchObject({ title, tab });
+  });
+
+  test('a sub-path of My Library is still the My Library page', () => {
+    expect(pageFor('/my-library/shared-collections').path).toBe('/my-library');
+    expect(pageFor('/libraries/ome.odisee').path).toBe('/libraries/ome.odisee');
   });
 });
 
