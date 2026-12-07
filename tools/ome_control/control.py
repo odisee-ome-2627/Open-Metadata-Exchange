@@ -94,7 +94,7 @@ class Signer:
         """A detached signature of text: the version token and the base64 lines."""
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "article.txt"
-            data.write_text(text)
+            data.write_bytes(text.encode("utf-8"))
             args = ["--emit-version", "--armor", "--detach-sign"]
             args += ["--local-user", f"={self.namespace}", "--output", "-"]
             stdin = None
