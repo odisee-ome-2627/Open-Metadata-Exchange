@@ -99,13 +99,7 @@ describe('SearchPage', () => {
   });
 
   test('Clear filters shows only when a channel is selected, and keeps the query', async () => {
-    const result = resultOf([biology]);
-    answering({
-      data: {
-        ...result,
-        channels: result.channels.map((channel) => ({ ...channel, selected: channel.slug === 'ome.openstax' })),
-      },
-    });
+    answering({ data: resultOf([biology]) });
     const router = renderSearch('/search?q=python&channel=ome.openstax');
 
     expect(screen.getByRole('checkbox', { name: 'OpenStax (1)' })).toHaveProperty('checked', true);
@@ -126,6 +120,16 @@ describe('SearchPage', () => {
 
     expect(at(router)).toBe('/search?q=cell+biology&channel=ome.openstax');
     expect(document.activeElement).toBe(field);
+  });
+
+  test('an empty search shows every resource and keeps the channels', async () => {
+    answering({ data: resultOf([]) });
+    const router = renderSearch('/search?q=python&channel=ome.openstax');
+
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search resources on OME' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(at(router)).toBe('/search?channel=ome.openstax');
   });
 
   test('on a phone the filter opens behind a button that says if it is open', async () => {

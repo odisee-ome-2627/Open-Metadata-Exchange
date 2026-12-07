@@ -170,13 +170,18 @@ test.describe('Search', () => {
     await attachScreenshot(page, testInfo);
   });
 
-  test('a channel narrows the results and Clear filters shows them all again', async ({ page }) => {
+  test('a channel narrows the results and Clear filters shows them all again', async ({ page }, testInfo) => {
     await page.goto('/search');
     await expect(page.getByRole('status')).toHaveText('6 resources');
-    // On a phone the filter is behind a button
-    const filters = page.getByRole('button', { name: 'Filters' });
-    if (await filters.isVisible()) await filters.click();
     const openstax = page.getByRole('checkbox', { name: 'Metadata from OpenStax open textbooks (2)' });
+    const filters = page.getByRole('button', { name: 'Filters' });
+    if (testInfo.project.name === 'phone') {
+      // On a phone the filter is behind a button, so the results come first
+      await expect(openstax).toBeHidden();
+      await filters.click();
+    } else {
+      await expect(filters).toBeHidden();
+    }
     // Not check(): it looks at the box right after the click, before the navigation that ticks it
     await openstax.click();
     await expect(openstax).toBeChecked();
