@@ -34,7 +34,7 @@ function Column({ children }: { children: ReactNode }) {
   return <Box sx={{ maxWidth: contentMaxWidth, marginInline: 'auto', paddingInline: 5 }}>{children}</Box>;
 }
 
-// The title of the host page comes back when the app stops (mountOme's unmount)
+// mountOme's unmount gives the host page its title back
 function useRestoreTitleOnUnmount() {
   useLayoutEffect(() => {
     const hostTitle = document.title;

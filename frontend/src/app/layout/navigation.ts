@@ -30,7 +30,6 @@ const pages: readonly { pattern: string; title: string; tab: TabKey | null }[] =
   { pattern: '/dev/components', title: 'Components', tab: null },
 ];
 
-// The page at a path of the app: its own path, its title and its tab.
 export function pageFor(pathname: string): PageInfo {
   for (const { pattern, title, tab } of pages) {
     const match = matchPath(pattern, pathname);

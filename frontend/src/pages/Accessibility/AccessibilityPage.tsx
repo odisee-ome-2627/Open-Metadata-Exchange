@@ -26,6 +26,7 @@ export function AccessibilityPage() {
           <li>Animations stop when your device asks for less motion.</li>
         </Typography>
       </Stack>
+      {/* Remove a page from this list once it is rebuilt */}
       <Stack component="section" spacing={3} aria-labelledby="a11y-known">
         <Typography variant="h2" id="a11y-known">
           Known problems

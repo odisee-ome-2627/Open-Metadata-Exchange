@@ -10,7 +10,6 @@ export interface SiteFooterProps {
   cmsUrl?: string;
 }
 
-// Only when the app runs on its own: inside a CMS page the CMS has its own footer.
 export function SiteFooter({ nodeHost, cmsUrl }: SiteFooterProps) {
   return (
     <Stack

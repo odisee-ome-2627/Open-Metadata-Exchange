@@ -332,6 +332,8 @@ test.describe('Styles of the old pages', () => {
     await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
     await page.goto('/');
     await expect(page.locator('.ome-legacy')).toBeVisible();
+    // Values the old styles would leak: 36px (h3 in SharedPreferences), 4px and 0px (reset.scss
+    // on * and p), ABeeZee and --text-color (variables/global.scss)
     const outside = await page.evaluate(() => {
       const host = document.createElement('div');
       host.innerHTML = '<h3>Host heading</h3><p>Host text</p>';

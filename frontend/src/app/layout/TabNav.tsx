@@ -5,8 +5,7 @@ import { type TabKey, tabs } from './navigation';
 
 const ACTIVE_LINE = 3;
 
-// The navigation inside the app. The active tab has a green line under it, so it does not
-// rely on colour alone.
+// The active tab also gets a line under it, so it does not rely on colour alone.
 export function TabNav({ active }: { active: TabKey | null }) {
   return (
     <Box component="nav" aria-label="Main" sx={{ overflowX: 'auto' }}>
@@ -28,6 +27,7 @@ export function TabNav({ active }: { active: TabKey | null }) {
                 color: theme.palette.ome.textMuted,
                 borderBlockEnd: `${ACTIVE_LINE}px solid transparent`,
                 '&:hover': { backgroundColor: theme.palette.ome.surfaceMuted, color: theme.palette.ome.text },
+                // Inside the tab: the scrolling nav would clip a ring outside it
                 '&:focus-visible': { ...focusRing, outlineOffset: -2 },
                 '&[aria-current="page"]': {
                   color: theme.palette.ome.text,

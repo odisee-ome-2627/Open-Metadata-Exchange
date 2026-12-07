@@ -36,7 +36,7 @@ function isWebUrl(value: string): boolean {
 }
 
 // Starts the app inside the given element, so a CMS page can host it (#341). It renders only
-// there, but its styles go to <head> and MUI popups to <body>. Returns a function that stops
+// there, but its styles go to <head> and the popups of the new pages to <body>. Returns a function that stops
 // the app again.
 export function mountOme(container: HTMLElement, options: MountOptions = {}): () => void {
   const { basePath = '/', apiUrl = '/' } = options;
