@@ -268,6 +268,7 @@ test.describe('Old links', () => {
       const expected = new URL(newPath, page.url());
       await expect(page).toHaveURL((url) => url.pathname === expected.pathname
         && [...expected.searchParams].every(([key, value]) => url.searchParams.get(key) === value));
+      await expect(page.getByText('Page not found')).toHaveCount(0);
     });
   });
 });

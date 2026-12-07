@@ -13,7 +13,8 @@ COPY server_config/frontend_server/dev/etc/nginx /etc/nginx
 COPY frontend/public/tweaks.css /var/www/html/imls/css/
 COPY ./static/index.html /var/www/html/
 # The node serves the app under /imls: / is the landing page and /channels belongs to the API.
-RUN sed -e 's:/static/:/imls/:g' -e 's:<div id="root">:<div id="root" data-base-path="/imls">:' -i /var/www/html/imls/index.html
+RUN sed -e 's:/static/:/imls/:g' -e 's:<div id="root">:<div id="root" data-base-path="/imls">:' -i /var/www/html/imls/index.html \
+    && grep -q 'data-base-path="/imls"' /var/www/html/imls/index.html
 
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

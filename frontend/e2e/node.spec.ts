@@ -35,4 +35,5 @@ test('the links of Learn about OME stay under /imls', async ({ page }) => {
 test('an old link moves to its new route under /imls', async ({ page }) => {
   await page.goto('/imls/explore-oer-exchange');
   await expect(page).toHaveURL('/imls/explore');
+  await expect(page.getByText('Page not found')).toHaveCount(0);
 });
