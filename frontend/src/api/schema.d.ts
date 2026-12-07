@@ -323,6 +323,8 @@ export interface components {
             educationLevels: string[];
             /** Logo */
             logo: string | null;
+            /** Library */
+            library: string;
             /** Numcollections */
             numCollections: number;
             /**

@@ -85,3 +85,10 @@ def test_explore_lists_every_channel(monkeypatch: pytest.MonkeyPatch) -> None:
     ]
     slugs = [channel.slug for channel in channels.data]
     assert slugs == list(reversed(eleven))
+
+
+@pytest.mark.usefixtures("three_channels")
+def test_each_channel_carries_the_name_of_its_library() -> None:
+    _slug, _description, plugin = next(iter(utils.get_channels()))
+    libraries = {channel.library for channel in utils.get_active_channels()}
+    assert libraries == {plugin.site_name}

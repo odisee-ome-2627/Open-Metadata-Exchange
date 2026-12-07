@@ -209,6 +209,8 @@ class ChannelSummaryData(BaseModel):
     slug: str
     educationLevels: list[str]
     logo: str | None
+    # The site_name of the plugin: one library can share more than one channel
+    library: str
     numCollections: int
     lastModified: datetime
 

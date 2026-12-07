@@ -99,6 +99,7 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
             slug=slug,
             educationLevels=[],
             logo=plugin.logo,
+            library=plugin.site_name,
             numCollections=summary.estimated_total_articles,
             lastModified=latest_post.date
             if latest_post
