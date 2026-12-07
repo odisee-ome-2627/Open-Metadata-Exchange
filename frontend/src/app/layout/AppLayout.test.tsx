@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, Link, RouterProvider } from 'react-router';
+import { createMemoryRouter, Link, Navigate, RouterProvider } from 'react-router';
 import { ThemeWrapper } from '@/shared/testing/ThemeWrapper';
 import { AppLayout, type LayoutOptions } from './AppLayout';
 
@@ -24,6 +24,7 @@ function renderLayout(options: LayoutOptions, path = '/') {
           { path: '/', element: <Page heading="Home page" /> },
           { path: '/explore', element: <Page heading="Explore page" /> },
           { path: '/search', element: <Page /> },
+          { path: '/my-library', element: <Navigate to="/my-library/subscribed" replace /> },
           { path: '/my-library/*', element: <Page heading="My Library page" /> },
         ],
       },
@@ -91,9 +92,17 @@ describe('AppLayout', () => {
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'OME' }));
   });
 
+  test('the My Library tab moves focus to its h1, also after its index redirect', async () => {
+    const user = userEvent.setup();
+    renderLayout({ embedded: true }, '/explore');
+    await user.click(screen.getByRole('link', { name: 'My Library' }));
+    await nextFrame();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'My Library page' }));
+  });
+
   test('a section within My Library keeps the focus where it was', async () => {
     const user = userEvent.setup();
-    renderLayout({ embedded: true }, '/my-library');
+    renderLayout({ embedded: true }, '/my-library/subscribed');
     const link = screen.getByRole('link', { name: 'To shared' });
     await user.click(link);
     await nextFrame();
