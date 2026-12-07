@@ -10,7 +10,7 @@ export interface SearchFieldProps {
   placeholder?: string;
 }
 
-// onSearch gets the trimmed query.
+// onSearch gets the trimmed query, also an empty one: that clears the search.
 export function SearchField({ label, onSearch, defaultValue = '', placeholder }: SearchFieldProps) {
   const id = useId();
   const [query, setQuery] = useState(defaultValue);

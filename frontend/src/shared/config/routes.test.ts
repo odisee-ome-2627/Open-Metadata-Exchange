@@ -1,4 +1,4 @@
-import { newPathForOldRoute, oldRoutePaths, resourcePathFromDetailUrl } from './routes';
+import { oldRoutes, newPathForOldRoute, oldRoutePaths, resourcePathFromDetailUrl } from './routes';
 
 describe('newPathForOldRoute', () => {
   test.each([
@@ -78,4 +78,13 @@ describe('oldRoutePaths', () => {
       'site-collections/*',
     ]);
   });
+});
+
+describe('oldRoutes', () => {
+  test.each(oldRoutes.map((route) => [route.prefix, route]))(
+    '%s: its pattern starts with its prefix',
+    (prefix, route) => {
+      expect(route.pattern.source.startsWith(`^\\/${prefix}`)).toBe(true);
+    },
+  );
 });

@@ -7,7 +7,7 @@ import { Button } from '../Button/Button';
 
 interface StateBlockProps {
   title: string;
-  message?: ReactNode;
+  message?: string;
   // Above the text, such as a spinner
   visual?: ReactNode;
   // Below the text, such as a button
@@ -31,7 +31,11 @@ function StateBlock({ title, message, visual, action }: StateBlockProps) {
   );
 }
 
-export function LoadingState({ title = 'Loading…' }: { title?: string }) {
+export interface LoadingStateProps {
+  title?: string;
+}
+
+export function LoadingState({ title = 'Loading…' }: LoadingStateProps) {
   return (
     <div role="status">
       <StateBlock title={title} visual={<CircularProgress size={iconSize.lg} aria-hidden />} />
@@ -41,7 +45,7 @@ export function LoadingState({ title = 'Loading…' }: { title?: string }) {
 
 export interface EmptyStateProps {
   title: string;
-  message?: ReactNode;
+  message?: string;
   action?: ReactNode;
 }
 
@@ -51,7 +55,7 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
 
 export interface ErrorStateProps {
   title?: string;
-  message?: ReactNode;
+  message?: string;
   onRetry?: () => void;
   // Another way out, such as a link to Home
   action?: ReactNode;

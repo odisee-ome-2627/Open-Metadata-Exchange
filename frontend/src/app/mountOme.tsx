@@ -14,6 +14,8 @@ export interface MountOptions {
 // there, but its styles go to <head> and MUI popups to <body>. The old pages still change <body> for their side navigation,
 // until the layout of #342 replaces it. Returns a function that stops the app again.
 export function mountOme(container: HTMLElement, { basePath = '/', apiUrl = '/' }: MountOptions = {}): () => void {
+  // The router matches no route at all for a base path without its leading slash
+  if (!basePath.startsWith('/')) throw new Error(`mountOme: basePath must start with /, got "${basePath}"`);
   const root = createRoot(container);
   root.render(
     <StrictMode>

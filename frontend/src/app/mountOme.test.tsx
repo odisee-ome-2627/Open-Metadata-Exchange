@@ -20,4 +20,8 @@ describe('mountOme', () => {
     expect(document.body.childElementCount).toBe(bodyChildren);
     container.remove();
   });
+
+  test('refuses a base path without its leading slash', () => {
+    expect(() => mountOme(document.createElement('div'), { basePath: 'imls' })).toThrow('must start with /');
+  });
 });

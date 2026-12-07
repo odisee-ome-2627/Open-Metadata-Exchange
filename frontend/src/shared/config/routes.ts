@@ -12,7 +12,7 @@ export const routes = {
   search: '/search',
   library: '/libraries/:name',
   myLibrary: '/my-library',
-} as const;
+} as const satisfies Record<string, `/${string}`>;
 
 // The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a trailing
 // slash, query or hash.
@@ -35,7 +35,7 @@ interface OldRoute {
 }
 
 // The routes of the OERX frontend this app comes from, without their /imls prefix.
-const oldRoutes: OldRoute[] = [
+export const oldRoutes: readonly OldRoute[] = [
   { prefix: 'explore-oer-exchange', pattern: /^\/explore-oer-exchange\/?$/, toNewPath: () => routes.explore },
   { prefix: 'browse', pattern: /^\/browse\/?$/, toNewPath: () => routes.channels },
   {
@@ -68,7 +68,7 @@ const OLD_PREFIX_PATTERN = new RegExp(`^/${OLD_PREFIX}(?=/|$)`);
 
 // Router paths that may be an old route, with or without /imls. Without it is what the router
 // sees when the app itself is mounted under /imls.
-export const oldRoutePaths = [
+export const oldRoutePaths: readonly string[] = [
   `${OLD_PREFIX}/*`,
   ...oldRoutes.filter(({ stillARoute }) => !stillARoute).map(({ prefix }) => `${prefix}/*`),
 ];

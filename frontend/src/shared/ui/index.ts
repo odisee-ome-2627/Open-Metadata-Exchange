@@ -8,5 +8,6 @@ export {
   ErrorState,
   LoadingState,
   type EmptyStateProps,
+  type LoadingStateProps,
   type ErrorStateProps,
 } from './StateBlock/StateBlock';

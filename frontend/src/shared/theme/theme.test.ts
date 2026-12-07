@@ -36,6 +36,10 @@ describe('createOmeTheme', () => {
     });
   });
 
+  test('has the 25 shadows MUI needs', () => {
+    expect(theme.shadows).toHaveLength(25);
+  });
+
   test('turns animations off when the device asks for reduced motion', () => {
     expect(theme.components?.MuiScopedCssBaseline?.styleOverrides?.root).toHaveProperty([
       '@media (prefers-reduced-motion: reduce)',
