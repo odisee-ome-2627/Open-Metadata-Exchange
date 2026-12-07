@@ -109,7 +109,8 @@ test.describe(() => {
   test.use({ playRecordedApi: false });
 
   test('a container without its page path says why OME did not start', async ({ page }) => {
-    await page.route('**/api/**', (route) => route.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }));
+    // Never answered: this test is about the second container, not the pages of the first
+    await page.route('**/api/**', () => {});
     await page.goto(OME_PAGE);
     await expect(ome(page)).toBeVisible();
     await page.evaluate(() => {
