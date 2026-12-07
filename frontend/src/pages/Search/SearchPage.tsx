@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { searchStatus, useResources } from '@/entities/resource';
@@ -22,6 +23,13 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
   const { data: result, isPending, isPlaceholderData, isError, error, refetch } = useResources(search);
   const retry = () => void refetch();
   const searching = isPending || isPlaceholderData;
+  const statusRef = useRef<HTMLElement>(null);
+
+  function clearFilters() {
+    onChange({ ...search, channels: [] });
+    // The button goes away with the filters, so focus moves to the result count it changes
+    statusRef.current?.focus();
+  }
 
   function content() {
     if (isPending) {
@@ -68,11 +76,11 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
         {/* As high as the button beside it, so the results do not move when the button comes */}
         <Stack direction="row" spacing={4} sx={{ alignItems: 'center', flexWrap: 'wrap', minBlockSize: targetSize }}>
           {/* Always on the page, so a screen reader reads each new count */}
-          <Typography role="status" variant="body2">
+          <Typography ref={statusRef} role="status" variant="body2" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>
           {search.channels.length > 0 && (
-            <Button variant="ghost" onClick={() => onChange({ ...search, channels: [] })}>
+            <Button variant="ghost" onClick={clearFilters}>
               Clear filters
             </Button>
           )}
@@ -92,9 +100,7 @@ export function SearchPage() {
   return (
     <Stack spacing={6}>
       <PageHeader title="Search" />
-      {/* A new query from the URL, such as after Back, resets the field */}
       <SearchField
-        key={state.query}
         label="Search resources on OME"
         defaultValue={state.query}
         onSearch={(query) => go({ ...state, query })}

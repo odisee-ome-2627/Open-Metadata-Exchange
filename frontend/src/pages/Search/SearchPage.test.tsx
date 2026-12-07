@@ -104,6 +104,7 @@ describe('SearchPage', () => {
 
     expect(at(router)).toBe('/search?q=python');
     expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('status'));
   });
 
   test('a new search keeps the selected channels', async () => {
@@ -115,6 +116,7 @@ describe('SearchPage', () => {
     await userEvent.type(field, 'cell biology{Enter}');
 
     expect(at(router)).toBe('/search?q=cell+biology&channel=ome.openstax');
+    expect(document.activeElement).toBe(field);
   });
 
   test('on a phone the filter opens behind a button that says if it is open', async () => {

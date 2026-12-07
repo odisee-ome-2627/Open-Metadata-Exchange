@@ -14,6 +14,13 @@ export interface SearchFieldProps {
 export function SearchField({ label, onSearch, defaultValue = '', placeholder }: SearchFieldProps) {
   const id = useId();
   const [query, setQuery] = useState(defaultValue);
+  const [shownDefault, setShownDefault] = useState(defaultValue);
+  // A new defaultValue, such as the query of the URL after Back, replaces what was typed. Set
+  // during render and not with a key, so the field keeps focus after a search.
+  if (defaultValue !== shownDefault) {
+    setShownDefault(defaultValue);
+    setQuery(defaultValue);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
