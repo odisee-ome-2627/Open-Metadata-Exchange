@@ -4,11 +4,11 @@ import Typography from '@mui/material/Typography';
 import { useId, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelCard, useChannels } from '@/entities/channel';
 import { useResources } from '@/entities/resource';
 import { routes, searchPath } from '@/shared/config/routes';
 import { iconSize } from '@/shared/theme/tokens';
 import { AppLink, Card, CardList, EmptyState, ErrorState, LoadingState, SearchField } from '@/shared/ui';
+import { ChannelList } from '@/widgets/ChannelList';
 import { ResourceList } from '@/widgets/ResourceList';
 import { learnAbout } from './learnAbout';
 
@@ -42,44 +42,25 @@ function HomeSection({ title, more, children }: HomeSectionProps) {
 }
 
 function NewResources() {
-  const { data: result, isPending, error, refetch } = useResources(NO_SEARCH, NEW_RESOURCES);
+  const { data: result, isPending, isError, error, refetch } = useResources(NO_SEARCH, NEW_RESOURCES);
+  const retry = () => void refetch();
+
   if (isPending) return <LoadingState title="Loading the newest resources…" />;
   if (!result) {
     return (
-      <ErrorState
-        title="The newest resources could not be loaded"
-        message={loadErrorMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="The newest resources could not be loaded" message={loadErrorMessage(error)} onRetry={retry} />
     );
   }
   if (result.resources.length === 0) {
     return <EmptyState title="No resources yet" message="When a library shares a resource, it shows up here." />;
   }
-  return <ResourceList result={result} titleAs="h3" />;
-}
-
-function NewestChannels() {
-  const { data: channels, isPending, error, refetch } = useChannels();
-  if (isPending) return <LoadingState title="Loading channels…" />;
-  if (!channels) {
-    return (
-      <ErrorState
-        title="The channels could not be loaded"
-        message={loadErrorMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-  if (channels.length === 0) return <EmptyState title="No channels yet" />;
   return (
-    <CardList inColumns>
-      {channels.slice(0, CHANNELS).map((channel) => (
-        <li key={channel.slug}>
-          <ChannelCard channel={channel} titleAs="h3" />
-        </li>
-      ))}
-    </CardList>
+    <Stack spacing={4}>
+      {isError && (
+        <ErrorState title="The list could not be refreshed" message={loadErrorMessage(error)} onRetry={retry} />
+      )}
+      <ResourceList result={result} titleAs="h3" />
+    </Stack>
   );
 }
 
@@ -133,7 +114,7 @@ export function HomePage() {
         <NewResources />
       </HomeSection>
       <HomeSection title="Channels" more={{ label: 'Explore all channels', to: routes.explore }}>
-        <NewestChannels />
+        <ChannelList limit={CHANNELS} titleAs="h3" />
       </HomeSection>
       <LearnAbout />
     </Stack>

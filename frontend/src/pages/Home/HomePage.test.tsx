@@ -106,6 +106,19 @@ describe('HomePage', () => {
     expect(screen.getByText('No channels yet')).toBeTruthy();
   });
 
+  test('a failed refresh keeps the resources and the channels on screen', () => {
+    const offline = new ApiError('offline', { kind: 'network' });
+    answering(
+      { data: resultOf([biology]), isError: true, error: offline },
+      { data: [channel('ome.a')], isError: true, error: offline },
+    );
+    renderHome();
+    expect(section('New resources').getByText('The list could not be refreshed')).toBeTruthy();
+    expect(section('New resources').getByRole('link', { name: 'Biology 2e' })).toBeTruthy();
+    expect(section('Channels').getByText('The list could not be refreshed')).toBeTruthy();
+    expect(section('Channels').getAllByRole('listitem')).toHaveLength(1);
+  });
+
   test('a failed load says why per section and can try again', async () => {
     const refetch = vi.fn();
     answering({ isError: true, error: new ApiError('offline', { kind: 'network' }), refetch }, { data: [] });
