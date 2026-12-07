@@ -1,4 +1,4 @@
-# The DSpace UI with one extra page, /ome, where OME runs. Built from the DSpace source, as a
+# The DSpace UI with one extra page, /ome, where OME runs, and a link to it in the menu. Built from the DSpace source, as a
 # library builds its own theme.
 ARG DSPACE_VERSION=dspace-10.1
 
@@ -10,8 +10,9 @@ ADD https://github.com/DSpace/dspace-angular/archive/refs/tags/${DSPACE_VERSION}
 RUN tar xzf /tmp/dspace-angular.tar.gz --strip-components=1 && rm /tmp/dspace-angular.tar.gz
 RUN npm ci
 COPY ome-page.component.ts src/app/ome-page/ome-page.component.ts
-COPY add-ome-route.mjs /tmp/add-ome-route.mjs
-RUN node /tmp/add-ome-route.mjs
+COPY ome.menu.ts src/app/shared/menu/providers/ome.menu.ts
+COPY add-ome.mjs /tmp/add-ome.mjs
+RUN node /tmp/add-ome.mjs
 ENV NODE_OPTIONS="--max_old_space_size=4096"
 RUN npm run build:prod
 
