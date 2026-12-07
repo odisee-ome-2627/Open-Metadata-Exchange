@@ -104,6 +104,7 @@ describe('ExplorePage', () => {
     renderExplore();
 
     expect(screen.getByRole('alert').textContent).toContain('The list could not be refreshed');
+    expect(screen.getByRole('alert').textContent).toContain('The node had a problem');
     expect(screen.getByRole('link', { name: 'OpenStax' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });

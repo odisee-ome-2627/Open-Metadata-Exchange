@@ -85,4 +85,5 @@ def test_explore_lists_every_channel(monkeypatch: pytest.MonkeyPatch) -> None:
         for section in utils.explore_summary().sections
         if section.type == "Microsites"
     ]
-    assert len(channels.data) == len(eleven)
+    slugs = [channel.slug for channel in channels.data]
+    assert slugs == list(reversed(eleven))

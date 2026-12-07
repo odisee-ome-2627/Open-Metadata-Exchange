@@ -92,6 +92,9 @@ test.describe('Explore', () => {
       '/collection-details/ome.openstax/0/resources',
     );
     await expect(page.getByText('No resources yet')).toBeVisible();
+    // Its logo on the node does not load
+    const odisee = channels.filter({ hasText: 'Metadata from a DSpace repository' });
+    await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);
   });
 

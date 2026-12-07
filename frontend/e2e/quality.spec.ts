@@ -41,12 +41,12 @@ const REBUILT_PAGES: RebuiltPage[] = [
     path: '/explore',
     // A 404, because the app retries a 5xx
     answerApi: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
-    ready: (page) => page.getByRole('alert'),
+    ready: (page) => page.getByRole('alert').filter({ hasText: 'The channels could not be loaded' }),
   },
   {
     name: 'Accessibility statement',
     path: '/accessibility',
-    ready: (page) => page.getByRole('heading', { level: 1 }),
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'Accessibility statement' }),
   },
   {
     name: 'the error screen',
