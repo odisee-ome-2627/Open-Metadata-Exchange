@@ -48,7 +48,7 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
         {result.resources.length === 0 ? (
           <EmptyState title="No resources found" message="Try other words, or clear the filters." />
         ) : (
-          <ResourceList result={result} titleAs="h2" />
+          <ResourceList result={result} />
         )}
       </>
     );
@@ -98,11 +98,7 @@ export function SearchPage() {
   return (
     <Stack spacing={6}>
       <PageHeader title="Search" />
-      <SearchField
-        label="Search resources on OME"
-        defaultValue={state.query}
-        onSearch={(query) => go({ ...state, query })}
-      />
+      <SearchField label="Search resources on OME" query={state.query} onSearch={(query) => go({ ...state, query })} />
       <SearchResults search={state} onChange={go} />
     </Stack>
   );

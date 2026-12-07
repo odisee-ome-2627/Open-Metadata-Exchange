@@ -40,7 +40,8 @@ export function searchPath({ query = '', channels = [] }: Partial<SearchState> =
 
 export function searchStateOf(search: string): SearchState {
   const params = new URLSearchParams(search);
-  return { query: params.get(QUERY) ?? params.get(OLD_QUERY) ?? '', channels: params.getAll(CHANNEL) };
+  const channels = [...new Set(params.getAll(CHANNEL))];
+  return { query: params.get(QUERY) ?? params.get(OLD_QUERY) ?? '', channels };
 }
 
 // /channels is the old Browse URL. Its links can carry a search query, one channel or both.

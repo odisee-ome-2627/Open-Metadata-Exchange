@@ -23,11 +23,11 @@ describe('SearchField', () => {
     expect(screen.getByRole('search')).toBeTruthy();
   });
 
-  test('a new defaultValue replaces the text and keeps the focus in the field', () => {
+  test('a new query replaces the text and keeps the focus in the field', () => {
     const theme = createOmeTheme();
     const field = (query: string) => (
       <ThemeProvider theme={theme}>
-        <SearchField label="Search resources" defaultValue={query} onSearch={vi.fn()} />
+        <SearchField label="Search resources" query={query} onSearch={vi.fn()} />
       </ThemeProvider>
     );
     const { rerender } = render(field('python'));

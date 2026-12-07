@@ -1,13 +1,13 @@
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { channelPath } from '@/shared/config/routes';
-import { AppLink, Card } from '@/shared/ui';
+import { AppLink, Card, type CardHeading } from '@/shared/ui';
 import { displayName, resourceCount, type Channel } from '../model/channel';
 import { ChannelLogo } from './ChannelLogo';
 
 export interface ChannelCardProps {
   channel: Channel;
-  titleAs?: 'h2' | 'h3';
+  titleAs?: CardHeading;
 }
 
 export function ChannelCard({ channel, titleAs = 'h2' }: ChannelCardProps) {

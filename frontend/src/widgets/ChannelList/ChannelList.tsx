@@ -1,15 +1,15 @@
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { loadErrorMessage } from '@/api';
-import { ChannelCard, channelCount, useChannels, type ChannelCardProps } from '@/entities/channel';
-import { CardList, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
+import { ChannelCard, channelCount, useChannels } from '@/entities/channel';
+import { CardList, EmptyState, ErrorState, LoadingState, type CardHeading } from '@/shared/ui';
 
 export interface ChannelListProps {
   // The newest this many channels, else every channel
   limit?: number;
   // Says how many channels the node has, above the list
   withCount?: boolean;
-  titleAs?: ChannelCardProps['titleAs'];
+  titleAs?: CardHeading;
 }
 
 export function ChannelList({ limit, withCount = false, titleAs }: ChannelListProps) {

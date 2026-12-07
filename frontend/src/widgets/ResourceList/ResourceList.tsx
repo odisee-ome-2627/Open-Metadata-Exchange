@@ -1,10 +1,10 @@
 import { ChannelLogo, displayName } from '@/entities/channel';
-import { ResourceCard, type ResourceCardProps, type SearchResult } from '@/entities/resource';
-import { CardList } from '@/shared/ui';
+import { ResourceCard, type SearchResult } from '@/entities/resource';
+import { CardList, type CardHeading } from '@/shared/ui';
 
 export interface ResourceListProps {
   result: SearchResult;
-  titleAs: ResourceCardProps['titleAs'];
+  titleAs?: CardHeading;
 }
 
 export function ResourceList({ result, titleAs }: ResourceListProps) {
@@ -17,7 +17,7 @@ export function ResourceList({ result, titleAs }: ResourceListProps) {
             resource={resource}
             channelName={names.get(resource.channel) ?? resource.channel}
             titleAs={titleAs}
-            visual={<ChannelLogo channel={{ slug: resource.channel, logo: resource.thumbnail }} />}
+            logo={<ChannelLogo channel={{ slug: resource.channel, logo: resource.thumbnail }} />}
           />
         </li>
       ))}

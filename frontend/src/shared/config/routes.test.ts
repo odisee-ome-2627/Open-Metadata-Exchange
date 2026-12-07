@@ -121,6 +121,7 @@ describe('searchStateOf', () => {
     ],
     ['?f.search=biology', { query: 'biology', channels: [] }],
     ['?q=new&f.search=old', { query: 'new', channels: [] }],
+    ['?channel=ome.openstax&channel=ome.openstax', { query: '', channels: ['ome.openstax'] }],
   ])('%s gives %o', (search, state) => {
     expect(searchStateOf(search)).toEqual(state);
   });
