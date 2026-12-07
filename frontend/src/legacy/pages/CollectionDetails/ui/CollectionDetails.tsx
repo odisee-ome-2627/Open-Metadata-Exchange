@@ -1,7 +1,7 @@
 
 // @ts-nocheck
 import {
-  useLocation, useParams, useSearchParams, useNavigate, Link,
+  useLocation, useParams, useSearchParams, useNavigate,
 } from 'react-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
@@ -29,7 +29,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { FilterAlt } from '@mui/icons-material';
 import { SaveToLibraryButton } from 'features/SaveToLibrary';
 import { updatedDate } from 'shared/lib/date/updatedDate';
-import { resourcePathFromDetailUrl } from '@/shared/config/routes';
+import { resourceLinkProps } from 'shared/lib/resourceLink/resourceLinkProps';
 
 let PAGE = 1;
 
@@ -555,8 +555,7 @@ export function CollectionDetails() {
                         justifyContent: 'center',
                         borderLeft: { sm: '1px solid #eee' },
                       }}
-                      component={Link}
-                      to={resourcePathFromDetailUrl(resource.detailURL ?? '') ?? ''}
+                      {...resourceLinkProps(resource)}
                     >
                       <img
                         src={resource.thumbnail}
@@ -572,8 +571,7 @@ export function CollectionDetails() {
                     <CardContent>
                       <Typography
                         variant="h6"
-                        component={Link}
-                        to={resourcePathFromDetailUrl(resource.detailURL ?? '') ?? ''}
+                        {...resourceLinkProps(resource)}
                         sx={{
                           fontWeight: 600,
                         }}

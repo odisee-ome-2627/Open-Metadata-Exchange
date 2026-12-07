@@ -1,5 +1,6 @@
 // routeConfig.tsx
 import { Navigate, RouteObject } from 'react-router';
+import { routes } from '@/shared/config/routes';
 import { NotFoundPage } from 'pages/NotFoundPage';
 import { Home } from 'pages/Home';
 import { Library } from 'pages/Library';
@@ -31,14 +32,14 @@ export enum AppRoutes {
 }
 
 export const RoutePath: Record<AppRoutes, string> = {
-  [AppRoutes.HOME]: '/',
-  [AppRoutes.EXPLORE]: '/explore',
-  [AppRoutes.LIBRARY]: '/my-library/*',
-  [AppRoutes.SEARCH]: '/search',
-  [AppRoutes.BROWSE]: '/channels',
-  [AppRoutes.DETAILS]: '/collection-details/:name/:id/resources',
-  [AppRoutes.MICROSITE]: '/libraries/:name',
-  [AppRoutes.ASSET]: '/channels/:channel/resources/:id',
+  [AppRoutes.HOME]: routes.home,
+  [AppRoutes.EXPLORE]: routes.explore,
+  [AppRoutes.LIBRARY]: `${routes.myLibrary}/*`,
+  [AppRoutes.SEARCH]: routes.search,
+  [AppRoutes.BROWSE]: routes.channels,
+  [AppRoutes.DETAILS]: routes.channelPage,
+  [AppRoutes.MICROSITE]: routes.library,
+  [AppRoutes.ASSET]: routes.resource,
   [AppRoutes.NOT_FOUND]: '*',
 };
 

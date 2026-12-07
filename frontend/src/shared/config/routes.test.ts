@@ -15,6 +15,8 @@ describe('newPathForOldRoute', () => {
     ['/imls/site-collections', '/my-library'],
     ['/imls/site-collections/', '/my-library'],
     ['/imls/site-collections/shared-collections', '/my-library/shared-collections'],
+    ['/imls/microsite/My%20Library', '/libraries/My%20Library'],
+    ['/imls/asset/ome.odisee/materials/a%2Fb', '/channels/ome.odisee/resources/a%2Fb'],
   ])('%s moves to %s', (oldPath, newPath) => {
     expect(newPathForOldRoute(oldPath)).toBe(newPath);
   });
@@ -27,6 +29,10 @@ describe('newPathForOldRoute', () => {
     ['/site-collections/shared-collections', '/my-library/shared-collections'],
   ])('%s without the prefix moves to %s', (oldPath, newPath) => {
     expect(newPathForOldRoute(oldPath)).toBe(newPath);
+  });
+
+  test('a path that cannot be decoded is not an old route', () => {
+    expect(newPathForOldRoute('/imls/microsite/%E0%A4%A')).toBeNull();
   });
 
   test.each(['/', '/search', '/explore', '/collection-details/ome.openstax/1/resources', '/imlsx', '/unknown'])(
@@ -47,7 +53,15 @@ describe('resourcePathFromDetailUrl', () => {
     );
   });
 
-  test('another shape gives null', () => {
+  test('ignores a query or a hash', () => {
+    expect(resourcePathFromDetailUrl('/api/imls/v2/resources/ome.odisee/materials/12?x=1')).toBe(
+      '/channels/ome.odisee/resources/12',
+    );
+  });
+
+  test('no detailURL or another shape gives null', () => {
+    expect(resourcePathFromDetailUrl(null)).toBeNull();
+    expect(resourcePathFromDetailUrl(undefined)).toBeNull();
     expect(resourcePathFromDetailUrl('/api/imls/v2/collections/ome.odisee/1')).toBeNull();
     expect(resourcePathFromDetailUrl('')).toBeNull();
   });

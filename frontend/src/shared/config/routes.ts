@@ -14,12 +14,12 @@ export const routes = {
   myLibrary: '/my-library',
 } as const;
 
-// The API gives a resource as .../v2/resources/<channel>/materials/<id>.
-const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/]+)\/?$/;
+// The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a query.
+const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/?#]+)\/?(?:[?#].*)?$/;
 
-// The page of a resource, from the detailURL the API sends, or null when it has another shape.
-export function resourcePathFromDetailUrl(detailUrl: string): string | null {
-  const match = DETAIL_URL.exec(detailUrl);
+// The page of a resource, from the detailURL the API sends, or null when it has none or another shape.
+export function resourcePathFromDetailUrl(detailUrl: string | null | undefined): string | null {
+  const match = DETAIL_URL.exec(detailUrl ?? '');
   if (!match?.[1] || !match[2]) return null;
   return generatePath(routes.resource, { channel: match[1], id: match[2] });
 }
@@ -57,7 +57,8 @@ const oldRoutes: OldRoute[] = [
   {
     prefix: 'site-collections',
     pattern: /^\/site-collections(\/.*)?$/,
-    toNewPath: ([rest = '']) => `${routes.myLibrary}${rest.replace(/\/$/, '')}`,
+    toNewPath: ([rest = '']) =>
+      `${routes.myLibrary}${rest.replace(/\/$/, '').split('/').map(encodeURIComponent).join('/')}`,
   },
 ];
 
@@ -71,6 +72,14 @@ export const oldRoutePaths = [
   ...oldRoutes.filter(({ stillARoute }) => !stillARoute).map(({ prefix }) => `${prefix}/*`),
 ];
 
+function decodeGroups(groups: (string | undefined)[]): string[] | null {
+  try {
+    return groups.map((group) => (group === undefined ? '' : decodeURIComponent(group)));
+  } catch {
+    return null;
+  }
+}
+
 // The new path for a link to an old route, with or without its /imls prefix, or null when the
 // path is not an old route.
 export function newPathForOldRoute(pathname: string): string | null {
@@ -80,7 +89,10 @@ export function newPathForOldRoute(pathname: string): string | null {
   for (const { pattern, toNewPath } of oldRoutes) {
     const match = pattern.exec(path);
     if (match) {
-      const newPath = toNewPath(match.slice(1));
+      // The pathname is still encoded and generatePath encodes again
+      const groups = decodeGroups(match.slice(1));
+      if (!groups) return null;
+      const newPath = toNewPath(groups);
       return hadPrefix || newPath !== path ? newPath : null;
     }
   }
