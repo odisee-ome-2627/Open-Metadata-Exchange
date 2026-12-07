@@ -11,12 +11,10 @@ interface CommonOptions {
   apiUrl?: string;
 }
 
-// Like LayoutOptions, with embedded optional. Inside a CMS page there is no footer, so no cmsUrl.
 export type MountOptions = CommonOptions &
   ({ embedded: true; cmsUrl?: undefined } | { embedded?: false; cmsUrl?: string });
 
-// Throws on a value that would otherwise be ignored without a word: the options may come
-// from plain JavaScript on a CMS page or from data attributes.
+// Throws instead of ignoring a value: the options may come from plain JavaScript on a CMS page
 function layoutFrom(options: MountOptions): LayoutOptions {
   const embedded = options.embedded ?? false;
   if (typeof embedded !== 'boolean') throw new Error(`mountOme: embedded must be true or false, got "${embedded}"`);
@@ -38,8 +36,7 @@ function isWebUrl(value: string): boolean {
 }
 
 // Starts the app inside the given element, so a CMS page can host it (#341). It renders only
-// there, but its styles go to <head> and the popups of the new pages to <body>. Returns a function that stops
-// the app again.
+// there, but its styles go to <head> and the popups of the new pages to <body>.
 export function mountOme(container: HTMLElement, options: MountOptions = {}): () => void {
   const { basePath = '/', apiUrl = '/' } = options;
   // The router matches no route at all for a base path without its leading slash

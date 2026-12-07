@@ -5,7 +5,6 @@ import { type TabKey, tabs } from './navigation';
 
 const ACTIVE_LINE = 3;
 
-// The active tab also gets a line under it, so it does not rely on colour alone.
 export function TabNav({ active }: { active: TabKey | null }) {
   return (
     <Box component="nav" aria-label="Main" sx={{ overflowX: 'auto' }}>

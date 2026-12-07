@@ -3,7 +3,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/shared/ui';
 
-// Lines longer than this are hard to read
 const READING_WIDTH = '70ch';
 const ISSUES_URL = 'https://github.com/ISKME/Open-Metadata-Exchange/issues';
 

@@ -4,7 +4,6 @@ import { vi } from 'vitest';
 import { ThemeWrapper } from '@/shared/testing/ThemeWrapper';
 import { createAppRoutes } from './router';
 
-// The old pages, here one that always throws
 vi.mock('@legacy', () => ({
   default: () => {
     throw new Error('render failed');

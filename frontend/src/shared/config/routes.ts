@@ -13,7 +13,6 @@ export const routes = {
   library: '/libraries/:name',
   myLibrary: '/my-library',
   accessibility: '/accessibility',
-  // Only in development
   devComponents: '/dev/components',
 } as const satisfies Record<string, `/${string}`>;
 

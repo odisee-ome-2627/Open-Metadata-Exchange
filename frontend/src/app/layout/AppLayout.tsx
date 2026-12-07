@@ -12,8 +12,6 @@ import { usePageFocus } from './usePageFocus';
 // Unique, because a CMS page may have its own element with the id main
 const MAIN_ID = 'ome-main';
 
-// Inside a CMS page the CMS shows its own header and footer, so the app shows none (#341).
-// On its own, the footer can link to the site of the library (cmsUrl).
 export type LayoutOptions = { embedded: true; cmsUrl?: undefined } | { embedded: false; cmsUrl?: string };
 
 function Band({ children, border }: { children: ReactNode; border?: 'top' | 'bottom' }) {
@@ -34,7 +32,6 @@ function Column({ children }: { children: ReactNode }) {
   return <Box sx={{ maxWidth: contentMaxWidth, marginInline: 'auto', paddingInline: 5 }}>{children}</Box>;
 }
 
-// mountOme's unmount gives the host page its title back
 function useRestoreTitleOnUnmount() {
   useLayoutEffect(() => {
     const hostTitle = document.title;
@@ -52,7 +49,7 @@ export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
 
   // First, so it keeps the title of the host page and not the one set below
   useRestoreTitleOnUnmount();
-  // A layout effect runs before the effects of the page, so the error screen can still set its own title
+  // Before the effects of the page, so the error screen can still set its own title
   useLayoutEffect(() => {
     document.title = documentTitle(page.title);
   }, [page.title]);

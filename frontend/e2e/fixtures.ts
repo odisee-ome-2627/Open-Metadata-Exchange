@@ -115,8 +115,6 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(width.page, 'Page wider than the window').toBeLessThanOrEqual(width.window);
 }
 
-// Every page must fit the window, on a desktop and on a phone. allowSidewaysScroll is only for a
-// page that does not fit today and is rebuilt later.
 export async function attachScreenshot(
   page: Page,
   testInfo: TestInfo,

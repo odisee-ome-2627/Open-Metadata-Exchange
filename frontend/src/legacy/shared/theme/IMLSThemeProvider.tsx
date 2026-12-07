@@ -120,8 +120,7 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
         // },
       },
       // imlsSizes: { fontSizeText }, // i get error
-      // Dialogs, menus, drawers and tooltips open inside the old pages instead of <body>, so they
-      // keep the styles of the old pages and never take those of a CMS page
+      // Popups open inside the old pages, where their styles are scoped
       components: {
         MuiModal: { defaultProps: { container: oldPagesRoot } },
         MuiPopper: { defaultProps: { container: oldPagesRoot } },
@@ -143,7 +142,6 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
 
   return (
     <ThemeProvider theme={theme}>
-      {/* Only inside the old pages, never on the new layout or a CMS page */}
       <GlobalStyles styles={{ '.ome-legacy': globalStyles }} />
       <Settings
         init={palette}

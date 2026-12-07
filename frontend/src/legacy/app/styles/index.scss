@@ -3,7 +3,6 @@
 @use "sass:meta";
 @import "variables/global";
 
-// The old pages only: nothing else in the new layout or a CMS page may get their reset.
 // :where keeps the selectors as weak as before, so MUI classes still win.
 :where(.ome-legacy) {
   @include meta.load-css("reset");

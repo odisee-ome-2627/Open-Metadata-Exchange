@@ -10,10 +10,9 @@ export const tabs = [
 export type TabKey = (typeof tabs)[number]['key'];
 
 export interface PageInfo {
-  // The path of the page itself, without the sub-path a page like My Library adds
+  // Without the sub-path of a page like My Library
   path: string;
   title: string;
-  // The tab the page belongs to, or null when it belongs to none
   tab: TabKey | null;
 }
 
@@ -38,7 +37,6 @@ export function pageFor(pathname: string): PageInfo {
   return { path: pathname, title: 'Page not found', tab: null };
 }
 
-// Unique per page, so a screen reader announces where a link led (WCAG 2.4.2).
 export function documentTitle(pageTitle: string): string {
   return `${pageTitle} · OME`;
 }

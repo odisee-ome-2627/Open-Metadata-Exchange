@@ -6,7 +6,6 @@ import { AppLink } from '@/shared/ui';
 
 export interface SiteFooterProps {
   nodeHost: string;
-  // The site of the library that runs this node, if it has one
   cmsUrl?: string;
 }
 

@@ -216,7 +216,7 @@ test.describe('Search', () => {
     await page.goto('/search?f.search=biology');
     await search;
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
-    // On a phone the old Search page is wider than the window, until its rebuild (#346)
+    // Until its rebuild (#346)
     await attachScreenshot(page, testInfo, { allowSidewaysScroll: testInfo.project.name === 'phone' });
   });
 });
@@ -294,7 +294,6 @@ test.describe('Error screen', () => {
 });
 
 test.describe('Layout', () => {
-  // Only the layout is checked: the API answers every call with an empty object.
   test.use({ allowPageErrors: true, playRecordedApi: false });
 
   test.beforeEach(async ({ page }) => {
@@ -318,7 +317,7 @@ test.describe('Layout', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
     await expect(page).toHaveTitle('Accessibility statement · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
-    // Home, because Explore throws on the empty API answers of this test
+    // Not Explore: it throws on an empty API answer
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
     await expect(page).toHaveTitle('Home · OME');
     await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
@@ -328,7 +327,6 @@ test.describe('Layout', () => {
 test.describe('Styles of the old pages', () => {
   test.use({ allowPageErrors: true, playRecordedApi: false });
 
-  // A CMS page around the app must keep its own look once the old pages have loaded
   test('stay inside their root and never reach the rest of the page', async ({ page }) => {
     await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
     await page.goto('/');
