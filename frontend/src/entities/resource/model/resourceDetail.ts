@@ -1,0 +1,65 @@
+import type { Schemas } from '@/api';
+
+export interface Licence {
+  name: string;
+  url: string | null;
+}
+
+export interface ResourceDetail {
+  id: number;
+  channel: string;
+  title: string;
+  abstract: string;
+  authors: string[];
+  subjects: string[];
+  levels: string[];
+  languages: string[];
+  materialTypes: string[];
+  published: string | null;
+  updated: string | null;
+  licence: Licence | null;
+  // The page of the resource at its source
+  sourceUrl: string | null;
+  history: string[];
+}
+
+const CC_LICENCE = /^CC-(BY(?:-NC)?(?:-ND|-SA)?)-(\d\.\d)$/i;
+const CC_ZERO = /^CC0-(\d\.\d)$/i;
+
+// A card names its licence with an SPDX id such as CC-BY-4.0. A reader knows it as CC BY 4.0.
+export function licenceOf(spdx: string): Licence | null {
+  const id = spdx.trim();
+  if (!id) return null;
+  const cc = CC_LICENCE.exec(id);
+  if (cc?.[1] && cc[2]) {
+    const terms = cc[1].toUpperCase();
+    return {
+      name: `CC ${terms} ${cc[2]}`,
+      url: `https://creativecommons.org/licenses/${terms.toLowerCase()}/${cc[2]}/`,
+    };
+  }
+  const zero = CC_ZERO.exec(id);
+  if (zero?.[1]) {
+    return { name: `CC0 ${zero[1]}`, url: `https://creativecommons.org/publicdomain/zero/${zero[1]}/` };
+  }
+  return { name: id, url: null };
+}
+
+export function resourceDetailOf({ resource }: Schemas['ResourcePageResponse']): ResourceDetail {
+  return {
+    id: resource.id,
+    channel: resource.channel,
+    title: resource.title,
+    abstract: resource.abstract,
+    authors: resource.authors,
+    subjects: resource.generalSubjects,
+    levels: resource.levels,
+    languages: resource.languages,
+    materialTypes: resource.materialTypes,
+    published: resource.createDate ?? null,
+    updated: resource.updateDate ?? null,
+    licence: licenceOf(resource.license_title),
+    sourceUrl: resource.micrositeResourceURL || null,
+    history: resource.history,
+  };
+}

@@ -1,0 +1,116 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { vi } from 'vitest';
+import { ApiError } from '@/api';
+import type * as ChannelModule from '@/entities/channel';
+import { useChannels } from '@/entities/channel';
+import { openstax } from '@/entities/channel/model/fixtures';
+import type * as ResourceModule from '@/entities/resource';
+import { useResourceDetail } from '@/entities/resource';
+import { biologyPage } from '@/entities/resource/model/fixtures';
+import { resourceDetailOf } from '@/entities/resource/model/resourceDetail';
+import { AppWrapper } from '@/shared/testing/AppWrapper';
+import { ResourcePage } from './ResourcePage';
+
+vi.mock('@/entities/channel', async (importOriginal) => ({
+  ...(await importOriginal<typeof ChannelModule>()),
+  useChannels: vi.fn(),
+}));
+vi.mock('@/entities/resource', async (importOriginal) => ({
+  ...(await importOriginal<typeof ResourceModule>()),
+  useResourceDetail: vi.fn(),
+}));
+
+const biology = resourceDetailOf(biologyPage);
+const loaded = { isPending: false, isError: false, refetch: vi.fn() };
+
+function answering(resource: Partial<ReturnType<typeof useResourceDetail>>, channels = [openstax]) {
+  vi.mocked(useChannels).mockReturnValue({ ...loaded, data: channels } as unknown as ReturnType<typeof useChannels>);
+  vi.mocked(useResourceDetail).mockReturnValue({ ...loaded, ...resource } as ReturnType<typeof useResourceDetail>);
+}
+
+function renderResource(url = '/channels/ome.openstax/resources/1') {
+  const router = createMemoryRouter([{ path: '/channels/:channel/resources/:id', element: <ResourcePage /> }], {
+    initialEntries: [url],
+  });
+  render(<RouterProvider router={router} />, { wrapper: AppWrapper });
+}
+
+describe('ResourcePage', () => {
+  test('asks for the resource of the URL', () => {
+    answering({ data: biology });
+    renderResource('/channels/ome.openstax/resources/7');
+    expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
+  });
+
+  test('names the resource in the h1, under its channel, with Save', () => {
+    answering({ data: biology });
+    renderResource();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeTruthy();
+    expect(screen.getByText('Published 1 Dec 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save: Biology 2e' })).toBeTruthy();
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
+    expect(breadcrumb.getByText('Biology 2e').getAttribute('aria-current')).toBe('page');
+  });
+
+  test('links to the resource at its source in a new tab, when it has one', () => {
+    answering({ data: { ...biology, sourceUrl: 'https://openstax.org/biology' } });
+    renderResource();
+    const view = screen.getByRole('link', { name: 'View resource (new tab)' });
+    expect(view.getAttribute('href')).toBe('https://openstax.org/biology');
+    expect(view.getAttribute('target')).toBe('_blank');
+  });
+
+  test('has no View resource without a source', () => {
+    answering({ data: biology });
+    renderResource();
+    expect(screen.queryByRole('link', { name: /^View resource/ })).toBeNull();
+  });
+
+  test('lists the facts as a description list, with the licence by its name', () => {
+    answering({ data: biology });
+    renderResource();
+
+    const about = within(screen.getByRole('region', { name: 'About this resource' }));
+    const terms = about.getAllByRole('term').map((term) => term.textContent);
+    expect(terms).toEqual(['Author', 'Subject', 'Language', 'Channel', 'Licence']);
+    expect(about.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
+    expect(about.getByRole('link', { name: 'CC BY 4.0 (new tab)' }).getAttribute('href')).toBe(
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+  });
+
+  test('says there are no updates yet', () => {
+    answering({ data: biology });
+    renderResource();
+    const updates = within(screen.getByRole('region', { name: 'Updates' }));
+    expect(updates.getByText('No changes since it was published on 1 Dec 2026.')).toBeTruthy();
+  });
+
+  test('keeps an h1 while the resource loads', () => {
+    answering({ isPending: true });
+    renderResource();
+    expect(screen.getByRole('heading', { level: 1, name: 'Resource' })).toBeTruthy();
+  });
+
+  test('a resource the node does not have says so and leads to its channel', () => {
+    answering({ error: new ApiError('gone', { kind: 'http', status: 404, body: null }), isError: true });
+    renderResource();
+    expect(screen.getByRole('heading', { level: 1, name: 'This resource is not on this node' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the other resources of OpenStax' }).getAttribute('href')).toBe(
+      '/channels/ome.openstax',
+    );
+  });
+
+  test('another failure says why and can try again', async () => {
+    const refetch = vi.fn();
+    answering({ error: new ApiError('offline', { kind: 'network' }), isError: true, refetch });
+    renderResource();
+    expect(screen.getByRole('heading', { level: 1, name: 'The resource could not be loaded' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalled();
+  });
+});

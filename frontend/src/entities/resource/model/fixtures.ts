@@ -1,3 +1,5 @@
+// Test data, shared by the tests of the pages that show resources
+import type { Schemas } from '@/api';
 import type { Resource, SearchResult } from './resource';
 
 export const biology: Resource = {
@@ -52,3 +54,32 @@ export function resultOf(resources: Resource[], total = resources.length): Searc
     ],
   };
 }
+
+export const biologyPage: Schemas['ResourcePageResponse'] = {
+  clientInfo: { name: 'OpenStax', slug: 'ome.openstax' },
+  resource: {
+    id: 1,
+    channel: 'ome.openstax',
+    title: 'Biology 2e',
+    abstract: 'A textbook.',
+    authors: ['Clark, Mary Ann'],
+    generalSubjects: ['biology'],
+    keywords_names: [],
+    levels: [],
+    languages: ['en'],
+    materialTypes: [],
+    mediaFormats: [],
+    collections_titles: [],
+    createDate: '2026-12-01T10:00:00Z',
+    updateDate: null,
+    license_title: 'CC-BY-4.0',
+    license_image: '',
+    micrositeResourceURL: '',
+    thumbnail: '',
+    rating: 0,
+    visits: 0,
+    saves_count: 0,
+    downloads_count: 0,
+    history: [],
+  },
+};
