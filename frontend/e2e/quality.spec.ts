@@ -52,6 +52,9 @@ for (const width of WIDTHS) {
         await page.goto(path);
         await expect(page.getByRole('main')).toBeVisible();
         if (legacy) {
+          // Without this, the error screen of a broken legacy page would pass as its layout
+          await expect(page.locator('.ome-legacy')).toBeAttached();
+          await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toHaveCount(0);
           await hideLegacyPages(page);
         } else {
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

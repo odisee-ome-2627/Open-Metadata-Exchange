@@ -36,4 +36,4 @@ jobs:
         with:
           name: lighthouse-report
           path: frontend/lighthouse
-          if-no-files-found: ignore
+          if-no-files-found: warn
