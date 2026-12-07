@@ -41,7 +41,7 @@
   color: #ffffff;
 }
 
-input[data-slug] {
+:where(:global(.ome-legacy)) input[data-slug] {
   margin-right: 8px;
 }
 

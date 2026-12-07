@@ -1,4 +1,5 @@
-:root {
+// On the root of the old pages, not :root, so a CMS page keeps its own variables
+.ome-legacy {
   --font-family-main: "ABeeZee", serif;
   --font-size-m: 16px;
   --font-line-m: 24px;

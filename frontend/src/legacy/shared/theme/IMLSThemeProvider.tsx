@@ -35,6 +35,8 @@ function addFont(fontName?: string) {
   return () => head?.removeChild(link);
 }
 
+const oldPagesRoot = () => document.querySelector<HTMLElement>('.ome-legacy');
+
 export default function IMLSThemeProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [palette, setPalette] = useState(DEFAULT_PALETTE);
@@ -118,6 +120,12 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
         // },
       },
       // imlsSizes: { fontSizeText }, // i get error
+      // Dialogs, menus, drawers and tooltips open inside the old pages instead of <body>, so they
+      // keep the styles of the old pages and never take those of a CMS page
+      components: {
+        MuiModal: { defaultProps: { container: oldPagesRoot } },
+        MuiPopper: { defaultProps: { container: oldPagesRoot } },
+      },
     }),
     [palette, fontFamily, fontSizeText, primary],
   );

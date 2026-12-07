@@ -14,7 +14,7 @@
   color: var(--text-color);
 }
 
-.page-wrapper {
+:where(.ome-legacy) .page-wrapper {
   width: 100%;
   padding: 0;
 }
