@@ -77,6 +77,11 @@ export default defineConfig([
     },
   },
   {
+    // Constants that Vite defines keep the __NAME__ form
+    files: ['src/globals.d.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
+  },
+  {
     files: ['src/shared/theme/tokens.ts'],
     rules: { 'no-restricted-syntax': ['error', NO_STYLE_PROP] },
   },

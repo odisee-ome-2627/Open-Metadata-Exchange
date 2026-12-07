@@ -52,7 +52,8 @@ const typography: TypographyVariantsOptions = {
   button: typeStyle(type.button),
 };
 
-const focusRing = {
+// The focus ring of buttons, links and tabs: 2 px blue with a 2 px gap
+export const focusRing = {
   outline: `2px solid ${color.focus}`,
   outlineOffset: 2,
 };

@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { oldRoutePaths } from '@/shared/config/routes';
+import { AppLayout, type LayoutOptions } from './layout/AppLayout';
 import { LegacyPages } from './LegacyPages';
 import { OldRouteRedirect } from './OldRouteRedirect';
 import { RouteError } from './RouteError';
@@ -13,7 +14,8 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-export const appRoutes: RouteObject[] = [
+// The pages, inside the layout. Their error screen keeps the layout, so the tabs stay usable.
+export const pageRoutes: RouteObject[] = [
   {
     errorElement: <RouteError />,
     children: [
@@ -24,6 +26,10 @@ export const appRoutes: RouteObject[] = [
   },
 ];
 
-export function createAppRouter(basename: string) {
-  return createBrowserRouter(appRoutes, { basename });
+export function createAppRoutes(layout: LayoutOptions): RouteObject[] {
+  return [{ element: <AppLayout {...layout} />, errorElement: <RouteError />, children: pageRoutes }];
+}
+
+export function createAppRouter(basename: string, layout: LayoutOptions) {
+  return createBrowserRouter(createAppRoutes(layout), { basename });
 }

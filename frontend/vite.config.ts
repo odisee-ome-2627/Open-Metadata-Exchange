@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -25,6 +26,8 @@ function apiProxy(): Record<string, ProxyOptions> {
   return proxy;
 }
 
+const OME_VERSION: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+
 export default defineConfig(({ command }) => ({
   // The production build is served under /static/, Dockerfile-fe rewrites it to /imls/.
   base: command === 'build' ? '/static/' : '/',
@@ -41,6 +44,7 @@ export default defineConfig(({ command }) => ({
   },
   define: {
     __IS_DEV__: JSON.stringify(command === 'serve'),
+    __OME_VERSION__: JSON.stringify(OME_VERSION),
   },
   server: {
     port: 4000,
