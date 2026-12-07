@@ -5,7 +5,12 @@ const FIRST_ERROR_STATUS = 400;
 
 // http: the server answered with an error status. bad-response: it answered, but not with JSON,
 // such as the HTML page of a CMS. unknown: anything else, such as a bug in the request code.
-export type ApiErrorKind = 'http' | 'bad-response' | 'network' | 'timeout' | 'cancelled' | 'unknown';
+// Only an error with an answer has a status and a body.
+type ApiErrorInit =
+  | { kind: 'http' | 'bad-response'; status: number; body: unknown; cause?: unknown }
+  | { kind: 'network' | 'timeout' | 'cancelled' | 'unknown'; cause?: unknown };
+
+export type ApiErrorKind = ApiErrorInit['kind'];
 
 // Every failed API call rejects with this error, so a page can tell why without knowing axios.
 export class ApiError extends Error {
@@ -13,45 +18,59 @@ export class ApiError extends Error {
   readonly status: number | null;
   readonly body: unknown;
 
-  constructor(kind: ApiErrorKind, message: string, options: { status?: number; body?: unknown; cause?: unknown } = {}) {
-    super(message, { cause: options.cause });
+  constructor(message: string, init: ApiErrorInit) {
+    super(message, { cause: init.cause });
     this.name = 'ApiError';
-    this.kind = kind;
-    this.status = options.status ?? null;
-    this.body = options.body ?? null;
+    this.kind = init.kind;
+    this.status = 'status' in init ? init.status : null;
+    this.body = 'body' in init ? init.body : null;
   }
 }
 
-function describeRequest(error: AxiosError): string {
-  const method = error.config?.method?.toUpperCase() ?? 'GET';
-  return `${method} ${error.config?.url ?? ''}`.trim();
+export function isHttpError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
+  return error instanceof ApiError && error.kind === 'http';
+}
+
+function describeRequest(config: { method?: string; url?: string } | undefined): string {
+  const method = config?.method?.toUpperCase() ?? 'GET';
+  return `${method} ${config?.url ?? ''}`.trim();
 }
 
 function fromAxiosError(error: AxiosError): ApiError {
-  const request = describeRequest(error);
+  const request = describeRequest(error.config);
   if (error.response) {
     const { status, data } = error.response;
     // A 2xx only gets here when its JSON could not be parsed
     if (status < FIRST_ERROR_STATUS) {
-      return new ApiError('bad-response', `${request}: the answer is not JSON`, { status, body: data, cause: error });
+      return new ApiError(`${request}: the answer is not JSON`, {
+        kind: 'bad-response',
+        status,
+        body: data,
+        cause: error,
+      });
     }
-    return new ApiError('http', `${request}: the server answered ${status}`, { status, body: data, cause: error });
+    return new ApiError(`${request}: the server answered ${status}`, {
+      kind: 'http',
+      status,
+      body: data,
+      cause: error,
+    });
   }
   if (error.code === AxiosError.ECONNABORTED || error.code === AxiosError.ETIMEDOUT) {
-    return new ApiError('timeout', `${request}: the server did not answer in time`, { cause: error });
+    return new ApiError(`${request}: the server did not answer in time`, { kind: 'timeout', cause: error });
   }
   if (error.code === AxiosError.ERR_NETWORK) {
-    return new ApiError('network', `${request}: the server could not be reached`, { cause: error });
+    return new ApiError(`${request}: the server could not be reached`, { kind: 'network', cause: error });
   }
-  return new ApiError('unknown', `${request}: ${error.message}`, { cause: error });
+  return new ApiError(`${request}: ${error.message}`, { kind: 'unknown', cause: error });
 }
 
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
-  if (axios.isCancel(error)) return new ApiError('cancelled', 'The request was cancelled', { cause: error });
+  if (axios.isCancel(error)) return new ApiError('The request was cancelled', { kind: 'cancelled', cause: error });
   if (axios.isAxiosError(error)) return fromAxiosError(error);
   const message = error instanceof Error ? error.message : 'The request failed';
-  return new ApiError('unknown', message, { cause: error });
+  return new ApiError(message, { kind: 'unknown', cause: error });
 }
 
 function isJson(response: AxiosResponse): boolean {
@@ -61,8 +80,8 @@ function isJson(response: AxiosResponse): boolean {
 
 function rejectNonJson(response: AxiosResponse): AxiosResponse {
   if (response.status === 204 || isJson(response)) return response;
-  const request = `${response.config.method?.toUpperCase() ?? 'GET'} ${response.config.url ?? ''}`;
-  throw new ApiError('bad-response', `${request}: the answer is not JSON`, {
+  throw new ApiError(`${describeRequest(response.config)}: the answer is not JSON`, {
+    kind: 'bad-response',
     status: response.status,
     body: response.data,
   });

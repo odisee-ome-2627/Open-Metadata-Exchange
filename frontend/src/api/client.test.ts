@@ -50,7 +50,7 @@ describe('toApiError', () => {
   });
 
   test('keeps an ApiError as it is', () => {
-    const error = new ApiError('http', 'x', { status: 404 });
+    const error = new ApiError('x', { kind: 'http', status: 404, body: null });
     expect(toApiError(error)).toBe(error);
   });
 });
@@ -88,19 +88,19 @@ describe('createApiClient', () => {
 
 describe('shouldRetry', () => {
   test.each([
-    ['a timeout', new ApiError('timeout', 'x'), true],
-    ['a network error', new ApiError('network', 'x'), true],
-    ['a server error', new ApiError('http', 'x', { status: 503 }), true],
-    ['a client error', new ApiError('http', 'x', { status: 404 }), false],
-    ['a bad response', new ApiError('bad-response', 'x'), false],
-    ['an unknown error', new ApiError('unknown', 'x'), false],
-    ['a cancelled request', new ApiError('cancelled', 'x'), false],
+    ['a timeout', new ApiError('x', { kind: 'timeout' }), true],
+    ['a network error', new ApiError('x', { kind: 'network' }), true],
+    ['a server error', new ApiError('x', { kind: 'http', status: 503, body: null }), true],
+    ['a client error', new ApiError('x', { kind: 'http', status: 404, body: null }), false],
+    ['a bad response', new ApiError('x', { kind: 'bad-response', status: 200, body: '' }), false],
+    ['an unknown error', new ApiError('x', { kind: 'unknown' }), false],
+    ['a cancelled request', new ApiError('x', { kind: 'cancelled' }), false],
     ['an error that is not an ApiError', new Error('x'), false],
   ])('%s: retry %s', (_name, error, retry) => {
     expect(shouldRetry(0, error)).toBe(retry);
   });
 
   test('stops after two retries', () => {
-    expect(shouldRetry(2, new ApiError('timeout', 'x'))).toBe(false);
+    expect(shouldRetry(2, new ApiError('x', { kind: 'timeout' }))).toBe(false);
   });
 });
