@@ -43,15 +43,15 @@ open http://localhost:5001
   * <https://www.eyrie.org/~eagle/software/inn/docs-2.7>
   * <https://github.com/cclauss/apt-get-inn2-docker>
 * [FastAPI](https://fastapi.tiangolo.com/)-Server middle tier that connects the INN to the frontend.
-* [FE2](./fe2/README.md) user interface that connects to the FastAPI-Server.
+* [Frontend](./frontend) user interface that connects to the FastAPI-Server.
 
-### FE2 NodeServer
+### Frontend
 
 ```bash
-cd fe2
+cd frontend
 npm ci
 npm run start
-# Wait for `VITE x.y.z ready`
+# Wait for `VITE v… ready`
 open http://localhost:4000/
 ```
 

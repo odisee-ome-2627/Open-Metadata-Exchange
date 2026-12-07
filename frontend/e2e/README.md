@@ -4,13 +4,19 @@ Playwright tests for today's user flow: every kept page loads, its links and but
 same pages, and search, Explore Microsite and Save to my library behave as they do now. Each test
 runs on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
 to the report and, on the desktop, fails when the page scrolls sideways. A test also fails on an
-uncaught error in the page, except in the tests where `allowPageErrors` is set because they land
-on a page that is broken today.
+uncaught error in the page, except in the tests where `allowPageErrors` is set: their page is
+broken today, gets an empty API answer, or cannot load its code.
 The new frontend has to keep them passing. CI runs them on every pull request
 of the Odisee fork that changes `frontend/` (`.github/workflows/e2e.yml`).
 
+`node.spec.ts` runs once, in the Playwright project `node`: the same build served under `/imls`
+with `index.html` rewritten as `Dockerfile-fe` does, so links, chunks and redirects are checked
+the way a node serves them.
+
 The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
-from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked.
+from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
+with `playRecordedApi: false` (Old links, Error screen and `node.spec.ts`) answer the API
+themselves and need no recording.
 
 ## Run
 
@@ -23,7 +29,10 @@ npx playwright show-report     # screenshots and traces
 ```
 
 `serve.mjs` serves `build/` the way the production build expects it: assets under `/static/`
-(Vite `base`), and `index.html` for every other path, so React Router picks the page.
+(Vite `base`), and `index.html` for every other path, so React Router picks the page. With
+`E2E_NODE_BASE=/imls`, as `playwright.config.ts` starts it for the `node` project, it serves the
+build under `/imls/` like nginx on a node: `index.html` rewritten with `data-base-path`, a 404
+outside `/imls` and for a missing file under `/imls/assets/`.
 
 ## Record the API answers again
 
