@@ -8,7 +8,7 @@ import { RouteError } from './RouteError';
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
-        path: 'dev/components',
+        path: routes.devComponents,
         lazy: async () => ({ Component: (await import('@/pages/ComponentGallery')).ComponentGallery }),
       },
     ]

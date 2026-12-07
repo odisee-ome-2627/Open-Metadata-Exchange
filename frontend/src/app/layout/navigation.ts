@@ -1,13 +1,13 @@
 import { matchPath } from 'react-router';
 import { routes } from '@/shared/config/routes';
 
-export type TabKey = 'home' | 'explore' | 'myLibrary';
-
-export const tabs: readonly { key: TabKey; label: string; to: string }[] = [
+export const tabs = [
   { key: 'home', label: 'Home', to: routes.home },
   { key: 'explore', label: 'Explore', to: routes.explore },
   { key: 'myLibrary', label: 'My Library', to: routes.myLibrary },
-];
+] as const;
+
+export type TabKey = (typeof tabs)[number]['key'];
 
 export interface PageInfo {
   // The path of the page itself, without the sub-path a page like My Library adds
@@ -17,7 +17,7 @@ export interface PageInfo {
   tab: TabKey | null;
 }
 
-const pages: readonly { pattern: string; title: string; tab: TabKey | null }[] = [
+const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
   { pattern: routes.home, title: 'Home', tab: 'home' },
   { pattern: routes.explore, title: 'Explore', tab: 'explore' },
   { pattern: routes.channels, title: 'Channels', tab: 'explore' },
@@ -27,7 +27,7 @@ const pages: readonly { pattern: string; title: string; tab: TabKey | null }[] =
   { pattern: routes.search, title: 'Search', tab: null },
   { pattern: `${routes.myLibrary}/*`, title: 'My Library', tab: 'myLibrary' },
   { pattern: routes.accessibility, title: 'Accessibility statement', tab: null },
-  { pattern: '/dev/components', title: 'Components', tab: null },
+  { pattern: routes.devComponents, title: 'Components', tab: null },
 ];
 
 export function pageFor(pathname: string): PageInfo {
