@@ -11,10 +11,14 @@ ARTICLE = {"Subject": "A card", "Newsgroups": "ome.test", "From": "ome@test.org"
 class FakeNntp:
     """A group with the articles 1 to 5, of which 4 is gone."""
 
+    failure: NNTPTemporaryError | None = None
+
     def group(self, _name: str) -> tuple[int, int, int, str]:
         return 4, 1, 5, "ome.test"
 
     def article(self, number: int) -> tuple[int, dict, str]:
+        if self.failure:
+            raise self.failure
         if number == 4:
             raise NNTPTemporaryError(423, "No such article")
         return number, ARTICLE, f"Card {number}"
@@ -53,3 +57,11 @@ def test_stops_at_the_first_article() -> None:
         2,
         1,
     ]
+
+
+def test_another_error_of_the_server_is_not_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(FakeNntp, "failure", NNTPTemporaryError(403, "Internal fault"))
+    with pytest.raises(NNTPTemporaryError):
+        list(ome_node.get_last_n_posts("ome.test", 3))
