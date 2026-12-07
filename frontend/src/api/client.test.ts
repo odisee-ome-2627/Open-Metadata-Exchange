@@ -90,6 +90,12 @@ describe('createApiClient', () => {
     const { data } = await client.get('/api/list');
     expect(data).toEqual({ logo: 'https://node.example/ome/api/imls/demo/odisee.svg' });
   });
+
+  test('puts the node in front of an image path for the app served by the node under /imls', async () => {
+    const client = answering('application/json', '{"logo":"/api/imls/demo/odisee.svg"}', '/imls');
+    const { data } = await client.get('/api/list');
+    expect(data).toEqual({ logo: `${window.location.origin}/imls/api/imls/demo/odisee.svg` });
+  });
 });
 
 describe('shouldRetry', () => {
@@ -136,10 +142,10 @@ describe('imagesFromNode', () => {
     expect(imagesFromNode(blob, node)).toBe(blob);
   });
 
-  test('leaves a path alone that would leave the folder of the node', () => {
+  test('drops a path that would leave the folder of the node', () => {
     const ome = new URL('https://host.example/ome/');
     const data = { logo: '/\\cdn.example/a.svg', thumbnail: '/../b.png' };
-    expect(imagesFromNode(data, ome)).toEqual(data);
+    expect(imagesFromNode(data, ome)).toEqual({ logo: null, thumbnail: null });
   });
 
   test('leaves full and protocol-relative URLs alone', () => {

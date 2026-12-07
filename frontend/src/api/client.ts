@@ -94,7 +94,8 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
 
 const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 
-// Null for a path that leaves the folder of the node, such as /\host/x or /../x
+// Null for a path that leaves the folder of the node, such as /\host/x or /../x. A browser would
+// load /\host/x from another site, so such a path must not stay as it came.
 function onNode(path: string, nodeUrl: URL): string | null {
   const url = new URL(path.slice(1), nodeUrl);
   return url.href.startsWith(nodeUrl.href) ? url.href : null;
@@ -107,7 +108,7 @@ export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => {
       if (IMAGE_FIELDS.has(key) && typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
-        return [key, onNode(value, nodeUrl) ?? value];
+        return [key, onNode(value, nodeUrl)];
       }
       return [key, imagesFromNode(value, nodeUrl)];
     }),
