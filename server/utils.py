@@ -415,15 +415,14 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     Each filter counts its options before that filter narrows the cards down, so a
     reader sees what another option would give. Every search reads the same cards,
     so the subject counts do not change with the page or the sort. Without a query
-    or subjects every card matches, and the channel counts come from INN. The pages
-    hold only the cards that were read.
+    or subjects every card matches. The counts and the pages hold only the cards
+    that were read, so a reader can page through every card a count promises.
     """
     plugin = site_plugin
     subjects = params.subject
     selected_channels = params.channel
     page, per_page = params.page, params.per_page
     words = params.query.casefold().split()
-    filtered = bool(words or subjects)
     found: dict[str, list[Post]] = {}
     counts: dict[str, int] = {}
     logos: dict[str, str] = {}
@@ -432,12 +431,7 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
         logos[slug] = channel_plugin.logo
         matching = [p for p in dated(get_all_posts(slug), slug) if matches(p, words)]
         found[slug] = matching
-        with_subjects = [p for p in matching if has_any_subject(p, subjects)]
-        counts[slug] = (
-            len(with_subjects)
-            if filtered
-            else channel_summary(slug).estimated_total_articles
-        )
+        counts[slug] = len([p for p in matching if has_any_subject(p, subjects)])
         channel_filter.append(
             FilterItem(
                 name=description,
@@ -514,6 +508,9 @@ def subjects_of(post: Post) -> list[str]:
     try:
         return card_of(post).subject_tags
     except ValidationError:
+        # Without this line a card from a newer node drops out of every subject filter
+        # and nothing says why
+        print(f"Unreadable metadata.json in {post.channels[0]}/{post.id}", flush=True)
         return []
 
 

@@ -221,7 +221,7 @@ def test_tenant_gives_the_cards_of_that_channel(
     assert asked == ["ome.openstax"]
 
 
-def test_without_a_query_the_channel_counts_come_from_the_node() -> None:
+def test_without_a_query_the_channel_counts_hold_every_card_that_was_read() -> None:
     resources = search({"per_page": "1"})
     assert counts(resources) == {
         "ome.openstax": 2,
@@ -311,7 +311,7 @@ def test_a_page_shows_the_cards_after_the_pages_before_it() -> None:
     }
 
 
-def test_the_pages_hold_only_the_cards_that_can_be_read(
+def test_the_counts_and_pages_hold_only_the_cards_that_can_be_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def summary(slug: str) -> ChannelSummary:
@@ -321,7 +321,7 @@ def test_the_pages_hold_only_the_cards_that_can_be_read(
 
     monkeypatch.setattr(utils, "channel_summary", summary)
     pagination = search({"per_page": "2"})["pagination"]
-    assert pagination["count"] == 150
+    assert pagination["count"] == sum(len(cards) for cards in CARDS.values())
     assert pagination["numPages"] == 2
 
 

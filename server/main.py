@@ -263,7 +263,9 @@ async def save_card(
         raise HTTPException(501, detail="This plugin cannot save cards")
     try:
         post = await asyncio.to_thread(ome_node.get_post, name, card.id)
-    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
+    except nntp.NNTPTemporaryError as error:
+        if not ome_node.is_missing(error):
+            raise
         raise HTTPException(
             404, detail=f"Card {card.id} not found in {name}"
         ) from error
@@ -353,7 +355,9 @@ async def get_resource(channel: str, article: int) -> ResourcePageResponse:
     """One card for the resource page, with its channel for the save button."""
     try:
         post = ome_node.get_post(channel, article)
-    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
+    except nntp.NNTPTemporaryError as error:
+        if not ome_node.is_missing(error):
+            raise
         raise HTTPException(
             404, detail=f"Card {article} not found in {channel}"
         ) from error
