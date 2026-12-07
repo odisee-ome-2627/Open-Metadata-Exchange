@@ -1,3 +1,4 @@
+import { expectNoPageNotFound } from './expectations';
 import { expect, test } from './fixtures';
 
 // The app as a node serves it: under /imls, with index.html rewritten as Dockerfile-fe does.
@@ -35,5 +36,11 @@ test('the links of Learn about OME stay under /imls', async ({ page }) => {
 test('an old link moves to its new route under /imls', async ({ page }) => {
   await page.goto('/imls/explore-oer-exchange');
   await expect(page).toHaveURL('/imls/explore');
-  await expect(page.getByText('Page not found')).toHaveCount(0);
+  await expectNoPageNotFound(page);
+});
+
+test('when the old pages cannot be loaded, the error screen links to Home under /imls', async ({ page }) => {
+  await page.route('**/imls/assets/LegacyApp-*.js', (route) => route.abort());
+  await page.goto('/imls/explore');
+  await expect(page.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/imls');
 });

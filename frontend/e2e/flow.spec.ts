@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
+import { expectNoPageNotFound } from './expectations';
 
 // Ids from the cards of seed_cards.py.
 const OPENSTAX_CHANNEL = '/collection-details/ome.openstax/1/resources';
@@ -268,7 +269,25 @@ test.describe('Old links', () => {
       const expected = new URL(newPath, page.url());
       await expect(page).toHaveURL((url) => url.pathname === expected.pathname
         && [...expected.searchParams].every(([key, value]) => url.searchParams.get(key) === value));
-      await expect(page.getByText('Page not found')).toHaveCount(0);
+      await expectNoPageNotFound(page);
     });
+  });
+
+  test('a path that never existed shows Page not found', async ({ page }) => {
+    await page.goto('/does-not-exist');
+    await expect(page.getByText('Page not found')).toBeVisible();
+  });
+});
+
+test.describe('Error screen', () => {
+  test.use({ allowPageErrors: true, playRecordedApi: false });
+
+  test('when the old pages cannot be loaded, it offers a retry and a way home', async ({ page }) => {
+    await page.route('**/assets/LegacyApp-*.js', (route) => route.abort());
+    await page.goto('/explore');
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('could not be shown');
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(alert.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/');
   });
 });
