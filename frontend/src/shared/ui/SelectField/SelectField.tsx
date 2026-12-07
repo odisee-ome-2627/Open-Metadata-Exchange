@@ -10,6 +10,12 @@ export interface SelectOption<T extends string> {
   label: string;
 }
 
+// A value from a link that no option has still shows in its select, so the select tells the truth
+export function withValue(options: SelectOption<string>[], value: string): SelectOption<string>[] {
+  if (options.some((option) => option.value === value)) return options;
+  return [...options, { value, label: value }];
+}
+
 export interface SelectFieldProps<T extends string> {
   label: string;
   value: T;

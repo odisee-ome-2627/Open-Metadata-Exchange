@@ -1,0 +1,203 @@
+import Box from '@mui/material/Box';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { visuallyHidden } from '@mui/utils';
+import { useId, useRef } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { loadErrorMessage } from '@/api';
+import { ChannelLogo, channelMeta, displayName, useChannels, type Channel } from '@/entities/channel';
+import { searchStatus, sortOptions, useResources } from '@/entities/resource';
+import { SubscribeButton } from '@/features/SubscribeChannel';
+import { channelPath, channelSearchStateOf, routes, type ChannelSearchState } from '@/shared/config/routes';
+import {
+  AppLink,
+  Breadcrumbs,
+  EmptyState,
+  EntityHeader,
+  ErrorState,
+  FilterField,
+  FilterPanel,
+  LoadingRows,
+  Pagination,
+  SelectField,
+  withValue,
+} from '@/shared/ui';
+import { NoResources, ResourceList } from '@/widgets/ResourceList';
+
+const ALL_SUBJECTS = '';
+const LOADING_ROWS = 3;
+const HEADER_HEIGHT = 128;
+
+interface ChannelResourcesProps {
+  slug: string;
+  search: ChannelSearchState;
+  onChange: (change: Partial<ChannelSearchState>, options?: { replace: boolean }) => void;
+}
+
+function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
+  const headingId = useId();
+  const statusRef = useRef<HTMLElement>(null);
+  const {
+    data: result,
+    isPending,
+    isPlaceholderData,
+    isError,
+    error,
+    refetch,
+  } = useResources({
+    ...search,
+    channels: [slug],
+  });
+  const retry = () => void refetch();
+  const subject = search.subjects[0] ?? ALL_SUBJECTS;
+  const subjectOptions = withValue(
+    [
+      { value: ALL_SUBJECTS, label: 'All subjects' },
+      ...(result?.subjects ?? []).map(({ name }) => ({ value: name, label: name })),
+    ],
+    subject,
+  );
+
+  function content() {
+    if (isPending) return <LoadingRows title="Loading the resources…" rows={LOADING_ROWS} lines={3} />;
+    if (!result) {
+      return <ErrorState title="The resources could not be loaded" message={loadErrorMessage(error)} onRetry={retry} />;
+    }
+    return (
+      <>
+        {isError && (
+          <ErrorState title="The list could not be refreshed" message={loadErrorMessage(error)} onRetry={retry} />
+        )}
+        {result.resources.length === 0 ? (
+          <NoResources
+            page={search.page}
+            pageCount={result.pageCount}
+            pathOf={(page) => channelPath(slug, { ...search, page })}
+            hint="Try other words, or another subject."
+          />
+        ) : (
+          <ResourceList result={result} titleAs="h3" withChannel={false} />
+        )}
+        <Pagination
+          label="Pages of resources"
+          page={search.page}
+          pageCount={result.pageCount}
+          pathOf={(page) => channelPath(slug, { ...search, page })}
+          onNavigate={() => statusRef.current?.focus()}
+        />
+      </>
+    );
+  }
+
+  return (
+    <Stack spacing={5}>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 4,
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 3fr) minmax(0, 2fr)' },
+          alignItems: 'end',
+        }}
+      >
+        <FilterField
+          label="Filter this channel"
+          placeholder="Title or description"
+          value={search.query}
+          onChange={(query) => onChange({ query }, { replace: true })}
+        />
+        <FilterPanel activeCount={search.subjects.length}>
+          <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }}>
+            <SelectField
+              label="Subject"
+              value={subject}
+              options={subjectOptions}
+              onChange={(value) => onChange({ subjects: value ? [value] : [] })}
+            />
+            <SelectField
+              label="Sort"
+              value={search.sort}
+              options={sortOptions}
+              onChange={(sort) => onChange({ sort })}
+            />
+          </Box>
+        </FilterPanel>
+      </Box>
+      <Stack component="section" spacing={3} aria-labelledby={headingId}>
+        <Typography variant="h2" id={headingId}>
+          Resources
+        </Typography>
+        <Typography ref={statusRef} role="status" variant="body2" color="text.secondary" tabIndex={-1}>
+          {searchStatus({ query: search.query, result, searching: isPending || isPlaceholderData })}
+        </Typography>
+        {content()}
+      </Stack>
+    </Stack>
+  );
+}
+
+// The page keeps its h1 while the name of the channel is on its way
+function ChannelHeaderSkeleton() {
+  return (
+    <div>
+      <Typography variant="h1" sx={visuallyHidden}>
+        Channel
+      </Typography>
+      <Skeleton variant="rounded" height={HEADER_HEIGHT} aria-hidden />
+    </div>
+  );
+}
+
+function ChannelHeader({ channel }: { channel: Channel }) {
+  return (
+    <EntityHeader
+      kind="Channel"
+      title={displayName(channel)}
+      meta={channelMeta(channel, { withLibrary: true })}
+      tile={<ChannelLogo channel={channel} size="lg" />}
+      action={<SubscribeButton channel={channel} />}
+    />
+  );
+}
+
+export function ChannelPage() {
+  const { channel: slug = '' } = useParams();
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const state = channelSearchStateOf(search);
+  const { data: channels, isPending, error, refetch } = useChannels();
+  const channel = channels?.find((known) => known.slug === slug);
+  const onChange: ChannelResourcesProps['onChange'] = (change, options) =>
+    navigate(channelPath(slug, { ...state, page: 1, ...change }), options);
+
+  if (channels && !channel) {
+    return (
+      <EmptyState
+        titleAs="h1"
+        title="This channel is not on this node"
+        message="It may have moved, or the link may be wrong."
+        action={<AppLink to={routes.explore}>Explore every channel</AppLink>}
+      />
+    );
+  }
+
+  return (
+    <Stack spacing={5}>
+      <Breadcrumbs
+        parents={[{ label: 'Explore', to: routes.explore }]}
+        current={channel ? displayName(channel) : slug}
+      />
+      {channel && <ChannelHeader channel={channel} />}
+      {isPending && <ChannelHeaderSkeleton />}
+      {!channels && !isPending && (
+        <ErrorState
+          titleAs="h1"
+          title="The channel could not be loaded"
+          message={loadErrorMessage(error)}
+          onRetry={() => void refetch()}
+        />
+      )}
+      <ChannelResources slug={slug} search={state} onChange={onChange} />
+    </Stack>
+  );
+}

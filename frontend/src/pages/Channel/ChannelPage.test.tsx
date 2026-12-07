@@ -1,0 +1,157 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { vi } from 'vitest';
+import { ApiError } from '@/api';
+import type * as ChannelModule from '@/entities/channel';
+import { useChannels } from '@/entities/channel';
+import { oapen, openstax } from '@/entities/channel/model/fixtures';
+import type * as ResourceModule from '@/entities/resource';
+import { useResources } from '@/entities/resource';
+import { biology, resultOf } from '@/entities/resource/model/fixtures';
+import { AppWrapper } from '@/shared/testing/AppWrapper';
+import { ChannelPage } from './ChannelPage';
+
+vi.mock('@/entities/channel', async (importOriginal) => ({
+  ...(await importOriginal<typeof ChannelModule>()),
+  useChannels: vi.fn(),
+}));
+vi.mock('@/entities/resource', async (importOriginal) => ({
+  ...(await importOriginal<typeof ResourceModule>()),
+  useResources: vi.fn(),
+}));
+
+const loaded = { isPending: false, isError: false, refetch: vi.fn() };
+
+function answering(
+  channels: Partial<ReturnType<typeof useChannels>>,
+  resources: Partial<ReturnType<typeof useResources>> = { data: resultOf([biology]) },
+) {
+  vi.mocked(useChannels).mockReturnValue({ ...loaded, ...channels } as ReturnType<typeof useChannels>);
+  vi.mocked(useResources).mockReturnValue({ ...loaded, ...resources } as ReturnType<typeof useResources>);
+}
+
+function renderChannel(url = '/channels/ome.openstax') {
+  const router = createMemoryRouter([{ path: '/channels/:channel', element: <ChannelPage /> }], {
+    initialEntries: [url],
+  });
+  render(<RouterProvider router={router} />, { wrapper: AppWrapper });
+  return router;
+}
+
+const at = (router: ReturnType<typeof renderChannel>) => router.state.location.pathname + router.state.location.search;
+
+describe('ChannelPage', () => {
+  test('names the channel in the header, with its library, counter and Subscribe', () => {
+    answering({ data: [openstax, oapen] });
+    renderChannel();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'OpenStax' })).toBeTruthy();
+    expect(screen.getByText('by OpenStax · 2 resources · updated 1 Dec 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');
+    expect(breadcrumb.getByText('OpenStax').getAttribute('aria-current')).toBe('page');
+  });
+
+  test('searches the resources of this channel with the search of the URL', () => {
+    answering({ data: [openstax] });
+    renderChannel('/channels/ome.openstax?q=cells&subject=Biology&sort=title&page=2&channel=ome.other');
+
+    expect(useResources).toHaveBeenCalledWith({
+      query: 'cells',
+      channels: ['ome.openstax'],
+      subjects: ['Biology'],
+      sort: 'title',
+      page: 2,
+    });
+    const resources = within(screen.getByRole('region', { name: 'Resources' }));
+    expect(resources.getByRole('heading', { level: 3, name: 'Biology 2e' })).toBeTruthy();
+    expect(resources.getByRole('status').textContent).toBe('1 resource for “cells”');
+  });
+
+  test('a row leaves out the channel, as every row has the same one', () => {
+    answering({ data: [openstax] });
+    renderChannel();
+    expect(within(screen.getByRole('article')).getByText('3 Dec 2026')).toBeTruthy();
+  });
+
+  test('the filter field searches inside the channel while typing, without a step in the history per letter', async () => {
+    answering({ data: [openstax] });
+    const router = renderChannel('/channels/ome.openstax?page=2');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter this channel' }), 'cell');
+
+    expect(at(router)).toBe('/channels/ome.openstax?q=cell');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  test('the subject and sort selects put their choice in the URL', async () => {
+    answering({ data: [openstax] });
+    const router = renderChannel();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'Biology');
+    expect(at(router)).toBe('/channels/ome.openstax?subject=Biology');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'All subjects');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort', hidden: true }), 'Oldest first');
+    expect(at(router)).toBe('/channels/ome.openstax?sort=oldest');
+  });
+
+  test('links to the other pages of resources', () => {
+    answering({ data: [openstax] }, { data: { ...resultOf([biology], 45), page: 1, pageCount: 2 } });
+    renderChannel();
+    const pages = within(screen.getByRole('navigation', { name: 'Pages of resources' }));
+    expect(pages.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe('/channels/ome.openstax?page=2');
+  });
+
+  test('a page link moves focus to the resource count, as the link may be gone on the new page', async () => {
+    answering({ data: [openstax] }, { data: { ...resultOf([biology], 45), page: 1, pageCount: 2 } });
+    renderChannel();
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+    expect(document.activeElement).toBe(within(screen.getByRole('region', { name: 'Resources' })).getByRole('status'));
+  });
+
+  test('a page past the last one links to the last page', () => {
+    answering({ data: [openstax] }, { data: { ...resultOf([], 3), page: 4, pageCount: 1 } });
+    renderChannel('/channels/ome.openstax?page=4');
+    expect(screen.getByRole('link', { name: 'Go to page 1' }).getAttribute('href')).toBe('/channels/ome.openstax');
+  });
+
+  test('a channel the node does not have says so and leads to Explore', () => {
+    answering({ data: [oapen] });
+    renderChannel();
+    expect(screen.getByRole('heading', { level: 1, name: 'This channel is not on this node' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Explore every channel' }).getAttribute('href')).toBe('/explore');
+    expect(screen.queryByRole('region', { name: 'Resources' })).toBeNull();
+  });
+
+  test('while the channel loads the page keeps its h1, the resources load too and the breadcrumb names the slug', () => {
+    answering({ isPending: true }, { isPending: true });
+    renderChannel();
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('ome.openstax')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Channel' })).toBeTruthy();
+    expect(screen.getByText('Loading the resources…')).toBeTruthy();
+  });
+
+  test('a channel that could not be loaded says why and can try again', async () => {
+    const refetch = vi.fn();
+    answering({ isError: true, error: new ApiError('offline', { kind: 'network' }), refetch });
+    renderChannel();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'The channel could not be loaded' })).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0] as HTMLElement);
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  test('resources that could not be loaded say why', () => {
+    answering({ data: [openstax] }, { isError: true, error: new ApiError('offline', { kind: 'network' }) });
+    renderChannel();
+    expect(screen.getByText('The resources could not be loaded')).toBeTruthy();
+  });
+
+  test('says when nothing in the channel matches', () => {
+    answering({ data: [openstax] }, { data: resultOf([]) });
+    renderChannel('/channels/ome.openstax?q=nothing');
+    expect(screen.getByText('No resources found')).toBeTruthy();
+  });
+});
