@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 
 // Not with ./fixtures: they block every /api/ call, also those of DSpace
 test.skip(!process.env.E2E_DSPACE_URL, 'Needs the DSpace UI: set E2E_DSPACE_URL');
@@ -8,16 +8,22 @@ function ome(page: Page) {
   return page.getByRole('region', { name: 'OME' });
 }
 
+// The node must answer: a page with only its static parts would pass without these checks.
+// Images do not count, because a logo that does not load shows the initials of its channel.
 let problems: string[] = [];
+
+function isApiCall(request: Request): boolean {
+  return request.url().includes('/api/imls/') && ['fetch', 'xhr'].includes(request.resourceType());
+}
 
 test.beforeEach(async ({ page }) => {
   problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('requestfailed', (request) => {
-    if (request.url().includes('/api/imls/')) problems.push(`failed ${request.url()}`);
+    if (isApiCall(request)) problems.push(`failed ${request.url()}`);
   });
   page.on('response', (response) => {
-    if (response.url().includes('/api/imls/') && response.status() >= 400) {
+    if (isApiCall(response.request()) && response.status() >= 400) {
       problems.push(`${response.status()} ${response.url()}`);
     }
   });
