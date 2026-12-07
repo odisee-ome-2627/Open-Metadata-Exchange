@@ -1,4 +1,4 @@
-"""Explore and Browse show the newest cards and the most recently active channels."""
+"""Home shows the newest cards, Explore every channel, newest activity first."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -28,12 +28,13 @@ def a_post(channel: str, date: datetime) -> Post:
     )
 
 
-@pytest.fixture
-def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
+def use_channels(
+    monkeypatch: pytest.MonkeyPatch, article_dates: dict[str, list[datetime]]
+) -> None:
     _slug, _description, plugin = next(iter(utils.get_channels()))
 
     def channels_on_this_node() -> Iterator[tuple[str, str, object]]:
-        for slug in ARTICLE_DATES:
+        for slug in article_dates:
             yield slug, slug, plugin
 
     def summary(slug: str) -> ChannelSummary:
@@ -42,11 +43,16 @@ def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     def last_posts(slug: str, num: int = 3) -> list[Post]:
-        return [a_post(slug, date) for date in ARTICLE_DATES[slug][:num]]
+        return [a_post(slug, date) for date in article_dates[slug][:num]]
 
     monkeypatch.setattr(utils, "get_channels_on_this_node", channels_on_this_node)
     monkeypatch.setattr(utils, "channel_summary", summary)
     monkeypatch.setattr(utils, "get_last_n_posts", last_posts)
+
+
+@pytest.fixture
+def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
+    use_channels(monkeypatch, ARTICLE_DATES)
 
 
 @pytest.mark.usefixtures("three_channels")
@@ -65,3 +71,18 @@ def test_active_channels_keeps_the_most_recently_active() -> None:
 def test_active_channels_without_a_limit_returns_every_channel() -> None:
     slugs = [channel.slug for channel in utils.get_active_channels()]
     assert slugs == ["ome.new", "ome.middle", "ome.old"]
+
+
+def test_explore_lists_every_channel(monkeypatch: pytest.MonkeyPatch) -> None:
+    eleven = {
+        f"ome.channel{month}": [datetime(2026, month, 1, tzinfo=UTC)]
+        for month in range(1, 12)
+    }
+    use_channels(monkeypatch, eleven)
+    monkeypatch.setattr(utils.site_plugin, "newsgroups", dict.fromkeys(eleven, ""))
+    (channels,) = [
+        section
+        for section in utils.explore_summary().sections
+        if section.type == "Microsites"
+    ]
+    assert len(channels.data) == len(eleven)

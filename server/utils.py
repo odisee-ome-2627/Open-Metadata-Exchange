@@ -115,7 +115,7 @@ def explore_summary() -> ExploreSummary:
     resources = ExploreSection(type="Collections", name="All shared resources", data=[])
     channels = ExploreSection(type="Microsites", name="By Channels", data=[])
 
-    channels.data.extend(get_active_channels(10))
+    channels.data.extend(get_active_channels())
 
     return ExploreSummary(
         clientInfo=ClientInfo(
