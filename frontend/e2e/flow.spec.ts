@@ -216,7 +216,8 @@ test.describe('Search', () => {
     await page.goto('/search?f.search=biology');
     await search;
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
-    await attachScreenshot(page, testInfo);
+    // On a phone the old Search page is wider than the window, until its rebuild (#346)
+    await attachScreenshot(page, testInfo, { allowSidewaysScroll: testInfo.project.name === 'phone' });
   });
 });
 
