@@ -344,8 +344,8 @@ def get_channel_resources(
     )
 
 
-# A search reads this many of the newest cards of each channel, so one search stays a
-# few NNTP calls per channel. Older cards are not found.
+# A search reads at most this many of the newest cards of each channel, one NNTP call
+# per card. Older cards are not found.
 SEARCH_DEPTH = 100
 NO_DATE = datetime.min.replace(tzinfo=UTC)
 
@@ -362,33 +362,39 @@ def search_resources(
     """The cards of every channel that match the query, newest first.
 
     The channel filter counts the matches of each channel before the selected channels
-    narrow them down, so a reader sees what another channel would give.
+    narrow them down, so a reader sees what another channel would give. Without a query
+    every card matches: only the newest per_page are read, and the counts come from INN.
     """
     plugin = site_plugin
     words = query.casefold().split()
     found: dict[str, list[Post]] = {}
+    counts: dict[str, int] = {}
     logos: dict[str, str] = {}
     channel_filter = []
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = channel_plugin.logo
-        newest = get_last_n_posts(slug, SEARCH_DEPTH)
-        found[slug] = [post for post in newest if matches(post, words)]
+        if words:
+            newest = get_last_n_posts(slug, SEARCH_DEPTH)
+            found[slug] = [post for post in newest if matches(post, words)]
+            counts[slug] = len(found[slug])
+        else:
+            found[slug] = list(get_last_n_posts(slug, per_page))
+            counts[slug] = channel_summary(slug).estimated_total_articles
         channel_filter.append(
             FilterItem(
                 name=description,
                 slug=slug,
                 isSelected=slug in selected_channels,
-                numResources=len(found[slug]),
+                numResources=counts[slug],
                 level=0,
                 icons=[channel_plugin.logo],
             )
         )
-    shown = [
-        post
-        for slug, posts in found.items()
-        if not selected_channels or slug in selected_channels
-        for post in posts
+    shown_channels = [
+        slug for slug in found if not selected_channels or slug in selected_channels
     ]
+    shown = [post for slug in shown_channels for post in found[slug]]
+    total = sum(counts[slug] for slug in shown_channels)
     newest_first = sorted(shown, key=lambda post: post.date or NO_DATE, reverse=True)
     items = [post_to_details(post) for post in newest_first[:per_page]]
     for item in items:
@@ -400,8 +406,8 @@ def search_resources(
             sortBy="timestamp",
             sortByOptions=[],
             pagination=PaginationOptions(
-                count=len(shown),
-                numPages=max(1, math.ceil(len(shown) / per_page)),
+                count=total,
+                numPages=max(1, math.ceil(total / per_page)),
                 page=1,
                 perPage=per_page,
                 perPageOptions=[per_page],

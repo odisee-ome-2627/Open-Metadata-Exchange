@@ -317,8 +317,9 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
         raise channel_not_found(channel) from error
 
 
+# def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 @app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
-async def get_resources(
+def get_resources(
     tenant: Annotated[
         str | None, Query(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
     ] = None,

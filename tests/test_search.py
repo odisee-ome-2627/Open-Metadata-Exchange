@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from server import utils
 from server.main import app
-from server.schemas import Post
+from server.schemas import ChannelSummary, Post
 
 client = TestClient(app)
 SEARCH = "/api/imls/v2/resources/"
@@ -37,20 +37,34 @@ def a_post(channel: str, number: int, card: tuple[str, str, int]) -> Post:
 
 
 @pytest.fixture(autouse=True)
-def three_channels(monkeypatch: pytest.MonkeyPatch) -> None:
+def three_channels(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """The channels of CARDS, and the num of every get_last_n_posts call."""
     _slug, _description, plugin = next(iter(utils.get_channels()))
+    reads: list[int] = []
 
     def channels_on_this_node() -> Iterator[tuple[str, str, object]]:
         for slug in CARDS:
             yield slug, f"Channel {slug}", plugin
 
     def last_posts(slug: str, num: int = 3) -> list[Post]:
+        reads.append(num)
         posts = [a_post(slug, i + 1, card) for i, card in enumerate(CARDS[slug])]
-        return posts[:num]
+        return sorted(posts, key=lambda post: post.date, reverse=True)[:num]
+
+    def summary(slug: str) -> ChannelSummary:
+        total = len(CARDS[slug])
+        return ChannelSummary(
+            name=slug,
+            estimated_total_articles=total,
+            first_article=1,
+            last_article=total,
+        )
 
     monkeypatch.setattr(utils, "get_channels_on_this_node", channels_on_this_node)
     monkeypatch.setattr(utils, "get_last_n_posts", last_posts)
+    monkeypatch.setattr(utils, "channel_summary", summary)
     monkeypatch.setattr(utils.site_plugin, "newsgroups", dict.fromkeys(CARDS, ""))
+    return reads
 
 
 def search(params: dict[str, str | list[str]]) -> dict:
@@ -117,3 +131,22 @@ def test_per_page_limits_the_cards_but_not_the_count() -> None:
 def test_per_page_out_of_range_is_refused() -> None:
     response = client.get(SEARCH, params={"per_page": "0"})
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_without_a_query_it_reads_only_a_page_and_counts_every_card(
+    three_channels: list[int],
+) -> None:
+    resources = search({"per_page": "1"})
+    assert three_channels == [1, 1, 1]
+    assert counts(resources) == {
+        "ome.openstax": 2,
+        "ome.oapen_books": 1,
+        "ome.empty": 0,
+    }
+
+
+def test_a_query_reads_the_newest_cards_up_to_the_search_depth(
+    three_channels: list[int],
+) -> None:
+    search({"f.search": "python"})
+    assert three_channels == [utils.SEARCH_DEPTH] * len(CARDS)
