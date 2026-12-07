@@ -313,7 +313,7 @@ test.describe('Layout', () => {
   test('after a link, the title names the page and focus is on its heading', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('Home · OME');
-    await expect(page.locator('.app')).toBeVisible();
+    await expect(page.locator('.ome-legacy')).toBeVisible();
     await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
     await expect(page).toHaveTitle('Accessibility statement · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();

@@ -55,7 +55,6 @@ export function AllCollections() {
       // resources/queries expects full query string (including leading ?)
       const url = `/api/imls/v2/collections/browse/${window.location.search.toString()}`;
       const { data } = await axios.get(url);
-      document.title = data?.clientInfo?.name ? `Collections | ${data.clientInfo.name}` : 'Collections | Digital Public Goods Library';
       const subjectItems = data.collections.filters.find((filter) => filter.keyword === 'f.general_subject')?.items;
       setSubjects(subjectItems);
       const levelItems = data.collections.filters.find((filter) => filter.keyword === 'f.sublevel')?.items;

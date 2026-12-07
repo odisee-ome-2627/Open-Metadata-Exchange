@@ -142,7 +142,7 @@
 }
 
 // Only the old pages: the new app styles its own headings
-:where(:global(.app)) h3 {
+:where(:global(.ome-legacy)) h3 {
   margin-top: 36px;
 }
 

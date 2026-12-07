@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
-  createTheme, ThemeProvider, CssBaseline, GlobalStyles,
+  createTheme, ThemeProvider, GlobalStyles,
 } from '@mui/material';
 import Settings from 'widgets/Settings';
 import { globalStyles } from './styles';
@@ -135,8 +135,8 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
 
   return (
     <ThemeProvider theme={theme}>
-      <GlobalStyles styles={globalStyles} />
-      <CssBaseline />
+      {/* Only inside the old pages, never on the new layout or a CMS page */}
+      <GlobalStyles styles={{ '.ome-legacy': globalStyles }} />
       <Settings
         init={palette}
         onChange={paletteChange}
