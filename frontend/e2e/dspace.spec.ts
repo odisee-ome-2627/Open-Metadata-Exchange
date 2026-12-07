@@ -37,6 +37,13 @@ test('OME shows inside a DSpace page and its links stay under /ome', async ({ pa
   await expect(ome(page).getByRole('heading', { name: 'Explore Learning Materials' })).toBeVisible();
 });
 
+test('the OME link in the menu of DSpace opens OME', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('menuitem', { name: 'OME', exact: true }).click();
+  await expect(page).toHaveURL(/\/ome$/);
+  await expect(ome(page)).toBeVisible({ timeout: 30_000 });
+});
+
 test('a deep link opens its page in DSpace', async ({ page }) => {
   await page.goto('/ome/explore');
   await expect(ome(page).getByRole('heading', { name: 'Explore Learning Materials' })).toBeVisible({ timeout: 30_000 });
