@@ -53,19 +53,30 @@ export interface ErrorStateProps {
   title?: string;
   message?: ReactNode;
   onRetry?: () => void;
+  // Another way out, such as a link to Home
+  action?: ReactNode;
 }
 
-export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
+export function ErrorState({ title = 'Something went wrong', message, onRetry, action }: ErrorStateProps) {
   return (
     <div role="alert">
       <StateBlock
         title={title}
         message={message}
         action={
-          onRetry && (
-            <Button variant="secondary" onClick={onRetry}>
-              Try again
-            </Button>
+          (onRetry || action) && (
+            <Stack
+              direction="row"
+              spacing={3}
+              sx={{ alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}
+            >
+              {onRetry && (
+                <Button variant="secondary" onClick={onRetry}>
+                  Try again
+                </Button>
+              )}
+              {action}
+            </Stack>
           )
         }
       />
