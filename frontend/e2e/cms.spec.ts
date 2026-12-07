@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// OME inside a CMS page on another origin, loaded with ome.js under a strict CSP (see e2e/cms).
 const OME_PAGE = '/library/ome';
 
 function ome(page: Page) {

@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4100;
 // The same build, served the way a node serves it: under /imls (see e2e/serve.mjs).
 const NODE_PORT = 4101;
-// A CMS page on another origin that loads ome.js from the build on PORT (see e2e/cms).
 const CMS_PORT = 4102;
 // Recording talks to a real node, which can take seconds per answer.
 const RECORDING = Boolean(process.env.E2E_API_URL);

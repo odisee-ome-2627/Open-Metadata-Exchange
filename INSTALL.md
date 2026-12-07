@@ -122,8 +122,9 @@ script, the page only needs an element and a script tag:
 - `data-base-path` is the path of that page. Every path under it must show the same page,
   so links and deep links into OME work (a rewrite rule, or a route like `/ome/**`).
 - OME calls the API of the node that served `ome.js`. Set `data-api-url` only for another node.
-- OME leaves the page around it alone: no header or footer of its own, nothing on `<body>`, and
-  its styles stay inside the element. It loads nothing from other sites.
+- OME leaves the page around it alone: no header or footer of its own, and its styles only apply
+  inside the element (its `<style>` tags go to `<head>`, its popups to `<body>`). It loads its
+  code, styles and icons only from the node.
 - With a Content Security Policy, allow the node in `script-src`, `style-src`, `connect-src`
   and `img-src`, plus `data:` in `img-src`. Thumbnails of other libraries can be on any site,
   so add `https:` to `img-src` to show them. OME adds `<style>` tags, so either allow `'unsafe-inline'` in `style-src` or
@@ -193,8 +194,10 @@ New items only show up in OAI-PMH after
 
 The profile `dspace-ui` builds the DSpace UI from its source with one extra page, `/ome`
 (`cms/dspace`). The first build takes about 15 minutes and 4 GB of Docker memory.
-`cms/dspace/config.prod.yml` loads `ome.js` from the node on `http://localhost:4000`. For
-another node, set `DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC` to its `ome.js`. After a change
+`cms/dspace/config.prod.yml` loads `ome.js` from the node on `http://localhost:4000` (the
+frontend container, not `npm run start`). For another node, set
+`DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC` to its `ome.js` in the `environment` of the
+`dspace-ui` service. After a change
 in `cms/dspace`, start with `--build`.
 
 ### The DSpace plugin

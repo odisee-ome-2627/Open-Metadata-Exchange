@@ -1,5 +1,4 @@
-# Adds ome.js to every page of the DSpace UI. Override the node with
-# DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC.
+# Replaces the default headTags of DSpace: keep its favicon tags
 themes:
   - name: dspace
     headTags:

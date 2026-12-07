@@ -24,7 +24,6 @@ type ApiRequests = { open: Set<Request>; lastStartedAt: number };
 
 const apiRequests = new WeakMap<Page, ApiRequests>();
 
-// Only /api/ requests count: images from other sites never answer in these tests
 function trackApiRequests(page: Page): void {
   const requests: ApiRequests = { open: new Set(), lastStartedAt: Date.now() };
   apiRequests.set(page, requests);

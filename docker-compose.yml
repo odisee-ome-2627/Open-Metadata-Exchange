@@ -159,7 +159,6 @@ services:
 
   dspace-ui:
     profiles: ["dspace-ui"]
-    # The DSpace UI with a page /ome where OME runs, see cms/dspace
     build:
       context: cms/dspace
       args:

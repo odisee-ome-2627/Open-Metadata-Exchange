@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// OME in the DSpace UI of the dev stack, with real data: E2E_DSPACE_URL=http://localhost:4001
-// (see INSTALL.md, the DSpace UI with OME). Not with the fixtures: those block every /api/ call,
-// also those of DSpace itself.
+// Not with ./fixtures: they block every /api/ call, also those of DSpace
 test.skip(!process.env.E2E_DSPACE_URL, 'Needs the DSpace UI: set E2E_DSPACE_URL');
 test.use({ baseURL: process.env.E2E_DSPACE_URL });
 

@@ -5,7 +5,7 @@ const PORT = Number(process.env.E2E_PORT ?? 4102);
 const NODE_URL = process.env.E2E_NODE_URL ?? 'http://localhost:4100/static/';
 const NODE_ORIGIN = new URL(NODE_URL).origin;
 
-// A strict CSP, as a careful library sets it: only the node may run scripts, add styles and be called
+// A strict CSP, as a careful library sets it
 const CSP = [
   "default-src 'none'",
   `script-src ${NODE_ORIGIN}`,
@@ -19,7 +19,6 @@ const page = readFileSync(new URL('./page.html', import.meta.url), 'utf8').repla
 http
   .createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
-    // Every path of the OME page shows the same page, as a CMS route like /library/ome/** does
     if (pathname !== '/library/ome' && !pathname.startsWith('/library/ome/')) {
       response.writeHead(404);
       response.end();

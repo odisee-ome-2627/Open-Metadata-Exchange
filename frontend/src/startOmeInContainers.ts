@@ -1,4 +1,3 @@
-// Also starts in containers that appear later: a CMS like DSpace changes pages without a reload
 const SELECTOR = '[data-ome]';
 
 function optionsOf(container: HTMLElement, nodeUrl: string) {
@@ -19,6 +18,7 @@ async function startOmeIn(
   nodeUrl: string,
   running: Map<HTMLElement, () => void>,
 ): Promise<void> {
+  // A new start of this element while the import runs replaces this marker
   const pending = () => {};
   running.set(container, pending);
   try {
@@ -39,7 +39,6 @@ function stopOme(stop: () => void): void {
   }
 }
 
-// Returns a function that stops watching and stops every OME it started
 export function startOmeInContainers(nodeUrl: string): () => void {
   const running = new Map<HTMLElement, () => void>();
   function sync(): void {
@@ -53,6 +52,7 @@ export function startOmeInContainers(nodeUrl: string): () => void {
     }
   }
   sync();
+  // A CMS like DSpace changes pages without a reload
   const observer = new MutationObserver(sync);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   return () => {

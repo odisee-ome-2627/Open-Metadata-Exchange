@@ -105,7 +105,7 @@ export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
 
 let oldPagesImages: number | null = null;
 
-// The old pages call the global axios with paths like /api/..., also from a CMS page on another origin
+// The old pages call the global axios with /api/ paths and use image paths as they come, also on a CMS page on another origin
 export function setOldPagesApiUrl(apiUrl: string): void {
   axios.defaults.baseURL = apiUrl;
   const nodeUrl = new URL(apiUrl, window.location.href);
