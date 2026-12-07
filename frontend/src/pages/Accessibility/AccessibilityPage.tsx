@@ -20,7 +20,7 @@ export function AccessibilityPage() {
         </Typography>
         <Typography component="ul" sx={{ margin: 0, paddingInlineStart: 5 }}>
           <li>The navigation can be used with a keyboard, and a skip link leads past it.</li>
-          <li>Focus is visible, and after a link it moves to the heading of the new page.</li>
+          <li>Focus is visible, and after a link it moves to the start of the new page.</li>
           <li>Every page has its own title.</li>
           <li>The navigation and this statement work from 320 px wide and at 400% zoom.</li>
           <li>Animations stop when your device asks for less motion.</li>

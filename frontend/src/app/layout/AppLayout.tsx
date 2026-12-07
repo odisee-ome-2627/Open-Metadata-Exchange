@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { contentMaxWidth } from '@/shared/theme/tokens';
 import { documentTitle, pageFor } from './navigation';
@@ -36,7 +36,7 @@ function Column({ children }: { children: ReactNode }) {
 
 // The title of the host page comes back when the app stops (mountOme's unmount)
 function useRestoreTitleOnUnmount() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const hostTitle = document.title;
     return () => {
       document.title = hostTitle;
@@ -53,7 +53,8 @@ export function AppLayout(options: LayoutOptions) {
 
   // First, so it keeps the title of the host page and not the one set below
   useRestoreTitleOnUnmount();
-  useEffect(() => {
+  // A layout effect runs before the effects of the page, so the error screen can still set its own title
+  useLayoutEffect(() => {
     document.title = documentTitle(page.title);
   }, [page.title]);
   usePageFocus(mainRef, page.path);

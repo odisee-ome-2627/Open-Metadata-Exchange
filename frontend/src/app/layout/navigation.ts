@@ -27,6 +27,7 @@ const pages: readonly { pattern: string; title: string; tab: TabKey | null }[] =
   { pattern: routes.search, title: 'Search', tab: null },
   { pattern: `${routes.myLibrary}/*`, title: 'My Library', tab: 'myLibrary' },
   { pattern: routes.accessibility, title: 'Accessibility statement', tab: null },
+  { pattern: '/dev/components', title: 'Components', tab: null },
 ];
 
 // The page at a path of the app: its own path, its title and its tab.
