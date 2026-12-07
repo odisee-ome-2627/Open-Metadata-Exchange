@@ -22,6 +22,11 @@ describe('mountOme', () => {
   });
 
   test.each([
+    [
+      'an apiUrl without its scheme',
+      { apiUrl: 'node.example.org' },
+      'apiUrl must start with / or be a full http(s) URL',
+    ],
     ['a cmsUrl without its scheme', { cmsUrl: 'library.example.org' }, 'cmsUrl must be a full http(s) URL'],
     ['an empty cmsUrl', { cmsUrl: '' }, 'cmsUrl must be a full http(s) URL'],
     ['a cmsUrl that is not a web page', { cmsUrl: 'javascript:alert(1)' }, 'cmsUrl must be a full http(s) URL'],

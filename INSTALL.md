@@ -113,10 +113,12 @@ A library shows OME inside a page of its own CMS or library system. The node ser
 script, the page only needs an element and a script tag:
 
 ```html
-<div data-ome data-base-path="/ome"></div>
+<div data-ome data-base-path="/ome">Loading OME. If this stays, the OME node could not be reached.</div>
 <script type="module" src="https://node.example.org/imls/ome.js"></script>
 ```
 
+- OME replaces the text in the element when it starts, or shows why it could not start. The
+  text only stays when `ome.js` itself did not load.
 - `data-base-path` is the path of that page. Every path under it must show the same page,
   so links and deep links into OME work (a rewrite rule, or a route like `/ome/**`).
 - OME calls the API of the node that served `ome.js`. Set `data-api-url` only for another node.
@@ -192,7 +194,8 @@ New items only show up in OAI-PMH after
 The profile `dspace-ui` builds the DSpace UI from its source with one extra page, `/ome`
 (`cms/dspace`). The first build takes about 15 minutes and 4 GB of Docker memory.
 `cms/dspace/config.prod.yml` loads `ome.js` from the node on `http://localhost:4000`. For
-another node, set `DSPACE_THEMES_0_HEADTAGS_4_ATTRIBUTES_SRC` to its `ome.js`.
+another node, set `DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC` to its `ome.js`. After a change
+in `cms/dspace`, start with `--build`.
 
 ### The DSpace plugin
 

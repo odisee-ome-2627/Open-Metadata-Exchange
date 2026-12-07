@@ -92,7 +92,7 @@ const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 // The API gives images as paths on the node, such as /api/imls/demo/odisee.svg
 export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   if (Array.isArray(data)) return data.map((item) => imagesFromNode(item, nodeUrl));
-  if (typeof data !== 'object' || data === null) return data;
+  if (typeof data !== 'object' || data === null || Object.getPrototypeOf(data) !== Object.prototype) return data;
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => {
       if (IMAGE_FIELDS.has(key) && typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {

@@ -11,7 +11,7 @@ export function omePath(segments: UrlSegment[]) {
 // Only in the browser: Angular replaces the server-rendered page, and OME would start twice.
 @Component({
   selector: 'ds-ome-page',
-  template: '@if (inBrowser) {<div data-ome data-base-path="/ome"></div>}',
+  template: '@if (inBrowser) {<div data-ome data-base-path="/ome">Loading OME. If this stays, the OME node could not be reached.</div>}',
 })
 export class OmePageComponent {
   protected readonly inBrowser = isPlatformBrowser(inject(PLATFORM_ID));

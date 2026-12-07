@@ -1,8 +1,12 @@
 # Adds ome.js to every page of the DSpace UI. Override the node with
-# DSPACE_THEMES_0_HEADTAGS_4_ATTRIBUTES_SRC.
+# DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC.
 themes:
   - name: dspace
     headTags:
+      - tagName: script
+        attributes:
+          type: module
+          src: http://localhost:4000/imls/ome.js
       - tagName: link
         attributes:
           rel: icon
@@ -21,7 +25,3 @@ themes:
         attributes:
           rel: manifest
           href: assets/dspace/images/favicons/manifest.webmanifest
-      - tagName: script
-        attributes:
-          type: module
-          src: http://localhost:4000/imls/ome.js

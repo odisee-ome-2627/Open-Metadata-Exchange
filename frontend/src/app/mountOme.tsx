@@ -43,6 +43,9 @@ export function mountOme(container: HTMLElement, options: MountOptions = {}): ()
   const { basePath = '/', apiUrl = '/', nonce } = options;
   // The router matches no route at all for a base path without its leading slash
   if (!basePath.startsWith('/')) throw new Error(`mountOme: basePath must start with /, got "${basePath}"`);
+  if (!apiUrl.startsWith('/') && !isWebUrl(apiUrl)) {
+    throw new Error(`mountOme: apiUrl must start with / or be a full http(s) URL, got "${apiUrl}"`);
+  }
   const layout = layoutFrom(options);
   setOldPagesApiUrl(apiUrl);
   const root = createRoot(container);
