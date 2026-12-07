@@ -76,8 +76,10 @@ test.each([
   ['Metadata from MIT OpenCourseWare courses https://ocw.mit.edu', 'Metadata from MIT OpenCourseWare courses'],
   ['Metadata from a DSpace repository', 'Metadata from a DSpace repository'],
   ['Books https://a.example and https://b.example/x', 'Books and'],
+  ['https://ocw.mit.edu', 'ome.example'],
+  ['', 'ome.example'],
 ])('displayName of "%s" is "%s"', (name, shown) => {
-  expect(displayName(name)).toBe(shown);
+  expect(displayName({ name, slug: 'ome.example' })).toBe(shown);
 });
 
 test('tileOf gives a channel always the same tile', () => {

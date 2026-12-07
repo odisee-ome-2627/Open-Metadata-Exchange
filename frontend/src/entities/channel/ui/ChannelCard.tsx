@@ -25,7 +25,7 @@ export function ChannelCard({ channel }: { channel: Channel }) {
             to={channelPath(channel.slug)}
             sx={{ '&::after': { content: '""', position: 'absolute', inset: 0 } }}
           >
-            {displayName(channel.name)}
+            {displayName(channel)}
           </AppLink>
         </Typography>
         <Typography variant="body2" color="text.secondary">

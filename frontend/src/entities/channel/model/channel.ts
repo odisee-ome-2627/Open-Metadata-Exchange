@@ -36,8 +36,8 @@ export function channelCount(count: number): string {
 
 // The API gives the description of the newsgroup as its name, often with the address of the source.
 // A link inside the name of a link would read as a second link.
-export function displayName(name: string): string {
-  return name.replace(/\s*https?:\/\/\S+/g, '').trim();
+export function displayName({ name, slug }: Pick<Channel, 'name' | 'slug'>): string {
+  return name.replace(/\s*https?:\/\/\S+/g, '').trim() || slug;
 }
 
 // From the slug, because every name of the API starts with the same words, such as "Metadata from"

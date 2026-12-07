@@ -35,6 +35,8 @@ function ChannelList() {
       </Typography>
       <Box
         component="ul"
+        // Safari drops the list role of a list without bullets
+        role="list"
         sx={{
           listStyle: 'none',
           margin: 0,
