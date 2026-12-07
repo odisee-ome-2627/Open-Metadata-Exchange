@@ -41,6 +41,7 @@ from server.schemas import (
     SaveResponse,
 )
 from server.utils import (
+    DEFAULT_PER_PAGE,
     browse_results,
     card_of,
     explore_summary,
@@ -325,7 +326,7 @@ def get_resources(
     ] = None,
     search: Annotated[str, Query(alias="f.search")] = "",
     channel: Annotated[list[str] | None, Query()] = None,
-    per_page: Annotated[int, Query(ge=1, le=100)] = 30,
+    per_page: Annotated[int, Query(ge=1, le=100)] = DEFAULT_PER_PAGE,
 ) -> ChannelResourcesResponse:
     """The cards of one channel with tenant, or else a search over every channel.
 

@@ -347,6 +347,7 @@ def get_channel_resources(
 # A search reads at most this many of the newest cards of each channel, one NNTP call
 # per card. Older cards are not found.
 SEARCH_DEPTH = 100
+DEFAULT_PER_PAGE = 30
 
 
 def dated(posts: Iterable[Post], channel: str) -> list[Post]:
@@ -367,7 +368,7 @@ def matches(post: Post, words: list[str]) -> bool:
 
 
 def search_resources(
-    query: str, selected_channels: list[str], per_page: int = 30
+    query: str, selected_channels: list[str], per_page: int = DEFAULT_PER_PAGE
 ) -> ChannelResourcesResponse:
     """The cards of every channel that match the query, newest first.
 
@@ -408,7 +409,7 @@ def search_resources(
     newest_first = sorted(shown, key=attrgetter("date"), reverse=True)
     items = [post_to_details(post) for post in newest_first[:per_page]]
     for item in items:
-        item.thumbnail = logos.get(item.site)
+        item.thumbnail = logos.get(item.channel)
     return ChannelResourcesResponse(
         resources=CollectionDetails(
             items=items,
