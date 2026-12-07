@@ -132,7 +132,7 @@ export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boo
   },
 });
 
-async function expectNoHorizontalScroll(page: Page): Promise<void> {
+export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   const width = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     window: window.innerWidth,

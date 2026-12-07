@@ -6,6 +6,7 @@ const NODE_PORT = 4101;
 const CMS_PORT = 4102;
 // Recording talks to a real node, which can take seconds per answer.
 const RECORDING = Boolean(process.env.E2E_API_URL);
+const ONLY_IN_OWN_PROJECT = ['node.spec.ts', 'cms.spec.ts', 'dspace.spec.ts', 'quality.spec.ts'];
 
 export default defineConfig({
   testDir: 'e2e',
@@ -20,8 +21,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop', testIgnore: ['node.spec.ts', 'cms.spec.ts', 'dspace.spec.ts'], use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', testIgnore: ['node.spec.ts', 'cms.spec.ts', 'dspace.spec.ts'], use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: ONLY_IN_OWN_PROJECT, use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', testIgnore: ONLY_IN_OWN_PROJECT, use: { ...devices['Pixel 7'] } },
+    { name: 'quality', testMatch: 'quality.spec.ts', use: { ...devices['Desktop Chrome'] } },
     { name: 'dspace', testMatch: 'dspace.spec.ts', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'cms',

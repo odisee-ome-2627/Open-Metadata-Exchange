@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json",
     "unit": "vitest run",
     "e2e": "playwright test",
+    "lighthouse": "lhci autorun",
     "preview": "vite preview --port 4000",
     "api:types": "openapi-typescript http://localhost:5001/openapi.json -o src/api/schema.d.ts",
     "format": "prettier --write .",
@@ -27,8 +28,10 @@
     "node": ">=26"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint-react/eslint-plugin": "^5.30.8",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
     "@stylistic/stylelint-plugin": "^5.3.1",
     "@testing-library/dom": "^10.4.2",
