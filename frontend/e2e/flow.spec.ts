@@ -291,3 +291,34 @@ test.describe('Error screen', () => {
     await expect(alert.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/');
   });
 });
+
+test.describe('Layout', () => {
+  // Only the layout is checked: the API answers every call with an empty object.
+  test.use({ allowPageErrors: true, playRecordedApi: false });
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
+  });
+
+  test('the skip link is the first stop and leads to the content', async ({ page }) => {
+    await page.goto('/accessibility');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+  });
+
+  test('after a link, the title names the page and focus is on its heading', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveTitle('Home · OME');
+    await expect(page.locator('.app')).toBeVisible();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
+    await expect(page).toHaveTitle('Accessibility statement · OME');
+    await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
+    await expect(page).toHaveTitle('Explore · OME');
+    await expect(page.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
+  });
+});
