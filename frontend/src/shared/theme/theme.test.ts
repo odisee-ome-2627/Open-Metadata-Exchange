@@ -1,5 +1,5 @@
 import { createOmeTheme, pxToRem } from './theme';
-import { color, space, type } from './tokens';
+import { color, space, targetSize, type } from './tokens';
 
 describe('createOmeTheme', () => {
   const theme = createOmeTheme();
@@ -20,6 +20,26 @@ describe('createOmeTheme', () => {
   test('spacing(n) is space/n of the tokens', () => {
     expect(theme.spacing(4)).toBe(`${space[4]}px`);
     expect(theme.spacing(7)).toBe(`${space[7]}px`);
+  });
+
+  test('buttons and fields are at least one touch target high', () => {
+    expect(theme.components?.MuiButton?.styleOverrides?.root).toMatchObject({ minHeight: targetSize });
+    expect(theme.components?.MuiOutlinedInput?.styleOverrides?.root).toMatchObject({ minHeight: targetSize });
+  });
+
+  test('field edges use the strong border, and focus shows a ring', () => {
+    expect(theme.components?.MuiOutlinedInput?.styleOverrides?.root).toMatchObject({
+      '& .MuiOutlinedInput-notchedOutline': { borderColor: color.borderStrong },
+    });
+    expect(theme.components?.MuiButtonBase?.styleOverrides?.root).toMatchObject({
+      '&.Mui-focusVisible': { outline: `2px solid ${color.focus}` },
+    });
+  });
+
+  test('turns animations off when the device asks for reduced motion', () => {
+    expect(theme.components?.MuiScopedCssBaseline?.styleOverrides?.root).toHaveProperty([
+      '@media (prefers-reduced-motion: reduce)',
+    ]);
   });
 });
 

@@ -60,6 +60,6 @@ export default defineConfig(({ command }) => ({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
-    clearMocks: true,
+    restoreMocks: true,
   },
 }));

@@ -74,6 +74,12 @@ describe('createApiClient', () => {
     });
   });
 
+  test('rejects broken JSON instead of handing over the raw text', async () => {
+    await expect(answering('application/json', '{"a":').get('/api/list')).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+  });
+
   test('passes JSON on', async () => {
     const { data } = await answering('application/json', '{"a":1}').get('/api/list');
     expect(data).toEqual({ a: 1 });
