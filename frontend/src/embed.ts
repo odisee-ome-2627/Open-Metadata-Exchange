@@ -24,8 +24,12 @@ async function startOmeIn(container: HTMLElement): Promise<void> {
 function sync(): void {
   for (const [container, stop] of running) {
     if (container.isConnected) continue;
-    stop();
     running.delete(container);
+    try {
+      stop();
+    } catch (error) {
+      console.error(error);
+    }
   }
   for (const container of document.querySelectorAll<HTMLElement>(SELECTOR)) {
     if (!running.has(container)) void startOmeIn(container);
