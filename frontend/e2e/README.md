@@ -18,6 +18,9 @@ the way a node serves them.
 (`e2e/cms`), with a strict CSP, loads `ome.js` from the build. It plays the recordings of the
 desktop tests, with the CORS header the node sends.
 
+`dspace.spec.ts` checks OME in the real DSpace UI of the dev stack, with real data. It only runs
+with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`.
+
 The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
 with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages and

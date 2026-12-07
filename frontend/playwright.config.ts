@@ -21,8 +21,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop', testIgnore: ['node.spec.ts', 'cms.spec.ts'], use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', testIgnore: ['node.spec.ts', 'cms.spec.ts'], use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: ['node.spec.ts', 'cms.spec.ts', 'dspace.spec.ts'], use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', testIgnore: ['node.spec.ts', 'cms.spec.ts', 'dspace.spec.ts'], use: { ...devices['Pixel 7'] } },
+    { name: 'dspace', testMatch: 'dspace.spec.ts', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'cms',
       testMatch: 'cms.spec.ts',
