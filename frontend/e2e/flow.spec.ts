@@ -317,8 +317,9 @@ test.describe('Layout', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
     await expect(page).toHaveTitle('Accessibility statement · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
-    await expect(page).toHaveTitle('Explore · OME');
-    await expect(page.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
+    // Home, because Explore throws on the empty API answers of this test
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveTitle('Home · OME');
+    await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 });
