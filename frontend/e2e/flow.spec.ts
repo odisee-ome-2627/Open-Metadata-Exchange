@@ -323,3 +323,31 @@ test.describe('Layout', () => {
     await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 });
+
+test.describe('Styles of the old pages', () => {
+  test.use({ allowPageErrors: true, playRecordedApi: false });
+
+  // A CMS page around the app must keep its own look once the old pages have loaded
+  test('stay inside their root and never reach the rest of the page', async ({ page }) => {
+    await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
+    await page.goto('/');
+    await expect(page.locator('.ome-legacy')).toBeVisible();
+    const outside = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.innerHTML = '<h3>Host heading</h3><p>Host text</p>';
+      document.body.append(host);
+      const [heading, text] = [host.querySelector('h3'), host.querySelector('p')].map((el) => getComputedStyle(el!));
+      return {
+        textColorVariable: getComputedStyle(document.documentElement).getPropertyValue('--text-color'),
+        headingMarginTop: heading?.marginTop,
+        textMarginTop: text?.marginTop,
+        textFont: text?.fontFamily,
+      };
+    });
+    expect(outside.textColorVariable).toBe('');
+    expect(outside.headingMarginTop).not.toBe('36px');
+    expect(outside.textMarginTop).not.toBe('4px');
+    expect(outside.textMarginTop).not.toBe('0px');
+    expect(outside.textFont).not.toContain('ABeeZee');
+  });
+});

@@ -25,6 +25,7 @@ function renderLayout(options: LayoutOptions, path = '/') {
           { path: '/explore', element: <Page heading="Explore page" /> },
           { path: '/search', element: <Page /> },
           { path: '/my-library', element: <Navigate to="/my-library/subscribed" replace /> },
+          { path: '/old-link', element: <Navigate to="/explore" replace /> },
           { path: '/my-library/*', element: <Page heading="My Library page" /> },
         ],
       },
@@ -98,6 +99,13 @@ describe('AppLayout', () => {
     await user.click(screen.getByRole('link', { name: 'My Library' }));
     await nextFrame();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'My Library page' }));
+  });
+
+  test('a redirect to another page, such as an old link, leaves the focus alone', async () => {
+    renderLayout({ embedded: true }, '/old-link');
+    await screen.findByRole('heading', { level: 1, name: 'Explore page' });
+    await nextFrame();
+    expect(document.activeElement).toBe(document.body);
   });
 
   test('a section within My Library keeps the focus where it was', async () => {
