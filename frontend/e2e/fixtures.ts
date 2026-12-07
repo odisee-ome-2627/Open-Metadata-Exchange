@@ -6,8 +6,11 @@ import path from 'node:path';
 
 const RECORD = Boolean(process.env.E2E_API_URL);
 
-function harFile(testInfo: TestInfo, recordingOf: string | null): string {
-  if (recordingOf) return path.join(__dirname, 'har', 'desktop', `${recordingOf}.har`);
+function desktopRecording(name: string): string {
+  return path.join(__dirname, 'har', 'desktop', `${name}.har`);
+}
+
+function harFile(testInfo: TestInfo): string {
   const name = testInfo.titlePath.slice(1).join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return path.join(__dirname, 'har', testInfo.project.name, `${name}.har`);
 }
@@ -109,10 +112,11 @@ export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boo
     await page.route((url) => !isLocal(url), (route) => route.abort());
     const pageErrors = collectPageErrors(page);
     const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
+    if (recordingOf && !playRecordedApi) throw new Error('recordingOf needs playRecordedApi');
     if (playRecordedApi && recordingOf) {
-      await playRecordingAcrossOrigins(page, harFile(testInfo, recordingOf));
+      await playRecordingAcrossOrigins(page, desktopRecording(recordingOf));
     } else if (playRecordedApi) {
-      await page.routeFromHAR(harFile(testInfo, recordingOf), {
+      await page.routeFromHAR(harFile(testInfo), {
         url: '**/api/**',
         update: RECORD,
         updateContent: 'embed',

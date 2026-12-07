@@ -22,6 +22,7 @@ describe('mountOme', () => {
   });
 
   test.each([
+    ['a nonce that is not text', { nonce: 42 }, 'nonce must be text'],
     [
       'an apiUrl without its scheme',
       { apiUrl: 'node.example.org' },

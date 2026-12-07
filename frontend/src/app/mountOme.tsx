@@ -44,6 +44,7 @@ export function mountOme(container: HTMLElement, options: MountOptions = {}): ()
   if (!apiUrl.startsWith('/') && !isWebUrl(apiUrl)) {
     throw new Error(`mountOme: apiUrl must start with / or be a full http(s) URL, got "${apiUrl}"`);
   }
+  if (nonce !== undefined && typeof nonce !== 'string') throw new Error(`mountOme: nonce must be text, got "${nonce}"`);
   const layout = layoutFrom(options);
   setOldPagesApiUrl(apiUrl);
   const root = createRoot(container);
