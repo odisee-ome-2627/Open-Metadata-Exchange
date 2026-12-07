@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import { useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'hooks/redux';
 import { fetchLibrary } from 'widgets/CollectionList/model/services/ActionCreators';
@@ -53,7 +54,7 @@ export function Explore({ className }: ExploreProps) {
 
   const handleImageError = (e) => {
     e.target.onerror = null;
-    e.target.src = '/static/newdesign/images/materials/default-thumbnail-index.png';
+    e.target.src = defaultThumbnail;
   };
 
   return (

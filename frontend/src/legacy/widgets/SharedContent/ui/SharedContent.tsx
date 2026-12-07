@@ -1,5 +1,6 @@
 // @ts-ignore
 import { useEffect, useState } from 'react';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import {
   Box,
   Button,
@@ -113,7 +114,7 @@ export const SharedContent = ({ className }: SubscribedContentProps) => {
 
   const handleImageError = (e) => {
     e.target.onerror = null;
-    e.target.src = '/static/newdesign/images/materials/default-thumbnail-index.png';
+    e.target.src = defaultThumbnail;
   };
 
   return (

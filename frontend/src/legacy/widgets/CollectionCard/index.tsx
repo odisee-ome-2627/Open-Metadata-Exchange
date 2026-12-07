@@ -1,6 +1,7 @@
 import {
   Card, CardMedia, CardContent, Typography,
 } from '@mui/material';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import { sxStyles } from 'shared/theme/styles';
 import { Link } from 'react-router';
 
@@ -31,7 +32,7 @@ export function CollectionCard({ item }) {
   }
   const handleImageError = (e) => {
     e.target.onerror = null;
-    e.target.src = '/static/newdesign/images/materials/default-thumbnail-index.png';
+    e.target.src = defaultThumbnail;
   };
   return (
     <Link to={item.id !== '' && `/collection-details/${item.micrositeSlug}/${item.id}/resources`}>

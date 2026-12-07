@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { Link } from 'react-router';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import { memo } from 'react';
 import { SaveToLibraryButton } from 'features/SaveToLibrary';
 import {
@@ -33,7 +34,7 @@ export const CollectionItemCard = memo(({ collection, className, isNew = false }
       || educationLevels.includes('adult education')
     ) level.push('ContinuingEd');
   }
-  const handleImageError = (e) => { e.target.onerror = null; e.target.src = '/static/newdesign/images/materials/default-thumbnail-index.png'; };
+  const handleImageError = (e) => { e.target.onerror = null; e.target.src = defaultThumbnail; };
 
   return (
     <Box
