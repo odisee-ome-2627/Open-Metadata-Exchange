@@ -1,0 +1,37 @@
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { AppLink, Card } from '@/shared/ui';
+import { channelPath, displayName, resourceCount, type Channel } from '../model/channel';
+import { ChannelLogo } from './ChannelLogo';
+
+export function ChannelCard({ channel }: { channel: Channel }) {
+  return (
+    <Card
+      component="article"
+      sx={{
+        position: 'relative',
+        blockSize: '100%',
+        display: 'flex',
+        gap: 4,
+        alignItems: 'flex-start',
+        '&:hover': { borderColor: 'text.secondary' },
+      }}
+    >
+      <ChannelLogo channel={channel} />
+      <Stack spacing={1} sx={{ minInlineSize: 0 }}>
+        <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+          {/* The link covers the whole card, so the card is one large target with one name */}
+          <AppLink
+            to={channelPath(channel.slug)}
+            sx={{ '&::after': { content: '""', position: 'absolute', inset: 0 } }}
+          >
+            {displayName(channel.name)}
+          </AppLink>
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {resourceCount(channel.numCollections)}
+        </Typography>
+      </Stack>
+    </Card>
+  );
+}

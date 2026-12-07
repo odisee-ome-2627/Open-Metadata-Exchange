@@ -1,0 +1,41 @@
+import Box from '@mui/material/Box';
+import { useState } from 'react';
+import { logoSize, radius } from '@/shared/theme/tokens';
+import { initials, tileOf, type Channel } from '../model/channel';
+
+// Decorative: the name of the channel is next to it
+export function ChannelLogo({ channel }: { channel: Channel }) {
+  const [failed, setFailed] = useState(false);
+  const { bg, fg } = tileOf(channel.slug);
+  const showLogo = Boolean(channel.logo) && !failed;
+
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        flexShrink: 0,
+        inlineSize: logoSize,
+        blockSize: logoSize,
+        borderRadius: `${radius.md}px`,
+        backgroundColor: bg,
+        color: fg,
+        display: 'grid',
+        placeItems: 'center',
+        overflow: 'hidden',
+        typography: 'subtitle1',
+      }}
+    >
+      {showLogo ? (
+        <Box
+          component="img"
+          src={channel.logo ?? undefined}
+          alt=""
+          onError={() => setFailed(true)}
+          sx={{ inlineSize: '100%', blockSize: '100%', objectFit: 'contain' }}
+        />
+      ) : (
+        initials(channel.slug)
+      )}
+    </Box>
+  );
+}

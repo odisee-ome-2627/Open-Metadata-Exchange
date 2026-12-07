@@ -33,7 +33,7 @@ test('OME shows inside a DSpace page and its links stay under /ome', async ({ pa
   await expect(page).toHaveTitle('Home · OME');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
   await expect(page).toHaveURL(/\/ome\/explore$/);
-  await expect(ome(page).getByRole('heading', { name: 'Explore Learning Materials' })).toBeVisible();
+  await expect(ome(page).getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
 });
 
 test('the OME link in the menu of DSpace opens OME', async ({ page }) => {
@@ -45,8 +45,8 @@ test('the OME link in the menu of DSpace opens OME', async ({ page }) => {
 
 test('a deep link opens its page in DSpace', async ({ page }) => {
   await page.goto('/ome/explore');
-  await expect(ome(page).getByRole('heading', { name: 'Explore Learning Materials' })).toBeVisible({ timeout: 30_000 });
-  await expect(ome(page).getByRole('button', { name: 'Explore Microsite' }).first()).toBeVisible();
+  await expect(ome(page).getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible({ timeout: 30_000 });
+  await expect(ome(page).getByRole('listitem').first().getByRole('link')).toBeVisible();
 });
 
 test('OME stops on another DSpace page and starts again on the way back', async ({ page }) => {

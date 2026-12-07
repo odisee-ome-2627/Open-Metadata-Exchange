@@ -1,9 +1,9 @@
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: 'node e2e/serve.mjs',
+      startServerCommand: 'E2E_RECORDING=e2e/har/desktop/explore-lists-every-channel-of-the-node.har node e2e/serve.mjs',
       startServerReadyPattern: 'e2e server on',
-      url: ['http://localhost:4100/accessibility'],
+      url: ['http://localhost:4100/accessibility', 'http://localhost:4100/explore'],
       numberOfRuns: 5,
     },
     assert: {

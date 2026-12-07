@@ -5,6 +5,7 @@ import path from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
 const API_URL = process.env.E2E_API_URL;
+const RECORDING = process.env.E2E_RECORDING;
 // Set to /imls to serve the build the way a node does: Dockerfile-fe moves it from /static/ to
 // /imls/ and tells the app its base path. Paths outside it are not the app's on a node.
 const NODE_BASE = process.env.E2E_NODE_BASE;
@@ -61,6 +62,26 @@ function buildFile(urlPath) {
   return insideBuild && existsSync(file) && statSync(file).isFile() ? file : null;
 }
 
+// For Lighthouse, which has no Playwright to play a recording
+function recordedAnswers(file) {
+  const { entries } = JSON.parse(readFileSync(file, 'utf8')).log;
+  return new Map(entries.map(({ request, response }) => [`${request.method} ${new URL(request.url).pathname}${new URL(request.url).search}`, response]));
+}
+
+const answers = RECORDING ? recordedAnswers(RECORDING) : new Map();
+
+function answerFromRecording(request, response) {
+  const recorded = answers.get(`${request.method} ${request.url}`);
+  if (!recorded) {
+    response.writeHead(404);
+    response.end();
+    return;
+  }
+  const { text = '', encoding, mimeType } = recorded.content;
+  response.writeHead(recorded.status, { 'Content-Type': mimeType });
+  response.end(Buffer.from(text, encoding === 'base64' ? 'base64' : 'utf8'));
+}
+
 function proxyToApi(request, response) {
   const target = new URL(request.url, API_URL);
   const upstream = http.request(
@@ -87,8 +108,7 @@ http
         proxyToApi(request, response);
         return;
       }
-      response.writeHead(404);
-      response.end();
+      answerFromRecording(request, response);
       return;
     }
     const file = pathname.startsWith(PUBLIC_PATH) ? buildFile(pathname) : null;

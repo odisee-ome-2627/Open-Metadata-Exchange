@@ -1,22 +1,59 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
-import { expect, expectNoHorizontalScroll, test } from './fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { desktopRecording, expect, expectNoHorizontalScroll, test } from './fixtures';
 
 const WIDTHS = [320, 768, 1024];
-interface PageToCheck {
+const LEGACY_PAGES = [
+  '/',
+  '/search',
+  '/collection-details/ome.openstax/1/resources',
+  '/channels/ome.openstax/resources/1',
+  '/libraries/odisee',
+  '/my-library',
+];
+const EXPLORE_API = '**/api/imls/v2/explore-oer-exchange/';
+
+interface RebuiltPage {
+  name: string;
   path: string;
-  legacy?: true;
+  answerApi?: (page: Page) => Promise<unknown>;
+  // Visible only once the state is rendered, so the checks never run on a half-built page
+  ready: (page: Page) => Locator;
 }
 
-const PAGES: PageToCheck[] = [
-  { path: '/', legacy: true },
-  { path: '/explore', legacy: true },
-  { path: '/search', legacy: true },
-  { path: '/collection-details/ome.openstax/1/resources', legacy: true },
-  { path: '/channels/ome.openstax/resources/1', legacy: true },
-  { path: '/libraries/odisee', legacy: true },
-  { path: '/my-library', legacy: true },
-  { path: '/accessibility' },
+const REBUILT_PAGES: RebuiltPage[] = [
+  {
+    name: 'Explore with channels',
+    path: '/explore',
+    answerApi: (page) =>
+      page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node'), { url: EXPLORE_API }),
+    ready: (page) => page.getByRole('main').getByRole('listitem').getByRole('link').first(),
+  },
+  { name: 'Explore while loading', path: '/explore', ready: (page) => page.getByRole('status') },
+  {
+    name: 'Explore without channels',
+    path: '/explore',
+    answerApi: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ json: { sections: [] } })),
+    ready: (page) => page.getByText('No channels yet'),
+  },
+  {
+    name: 'Explore when the node fails',
+    path: '/explore',
+    // A 404, because the app retries a 5xx
+    answerApi: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
+    ready: (page) => page.getByRole('alert'),
+  },
+  {
+    name: 'Accessibility statement',
+    path: '/accessibility',
+    ready: (page) => page.getByRole('heading', { level: 1 }),
+  },
+  {
+    name: 'the error screen',
+    path: '/accessibility',
+    answerApi: (page) => page.route('**/assets/Accessibility-*.js', (route) => route.abort()),
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'This page could not be shown' }),
+  },
 ];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -24,8 +61,9 @@ async function hideLegacyPages(page: Page): Promise<void> {
   await page.addStyleTag({ content: '.ome-legacy { display: none !important; }' });
 }
 
-async function expectNoAxeViolations(page: Page, { legacy }: Pick<PageToCheck, 'legacy'> = {}): Promise<void> {
+async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promise<void> {
   const axe = new AxeBuilder({ page }).withTags(AXE_TAGS);
+  // The h1 of a legacy page is hidden with the rest of it
   if (legacy) axe.disableRules(['page-has-heading-one']);
   const { violations } = await axe.analyze();
   const summary = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`);
@@ -42,28 +80,27 @@ for (const width of WIDTHS) {
   test.describe(`${width} px wide`, () => {
     test.use({ viewport: { width, height: 800 } });
 
-    for (const { path, legacy } of PAGES) {
-      test(path, async ({ page }) => {
+    for (const path of LEGACY_PAGES) {
+      test(`the layout around ${path}`, async ({ page }) => {
         await page.goto(path);
         await expect(page.getByRole('main')).toBeVisible();
-        if (legacy) {
-          await expect(page.locator('.ome-legacy')).toBeAttached();
-          await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toHaveCount(0);
-          await hideLegacyPages(page);
-        } else {
-          await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        }
+        // Without this, the error screen of a broken legacy page would pass as its layout
+        await expect(page.locator('.ome-legacy')).toBeAttached();
+        await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toHaveCount(0);
+        await hideLegacyPages(page);
         await expectNoHorizontalScroll(page);
-        await expectNoAxeViolations(page, { legacy });
+        await expectNoAxeViolations(page, { legacy: true });
       });
     }
 
-    test('the error screen', async ({ page }) => {
-      await page.route('**/assets/Accessibility-*.js', (route) => route.abort());
-      await page.goto('/accessibility');
-      await expect(page.getByRole('heading', { level: 1, name: 'This page could not be shown' })).toBeVisible();
-      await expectNoHorizontalScroll(page);
-      await expectNoAxeViolations(page);
-    });
+    for (const { name, path, answerApi, ready } of REBUILT_PAGES) {
+      test(name, async ({ page }) => {
+        await answerApi?.(page);
+        await page.goto(path);
+        await expect(ready(page)).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await expectNoAxeViolations(page);
+      });
+    }
   });
 }

@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { oldRoutePaths, routes } from '@/shared/config/routes';
+import { BrowseRedirect } from './BrowseRedirect';
 import { AppLayout, type LayoutOptions } from './layout/AppLayout';
 import { LegacyPages } from './LegacyPages';
 import { OldRouteRedirect } from './OldRouteRedirect';
@@ -21,6 +22,11 @@ export const pageRoutes: RouteObject[] = [
     children: [
       ...oldRoutePaths.map((path) => ({ path, element: <OldRouteRedirect /> })),
       ...devRoutes,
+      {
+        path: routes.explore,
+        lazy: async () => ({ Component: (await import('@/pages/Explore')).ExplorePage }),
+      },
+      { path: routes.channels, element: <BrowseRedirect /> },
       {
         path: routes.accessibility,
         lazy: async () => ({ Component: (await import('@/pages/Accessibility')).AccessibilityPage }),

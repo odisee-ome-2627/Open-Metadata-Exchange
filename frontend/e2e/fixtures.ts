@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const RECORD = Boolean(process.env.E2E_API_URL);
 
-function desktopRecording(name: string): string {
+export function desktopRecording(name: string): string {
   return path.join(__dirname, 'har', 'desktop', `${name}.har`);
 }
 

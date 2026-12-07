@@ -14,6 +14,17 @@ export const routes = {
   devComponents: '/dev/components',
 } as const satisfies Record<string, `/${string}`>;
 
+// The search page of today reads its query from f.search. #346 decides the parameter of the new one.
+export function searchPath(query: string): string {
+  return `${routes.search}?${new URLSearchParams({ 'f.search': query })}`;
+}
+
+// Browse is part of Explore now. Its search box sent the query along, and that query goes to Search.
+export function browseRedirectPath(search: string): string {
+  const query = new URLSearchParams(search).get('f.search');
+  return query ? searchPath(query) : routes.explore;
+}
+
 // The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a trailing
 // slash, query or hash.
 const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/?#]+)\/?(?:[?#].*)?$/;
