@@ -49,6 +49,9 @@ test.describe(() => {
     await page.goto(OME_PAGE);
     await expect(ome(page)).toBeVisible();
     await expect(page).not.toHaveTitle('Example Library');
+    await expect(page.locator('.ome-legacy')).toBeVisible();
+    const omeStyles = page.locator('style[data-emotion^="ome"]');
+    const stylesBefore = await omeStyles.count();
     await page.evaluate(() => document.getElementById('ome')?.remove());
     await expect(ome(page)).toHaveCount(0);
     await expect(page).toHaveTitle('Example Library');
@@ -60,6 +63,18 @@ test.describe(() => {
       document.body.append(container);
     });
     await expect(ome(page)).toBeVisible();
+    await expect(page.locator('.ome-legacy')).toBeVisible();
+    expect(await omeStyles.count()).toBe(stylesBefore);
+  });
+});
+
+test.describe(() => {
+  test.use({ recordingOf: 'explore-lists-every-channel-of-the-node' });
+
+  test('a logo the API gives as a path comes from the node', async ({ page }) => {
+    const logo = page.waitForRequest('http://localhost:4100/api/imls/demo/odisee.svg');
+    await page.goto(`${OME_PAGE}/explore`);
+    await logo;
   });
 });
 
@@ -107,5 +122,11 @@ test.describe(() => {
     await expect(page.locator('#broken')).toHaveText(
       'OME could not start: the container needs data-base-path, the path of its page',
     );
+  });
+
+  test('a part of OME that does not load is shown in the page', async ({ page }) => {
+    await page.route('**/static/assets/app-*.js', (route) => route.abort());
+    await page.goto(OME_PAGE);
+    await expect(page.locator('#ome')).toContainText('OME could not start:');
   });
 });
