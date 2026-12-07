@@ -152,4 +152,18 @@ describe('setOldPagesApiUrl', () => {
     expect(data).toEqual({ logo: 'https://second.example/api/a.svg' });
     setOldPagesApiUrl('/');
   });
+
+  test('keeps the sub-path of a node given without a slash at the end', async () => {
+    setOldPagesApiUrl('https://host.example/ome');
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => ({
+      data: { logo: '/api/a.svg' },
+      status: 200,
+      statusText: '',
+      headers: {},
+      config,
+    }));
+    const { data } = await axios.get('/api/list', { adapter });
+    expect(data).toEqual({ logo: 'https://host.example/ome/api/a.svg' });
+    setOldPagesApiUrl('/');
+  });
 });
