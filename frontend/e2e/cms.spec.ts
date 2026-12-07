@@ -90,3 +90,22 @@ test.describe(() => {
     expect(savedBody).toEqual({ id: 1 });
   });
 });
+
+test.describe(() => {
+  test.use({ playRecordedApi: false });
+
+  test('a container without its page path says why OME did not start', async ({ page }) => {
+    await page.route('**/api/**', (route) => route.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }));
+    await page.goto(OME_PAGE);
+    await expect(ome(page)).toBeVisible();
+    await page.evaluate(() => {
+      const container = document.createElement('div');
+      container.dataset.ome = '';
+      container.id = 'broken';
+      document.body.append(container);
+    });
+    await expect(page.locator('#broken')).toHaveText(
+      'OME could not start: the container needs data-base-path, the path of its page',
+    );
+  });
+});

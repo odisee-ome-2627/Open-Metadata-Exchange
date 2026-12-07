@@ -10,6 +10,26 @@ function ome(page: Page) {
   return page.getByRole('region', { name: 'OME' });
 }
 
+// The node must answer: a page with only its static parts would pass without these checks
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('/api/imls/')) problems.push(`failed ${request.url()}`);
+  });
+  page.on('response', (response) => {
+    if (response.url().includes('/api/imls/') && response.status() >= 400) {
+      problems.push(`${response.status()} ${response.url()}`);
+    }
+  });
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
 test('OME shows inside a DSpace page and its links stay under /ome', async ({ page }) => {
   await page.goto('/ome');
   await expect(ome(page)).toBeVisible({ timeout: 30_000 });
@@ -22,6 +42,7 @@ test('OME shows inside a DSpace page and its links stay under /ome', async ({ pa
 test('a deep link opens its page in DSpace', async ({ page }) => {
   await page.goto('/ome/explore');
   await expect(ome(page).getByRole('heading', { name: 'Explore Learning Materials' })).toBeVisible({ timeout: 30_000 });
+  await expect(ome(page).getByRole('button', { name: 'Explore Microsite' }).first()).toBeVisible();
 });
 
 test('OME stops on another DSpace page and starts again on the way back', async ({ page }) => {
