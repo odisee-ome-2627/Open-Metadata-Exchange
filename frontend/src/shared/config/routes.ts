@@ -14,6 +14,13 @@ export const routes = {
   devComponents: '/dev/components',
 } as const satisfies Record<string, `/${string}`>;
 
+// The API gives every channel the id 0. The channel page of #344 drops the id from its URL.
+const CHANNEL_ID = '0';
+
+export function channelPath(slug: string): string {
+  return generatePath(routes.channelPage, { name: slug, id: CHANNEL_ID });
+}
+
 // The search page of today reads its query from f.search. #346 decides the parameter of the new one.
 export function searchPath(query: string): string {
   return `${routes.search}?${new URLSearchParams({ 'f.search': query })}`;
@@ -21,8 +28,13 @@ export function searchPath(query: string): string {
 
 // Browse is part of Explore now. Its search box sent the query along, and that query goes to Search.
 export function browseRedirectPath(search: string): string {
-  const query = new URLSearchParams(search).get('f.search');
-  return query ? searchPath(query) : routes.explore;
+  const params = new URLSearchParams(search);
+  const query = params.get('f.search');
+  if (query) return searchPath(query);
+  // Browse of one channel, from its Explore Microsite button
+  const tenant = params.get('tenant');
+  if (tenant) return channelPath(tenant);
+  return routes.explore;
 }
 
 // The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a trailing

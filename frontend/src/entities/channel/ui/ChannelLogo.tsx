@@ -5,9 +5,10 @@ import { initials, tileOf, type Channel } from '../model/channel';
 
 // Decorative: the name of the channel is next to it
 export function ChannelLogo({ channel }: { channel: Channel }) {
-  const [failed, setFailed] = useState(false);
+  // The address that failed, so a new logo from a refetch gets its own try
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { bg, fg } = tileOf(channel.slug);
-  const showLogo = Boolean(channel.logo) && !failed;
+  const showLogo = Boolean(channel.logo) && channel.logo !== failedLogo;
 
   return (
     <Box
@@ -30,7 +31,7 @@ export function ChannelLogo({ channel }: { channel: Channel }) {
           component="img"
           src={channel.logo ?? undefined}
           alt=""
-          onError={() => setFailed(true)}
+          onError={() => setFailedLogo(channel.logo ?? null)}
           sx={{ inlineSize: '100%', blockSize: '100%', objectFit: 'contain' }}
         />
       ) : (

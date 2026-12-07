@@ -2,23 +2,19 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useNavigate } from 'react-router';
+import { loadErrorMessage } from '@/api';
 import { ChannelCard, channelCount, useChannels } from '@/entities/channel';
 import { searchPath } from '@/shared/config/routes';
 import { cardMinWidth } from '@/shared/theme/tokens';
 import { EmptyState, ErrorState, LoadingState, PageHeader, SearchField } from '@/shared/ui';
 
 function ChannelList() {
-  const { data: channels, isPending, isError, refetch } = useChannels();
+  const { data: channels, isPending, isError, error, refetch } = useChannels();
+  const retry = () => void refetch();
 
   if (isPending) return <LoadingState title="Loading channels…" />;
-  if (isError) {
-    return (
-      <ErrorState
-        title="The channels could not be loaded"
-        message="Check your connection and try again."
-        onRetry={() => void refetch()}
-      />
-    );
+  if (!channels) {
+    return <ErrorState title="The channels could not be loaded" message={loadErrorMessage(error)} onRetry={retry} />;
   }
   if (channels.length === 0) {
     return (
@@ -30,6 +26,9 @@ function ChannelList() {
   }
   return (
     <Stack spacing={4}>
+      {isError && (
+        <ErrorState title="The list could not be refreshed" message={loadErrorMessage(error)} onRetry={retry} />
+      )}
       <Typography variant="body2" color="text.secondary">
         {channelCount(channels.length)}
       </Typography>

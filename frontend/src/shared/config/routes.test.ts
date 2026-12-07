@@ -1,5 +1,6 @@
 import {
   browseRedirectPath,
+  channelPath,
   oldRoutes,
   newPathForOldRoute,
   oldRoutePaths,
@@ -105,10 +106,15 @@ describe('searchPath', () => {
 describe('browseRedirectPath', () => {
   test.each([
     ['', '/explore'],
-    ['?tenant=ome.odisee', '/explore'],
+    ['?tenant=ome.odisee', '/collection-details/ome.odisee/0/resources'],
+    ['?tenant=ome.odisee&f.search=biology', '/search?f.search=biology'],
     ['?f.search=', '/explore'],
     ['?f.search=biology', '/search?f.search=biology'],
   ])('Browse with "%s" goes to %s', (search, path) => {
     expect(browseRedirectPath(search)).toBe(path);
   });
+});
+
+test('channelPath links to the channel page of today', () => {
+  expect(channelPath('ome.openstax')).toBe('/collection-details/ome.openstax/0/resources');
 });

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
+import { ApiError } from '@/api';
 import type * as ChannelModule from '@/entities/channel';
 import { useChannels, type Channel } from '@/entities/channel';
 import { ThemeWrapper } from '@/shared/testing/ThemeWrapper';
@@ -83,14 +84,28 @@ describe('ExplorePage', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  test('says when the channels could not be loaded, with a retry', async () => {
+  test('says when the channels could not be loaded and why, with a retry', async () => {
     const refetch = vi.fn();
-    answering({ isError: true, refetch });
+    answering({ isError: true, error: new ApiError('offline', { kind: 'network' }), refetch });
     renderExplore();
 
     expect(screen.getByRole('alert').textContent).toContain('The channels could not be loaded');
+    expect(screen.getByRole('alert').textContent).toContain('Check your connection');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  test('keeps the list when a refresh fails, and offers a retry', () => {
+    answering({
+      data: [openstax],
+      isError: true,
+      error: new ApiError('500', { kind: 'http', status: 500, body: null }),
+    });
+    renderExplore();
+
+    expect(screen.getByRole('alert').textContent).toContain('The list could not be refreshed');
+    expect(screen.getByRole('link', { name: 'OpenStax' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   test('the search opens Search with the query', async () => {

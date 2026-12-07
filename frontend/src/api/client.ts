@@ -2,6 +2,7 @@ import axios, { AxiosError, type AxiosInstance, type AxiosResponse } from 'axios
 
 const TIMEOUT_MS = 15_000;
 const FIRST_ERROR_STATUS = 400;
+const FIRST_SERVER_ERROR = 500;
 
 // http: the server answered with an error status. bad-response: it answered, but not with JSON,
 // such as the HTML page of a CMS. unknown: anything else, such as a bug in the request code.
@@ -29,6 +30,10 @@ export class ApiError extends Error {
 
 export function isHttpError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
   return error instanceof ApiError && error.kind === 'http';
+}
+
+export function isServerError(error: unknown): boolean {
+  return isHttpError(error) && error.status >= FIRST_SERVER_ERROR;
 }
 
 function describeRequest(config: { method?: string; url?: string } | undefined): string {
@@ -89,13 +94,20 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
 
 const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 
+// Null for a path that leaves the folder of the node, such as /\host/x or /../x
+function onNode(path: string, nodeUrl: URL): string | null {
+  const url = new URL(path.slice(1), nodeUrl);
+  return url.href.startsWith(nodeUrl.href) ? url.href : null;
+}
+
+// The API gives images as paths from the root of the node, such as /api/imls/demo/odisee.svg
 export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   if (Array.isArray(data)) return data.map((item) => imagesFromNode(item, nodeUrl));
   if (typeof data !== 'object' || data === null || Object.getPrototypeOf(data) !== Object.prototype) return data;
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => {
       if (IMAGE_FIELDS.has(key) && typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
-        return [key, new URL(value.slice(1), nodeUrl).href];
+        return [key, onNode(value, nodeUrl) ?? value];
       }
       return [key, imagesFromNode(value, nodeUrl)];
     }),

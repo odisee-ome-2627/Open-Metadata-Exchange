@@ -136,6 +136,12 @@ describe('imagesFromNode', () => {
     expect(imagesFromNode(blob, node)).toBe(blob);
   });
 
+  test('leaves a path alone that would leave the folder of the node', () => {
+    const ome = new URL('https://host.example/ome/');
+    const data = { logo: '/\\cdn.example/a.svg', thumbnail: '/../b.png' };
+    expect(imagesFromNode(data, ome)).toEqual(data);
+  });
+
   test('leaves full and protocol-relative URLs alone', () => {
     const data = { logo: 'https://cdn.example/a.svg', thumbnail: '//cdn.example/b.png' };
     expect(imagesFromNode(data, node)).toEqual(data);

@@ -1,15 +1,6 @@
 import type { Schemas } from '@/api';
 import { tile } from '@/shared/theme/tokens';
-import {
-  channelCount,
-  channelPath,
-  channelsOf,
-  displayName,
-  initials,
-  resourceCount,
-  tileOf,
-  type Channel,
-} from './channel';
+import { channelCount, channelsOf, displayName, initials, resourceCount, tileOf, type Channel } from './channel';
 
 const openstax: Channel = {
   name: 'OpenStax',
@@ -39,13 +30,13 @@ describe('channelsOf', () => {
     expect(channelsOf(answer)).toEqual([odisee, openstax]);
   });
 
-  test('gives no channels when the API has no channel section', () => {
-    expect(channelsOf(summary([]))).toEqual([]);
+  test('gives no channels for an empty channel section', () => {
+    expect(channelsOf(summary([{ type: 'Microsites', name: 'By Channels', data: [] }]))).toEqual([]);
   });
-});
 
-test('channelPath links to the channel page of today', () => {
-  expect(channelPath('ome.openstax')).toBe('/collection-details/ome.openstax/0/resources');
+  test('throws when the API has no channel section', () => {
+    expect(() => channelsOf(summary([]))).toThrow('no Microsites section');
+  });
 });
 
 test.each([

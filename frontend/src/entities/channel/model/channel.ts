@@ -1,27 +1,21 @@
-import { generatePath } from 'react-router';
 import type { Schemas } from '@/api';
-import { routes } from '@/shared/config/routes';
 import { tile } from '@/shared/theme/tokens';
 
 export type Channel = Schemas['ChannelSummaryData'];
 type ExploreItem = Schemas['ExploreSection']['data'][number];
 
-// The API gives every channel the id 0. The channel page of #344 drops the id from its URL.
-const CHANNEL_ID = '0';
 const CHANNEL_SECTION = 'Microsites';
 
 function isChannel(item: ExploreItem): item is Channel {
   return 'slug' in item;
 }
 
+// The node always sends the channel section, also without channels. Without it the API changed,
+// which must show as an error and not as a node without channels.
 export function channelsOf(summary: Schemas['ExploreSummary']): Channel[] {
-  return summary.sections
-    .filter((section) => section.type === CHANNEL_SECTION)
-    .flatMap((section) => section.data.filter(isChannel));
-}
-
-export function channelPath(slug: string): string {
-  return generatePath(routes.channelPage, { name: slug, id: CHANNEL_ID });
+  const section = summary.sections.find(({ type }) => type === CHANNEL_SECTION);
+  if (!section) throw new Error(`The Explore answer has no ${CHANNEL_SECTION} section`);
+  return section.data.filter(isChannel);
 }
 
 export function resourceCount(count: number): string {
