@@ -3,7 +3,7 @@ import { useApiClient, type Schemas } from '@/api';
 import type { SearchState } from '@/shared/config/routes';
 import { searchRequest, searchResultOf } from '../model/resource';
 
-// The newest resources of every channel when the query is empty
+// An empty query gives the newest resources of the selected channels, or of every channel
 export function useResources(search: SearchState, perPage?: number) {
   const client = useApiClient();
   return useQuery({
@@ -13,7 +13,7 @@ export function useResources(search: SearchState, perPage?: number) {
       const { data } = await client.get<Schemas['ChannelResourcesResponse']>(url, { params, signal });
       return searchResultOf(data);
     },
-    // Keeps the last results on screen while a new filter loads
+    // Keeps the last results on screen while a new search or filter loads
     placeholderData: keepPreviousData,
   });
 }

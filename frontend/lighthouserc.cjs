@@ -1,4 +1,4 @@
-// The API answers of the pages it measures
+// One recording per measured page that calls the API: serve.mjs exits on a request it has no answer for
 const RECORDINGS = [
   'home-shows-the-newest-resources-and-the-channels',
   'search-shows-the-results-for-the-query-of-the-url',

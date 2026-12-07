@@ -12,7 +12,7 @@ export interface LearnAboutTopic {
   links: { label: string; to: string }[];
 }
 
-// The My Library paths are those of the legacy My Library until #347 rebuilds it
+// Sub-paths of the legacy My Library routes in routeConfig.tsx: rename them together
 export const learnAbout: LearnAboutTopic[] = [
   {
     title: 'Share',

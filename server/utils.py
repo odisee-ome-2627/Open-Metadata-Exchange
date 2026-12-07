@@ -362,7 +362,7 @@ def dated(posts: Iterable[Post], channel: str) -> list[Post]:
 
 
 def matches(post: Post, words: list[str]) -> bool:
-    """True when every word is in the title or the text of the card, in any case."""
+    """True when each word is in the title or text, also inside a word, in any case."""
     text = f"{post.subject} {post.body}".casefold()
     return all(word in text for word in words)
 

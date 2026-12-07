@@ -33,7 +33,7 @@ test.describe('Navigation', () => {
   });
 });
 
-// Waits for the answers of the node, which would have no recorded answer if the test left first
+// A test that ends before these answers arrive leaves them out of its recording
 async function expectHomeLoaded(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'New resources' }).getByRole('article')).toHaveCount(3);
   await expect(page.getByRole('region', { name: 'Channels' }).getByRole('article')).toHaveCount(3);
@@ -176,7 +176,6 @@ test.describe('Search', () => {
     const openstax = page.getByRole('checkbox', { name: 'Metadata from OpenStax open textbooks (2)' });
     const filters = page.getByRole('button', { name: 'Filters' });
     if (testInfo.project.name === 'phone') {
-      // On a phone the filter is behind a button, so the results come first
       await expect(openstax).toBeHidden();
       await filters.click();
     } else {

@@ -6,7 +6,7 @@ export type CardListProps = Omit<BoxProps<'ul'>, 'component' | 'role'> & {
   inColumns?: boolean;
 };
 
-// A list of cards without bullets, one li per card
+// Each child must be an li
 export function CardList({ inColumns = false, sx, ...props }: CardListProps) {
   return (
     <Box
