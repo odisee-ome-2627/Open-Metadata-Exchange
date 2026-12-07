@@ -1,7 +1,3 @@
-// The design tokens of OME. The names follow the variables in Figma (page "4 · Iteratie"):
-// `color.brand` here is `color/brand` in Figma and `var(--ome-color-brand)` in its code view.
-// Every colour, size and font in the new app comes from this file, through the theme.
-
 export const color = {
   brand: '#1f6b45',
   brandStrong: '#175236',
