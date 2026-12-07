@@ -23,6 +23,7 @@ jobs:
       - id: build
         run: cd frontend && npm run build:prod
       - run: cd frontend && npm run e2e
+      # Also after failing e2e tests, so a PR shows both results
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: cd frontend && npm run lighthouse
       - if: always()

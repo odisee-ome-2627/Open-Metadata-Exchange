@@ -92,7 +92,7 @@ test.describe('Explore', () => {
       '/collection-details/ome.openstax/0/resources',
     );
     await expect(page.getByText('No resources yet')).toBeVisible();
-    // Its logo on the node does not load
+    // The recording answers the Odisee logo with a 404, so its card shows the initials
     const odisee = channels.filter({ hasText: 'Metadata from a DSpace repository' });
     await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);
@@ -110,7 +110,7 @@ test.describe('Explore', () => {
   });
 });
 
-test.describe('Browse is part of Explore', () => {
+test.describe('Old Browse URLs', () => {
   test('/channels opens Explore', async ({ page }) => {
     await page.goto('/channels');
     await expect(page).toHaveURL(/\/explore$/);

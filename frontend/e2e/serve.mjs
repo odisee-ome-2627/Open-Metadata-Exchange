@@ -67,8 +67,8 @@ const IMAGE_PATH = /\.(svg|png|jpe?g|gif|webp|ico)$/;
 // For Lighthouse, which has no Playwright to play a recording
 function recordedAnswers(file) {
   const { entries } = JSON.parse(readFileSync(file, 'utf8')).log;
-  // An error answer would let Lighthouse measure the error state of a page and pass
-  // A missing logo only shows initials, so images may fail
+  // An error answer would let Lighthouse measure the error state of a page and pass. Images may
+  // fail, because a channel without its logo shows its initials.
   const failed = entries.filter(({ request, response }) => response.status >= 400 && !IMAGE_PATH.test(new URL(request.url).pathname));
   if (failed.length > 0) {
     console.error(`${file} has error answers: ${failed.map(({ request }) => request.url).join(', ')}`);
@@ -89,7 +89,7 @@ function answerFromRecording(request, response) {
   if (!recorded) {
     console.error(`No recorded answer for ${request.method} ${request.url}`);
     // Without its data a page shows its error state, which Lighthouse would measure and pass
-    if (!IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
+    if (RECORDING && !IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
     response.writeHead(404);
     response.end();
     return;

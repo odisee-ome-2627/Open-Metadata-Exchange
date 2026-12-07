@@ -115,6 +115,6 @@ describe('browseRedirectPath', () => {
   });
 });
 
-test('channelPath links to the channel page of today', () => {
+test('channelPath links to the legacy channel page with the id 0', () => {
   expect(channelPath('ome.openstax')).toBe('/collection-details/ome.openstax/0/resources');
 });

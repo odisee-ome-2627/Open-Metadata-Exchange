@@ -28,8 +28,8 @@ export function channelCount(count: number): string {
   return count === 1 ? '1 channel' : `${count} channels`;
 }
 
-// The API gives the description of the newsgroup as its name, often with the address of the source.
-// A link inside the name of a link would read as a second link.
+// The API gives the description of the newsgroup as its name, often followed by the URL of the
+// source. In the name of the card link, a screen reader would read that address too.
 export function displayName({ name, slug }: Pick<Channel, 'name' | 'slug'>): string {
   return name.replace(/\s*https?:\/\/\S+/g, '').trim() || slug;
 }
@@ -42,7 +42,7 @@ export function initials(slug: string): string {
   return (first.charAt(0) + second.charAt(0)).toUpperCase();
 }
 
-// The same channel keeps the same colour on every page and every node
+// The same channel keeps the same color on every page and every node
 export function tileOf(slug: string): (typeof tile)[number] {
   const sum = [...slug].reduce((total, character) => total + character.charCodeAt(0), 0);
   return tile[sum % tile.length] ?? tile[0];

@@ -73,6 +73,8 @@ async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promi
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
+  // Never answered: the old pages stay in their loading state and throw nothing, and 'Explore while
+  // loading' depends on it. An answerApi route goes first, because a later route wins.
   await page.route('**/api/**', () => {});
 });
 

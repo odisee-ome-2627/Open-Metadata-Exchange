@@ -1,5 +1,3 @@
-"""Home shows the newest cards, Explore every channel, newest activity first."""
-
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
