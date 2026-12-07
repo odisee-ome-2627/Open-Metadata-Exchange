@@ -10,9 +10,9 @@ module.exports = {
     },
     assert: {
       assertions: {
-        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
-        'total-blocking-time': ['error', { maxNumericValue: 200 }],
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500, aggregationMethod: 'median-run' }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median-run' }],
+        'total-blocking-time': ['error', { maxNumericValue: 200, aggregationMethod: 'median-run' }],
       },
     },
     upload: { target: 'filesystem', outputDir: 'lighthouse' },
