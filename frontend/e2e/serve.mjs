@@ -88,6 +88,8 @@ function answerFromRecording(request, response) {
   const recorded = answers.get(`${request.method} ${request.url}`);
   if (!recorded) {
     console.error(`No recorded answer for ${request.method} ${request.url}`);
+    // Without its data a page shows its error state, which Lighthouse would measure and pass
+    if (!IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
     response.writeHead(404);
     response.end();
     return;
