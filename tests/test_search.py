@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 from fastapi.testclient import TestClient
 
-from server import utils
+from server import main, utils
 from server.main import app
 from server.schemas import ChannelSummary, Post
 
@@ -128,9 +128,67 @@ def test_per_page_limits_the_cards_but_not_the_count() -> None:
     assert resources["pagination"]["count"] == 3
 
 
-def test_per_page_out_of_range_is_refused() -> None:
-    response = client.get(SEARCH, params={"per_page": "0"})
+@pytest.mark.parametrize("per_page", ["0", "101"])
+def test_per_page_out_of_range_is_refused(per_page: str) -> None:
+    response = client.get(SEARCH, params={"per_page": per_page})
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_per_page_of_100_is_allowed() -> None:
+    assert client.get(SEARCH, params={"per_page": "100"}).status_code == HTTPStatus.OK
+
+
+def test_a_card_without_a_date_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    with_dates = utils.get_last_n_posts
+
+    def last_posts(slug: str, num: int = 3) -> list[Post]:
+        posts = list(with_dates(slug, num))
+        if slug == "ome.empty":
+            undated = a_post(slug, 1, ("No date", "A card without a date.", 1))
+            posts = [undated.model_copy(update={"date": None})]
+        return posts
+
+    monkeypatch.setattr(utils, "get_last_n_posts", last_posts)
+    assert "No date" not in titles(search({}))
+
+
+def test_a_channel_the_node_does_not_know_finds_nothing() -> None:
+    resources = search({"channel": "ome.gone"})
+    assert titles(resources) == []
+    assert resources["pagination"]["count"] == 0
+    assert counts(resources) == counts(search({}))
+
+
+def test_without_a_query_a_channel_counts_only_its_own_cards() -> None:
+    resources = search({"channel": "ome.openstax", "per_page": "1"})
+    assert titles(resources) == ["Biology 2e"]
+    assert resources["pagination"]["count"] == 2
+
+
+def test_every_card_shows_the_logo_of_its_channel() -> None:
+    _slug, _description, plugin = next(iter(utils.get_channels()))
+    items = search({})["items"]
+    assert items
+    assert {item["thumbnail"] for item in items} == {plugin.logo}
+
+
+def test_a_query_of_only_spaces_is_no_query(three_channels: list[int]) -> None:
+    assert search({"f.search": "   "}) == search({})
+    assert set(three_channels) == {30}
+
+
+def test_tenant_gives_the_cards_of_that_channel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+
+    def channel_resources(slug: str) -> object:
+        asked.append(slug)
+        return utils.search_resources("", [], 30)
+
+    monkeypatch.setattr(main, "get_channel_resources", channel_resources)
+    search({"tenant": "ome.openstax", "f.search": "python"})
+    assert asked == ["ome.openstax"]
 
 
 def test_without_a_query_it_reads_only_a_page_and_counts_every_card(

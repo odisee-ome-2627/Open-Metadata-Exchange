@@ -347,7 +347,17 @@ def get_channel_resources(
 # A search reads at most this many of the newest cards of each channel, one NNTP call
 # per card. Older cards are not found.
 SEARCH_DEPTH = 100
-NO_DATE = datetime.min.replace(tzinfo=UTC)
+
+
+def dated(posts: Iterable[Post], channel: str) -> list[Post]:
+    """The posts with a date, as a card without one cannot show when it was updated."""
+    with_date = []
+    for post in posts:
+        if post.date:
+            with_date.append(post)
+        else:
+            print(f"Skipping card {post.id} of {channel}: it has no date", flush=True)
+    return with_date
 
 
 def matches(post: Post, words: list[str]) -> bool:
@@ -374,11 +384,11 @@ def search_resources(
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = channel_plugin.logo
         if words:
-            newest = get_last_n_posts(slug, SEARCH_DEPTH)
+            newest = dated(get_last_n_posts(slug, SEARCH_DEPTH), slug)
             found[slug] = [post for post in newest if matches(post, words)]
             counts[slug] = len(found[slug])
         else:
-            found[slug] = list(get_last_n_posts(slug, per_page))
+            found[slug] = dated(get_last_n_posts(slug, per_page), slug)
             counts[slug] = channel_summary(slug).estimated_total_articles
         channel_filter.append(
             FilterItem(
@@ -395,7 +405,7 @@ def search_resources(
     ]
     shown = [post for slug in shown_channels for post in found[slug]]
     total = sum(counts[slug] for slug in shown_channels)
-    newest_first = sorted(shown, key=lambda post: post.date or NO_DATE, reverse=True)
+    newest_first = sorted(shown, key=attrgetter("date"), reverse=True)
     items = [post_to_details(post) for post in newest_first[:per_page]]
     for item in items:
         item.thumbnail = logos.get(item.site)
