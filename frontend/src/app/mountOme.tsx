@@ -7,8 +7,7 @@ import type { LayoutOptions } from './layout/AppLayout';
 interface CommonOptions {
   // The path the app lives under, such as /imls on a node or the page of the CMS.
   basePath?: string;
-  // Where the API of the node is, relative or absolute. Only the new code uses it: the old
-  // pages always call /api/ on the same host.
+  // Where the API of the node is, relative or absolute
   apiUrl?: string;
   // For a CMS page whose CSP only allows <style> tags with this nonce
   nonce?: string;

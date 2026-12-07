@@ -53,6 +53,8 @@ test.describe(() => {
     await expect(ome(page)).toHaveCount(0);
     await expect(page).toHaveTitle('Example Library');
     await page.evaluate(() => {
+      // Home adds a search to the URL, which the recording of Home does not have
+      history.replaceState(null, '', '/library/ome');
       const container = document.createElement('div');
       Object.assign(container.dataset, { ome: '', basePath: '/library/ome', nonce: 'e2e' });
       document.body.append(container);

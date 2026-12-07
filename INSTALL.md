@@ -122,8 +122,9 @@ script, the page only needs an element and a script tag:
 - OME calls the API of the node that served `ome.js`. Set `data-api-url` only for another node.
 - OME leaves the page around it alone: no header or footer of its own, nothing on `<body>`, and
   its styles stay inside the element. It loads nothing from other sites.
-- With a Content Security Policy, allow the node in `script-src`, `style-src` and
-  `connect-src`. OME adds `<style>` tags, so either allow `'unsafe-inline'` in `style-src` or
+- With a Content Security Policy, allow the node in `script-src`, `style-src`, `connect-src`
+  and `img-src`, plus `data:` in `img-src`. Thumbnails of other libraries can be on any site,
+  so add `https:` to `img-src` to show them. OME adds `<style>` tags, so either allow `'unsafe-inline'` in `style-src` or
   give the element `data-nonce` with the nonce of the page.
 - A page that adds the element later, such as a single-page app, works too: OME starts when the
   element appears and stops when it goes.
