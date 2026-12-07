@@ -1,5 +1,5 @@
-import { AxiosError, AxiosHeaders, CanceledError, type InternalAxiosRequestConfig } from 'axios';
-import { ApiError, createApiClient, imagesFromNode, toApiError } from './client';
+import axios, { AxiosError, AxiosHeaders, CanceledError, type InternalAxiosRequestConfig } from 'axios';
+import { ApiError, createApiClient, imagesFromNode, setOldPagesApiUrl, toApiError } from './client';
 import { shouldRetry } from './queryClient';
 
 const config: InternalAxiosRequestConfig = { headers: new AxiosHeaders(), method: 'get', url: '/api/list' };
@@ -116,8 +116,40 @@ describe('imagesFromNode', () => {
     });
   });
 
+  test('keeps the path of a node behind a sub-path', () => {
+    expect(imagesFromNode({ logo: '/api/a.svg' }, new URL('https://host.example/ome/'))).toEqual({
+      logo: 'https://host.example/ome/api/a.svg',
+    });
+  });
+
+  test('leaves other values and other kinds of answer alone', () => {
+    expect(imagesFromNode(null, node)).toBeNull();
+    expect(imagesFromNode('<html>', node)).toBe('<html>');
+    expect(imagesFromNode({ logo: 123 }, node)).toEqual({ logo: 123 });
+    const blob = new Blob(['x']);
+    expect(imagesFromNode(blob, node)).toBe(blob);
+  });
+
   test('leaves full and protocol-relative URLs alone', () => {
     const data = { logo: 'https://cdn.example/a.svg', thumbnail: '//cdn.example/b.png' };
     expect(imagesFromNode(data, node)).toEqual(data);
+  });
+});
+
+describe('setOldPagesApiUrl', () => {
+  test('the last node counts, with one interceptor', async () => {
+    setOldPagesApiUrl('https://first.example/');
+    setOldPagesApiUrl('https://second.example/');
+    expect(axios.defaults.baseURL).toBe('https://second.example/');
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => ({
+      data: { logo: '/api/a.svg' },
+      status: 200,
+      statusText: '',
+      headers: {},
+      config,
+    }));
+    const { data } = await axios.get('/api/list', { adapter });
+    expect(data).toEqual({ logo: 'https://second.example/api/a.svg' });
+    setOldPagesApiUrl('/');
   });
 });
