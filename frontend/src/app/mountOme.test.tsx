@@ -55,6 +55,12 @@ describe('mountOme', () => {
     };
   }
 
+  test('accepts an empty cmsUrl in a CMS page, as a missing data attribute gives', async () => {
+    const { container, stop } = await mount({ embedded: true, cmsUrl: undefined });
+    expect(within(container).getByRole('region', { name: 'OME' })).toBeTruthy();
+    stop();
+  });
+
   test('on its own the footer links to a valid cmsUrl', async () => {
     const { container, stop } = await mount({ cmsUrl: 'https://library.example' });
     const link = within(container).getByRole('link', { name: 'Back to the library website' });

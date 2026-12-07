@@ -11,20 +11,22 @@ interface CommonOptions {
   apiUrl?: string;
 }
 
-// Inside a CMS page (embedded) there is no footer, so no link to the CMS either.
-export type MountOptions = CommonOptions & ({ embedded: true } | { embedded?: false; cmsUrl?: string });
+// Like LayoutOptions, with embedded optional. Inside a CMS page there is no footer, so no cmsUrl.
+export type MountOptions = CommonOptions &
+  ({ embedded: true; cmsUrl?: undefined } | { embedded?: false; cmsUrl?: string });
 
 // Throws on a value that would otherwise be ignored without a word: the options may come
 // from plain JavaScript on a CMS page or from data attributes.
 function layoutFrom(options: MountOptions): LayoutOptions {
   const embedded = options.embedded ?? false;
   if (typeof embedded !== 'boolean') throw new Error(`mountOme: embedded must be true or false, got "${embedded}"`);
+  const cmsUrl = 'cmsUrl' in options ? options.cmsUrl : undefined;
   if (embedded) {
-    if ('cmsUrl' in options)
+    if (cmsUrl !== undefined) {
       throw new Error('mountOme: cmsUrl has no use with embedded, a CMS page has no footer of OME');
+    }
     return { embedded };
   }
-  const cmsUrl = 'cmsUrl' in options ? options.cmsUrl : undefined;
   if (cmsUrl !== undefined && !isWebUrl(cmsUrl)) {
     throw new Error(`mountOme: cmsUrl must be a full http(s) URL, got "${cmsUrl}"`);
   }

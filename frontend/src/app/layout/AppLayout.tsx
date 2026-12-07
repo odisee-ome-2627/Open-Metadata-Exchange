@@ -14,7 +14,7 @@ const MAIN_ID = 'ome-main';
 
 // Inside a CMS page the CMS shows its own header and footer, so the app shows none (#341).
 // On its own, the footer can link to the site of the library (cmsUrl).
-export type LayoutOptions = { embedded: true } | { embedded: false; cmsUrl?: string };
+export type LayoutOptions = { embedded: true; cmsUrl?: undefined } | { embedded: false; cmsUrl?: string };
 
 function Band({ children, border }: { children: ReactNode; border?: 'top' | 'bottom' }) {
   return (
@@ -44,8 +44,7 @@ function useRestoreTitleOnUnmount() {
   }, []);
 }
 
-export function AppLayout(options: LayoutOptions) {
-  const { embedded } = options;
+export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
   const { pathname } = useLocation();
   const page = pageFor(pathname);
   const mainRef = useRef<HTMLElement>(null);
@@ -87,7 +86,7 @@ export function AppLayout(options: LayoutOptions) {
       </Box>
       {!embedded && (
         <Band border="top">
-          <SiteFooter nodeHost={nodeHost} cmsUrl={options.embedded ? undefined : options.cmsUrl} />
+          <SiteFooter nodeHost={nodeHost} cmsUrl={cmsUrl} />
         </Band>
       )}
     </Box>
