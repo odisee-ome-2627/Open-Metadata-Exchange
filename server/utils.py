@@ -6,7 +6,7 @@ from operator import attrgetter
 from pydantic import ValidationError
 
 from server.get_ome_plugins import get_ome_plugins
-from server.ome_node import channel_summary, get_last_n_posts
+from server.ome_node import ChannelNotFoundError, channel_summary, get_last_n_posts
 from server.ome_node import channels as channels_on_inn
 from server.ome_node import plugin as site_plugin
 from server.plugins.ome_plugin import EducationResource, OMEPlugin
@@ -33,6 +33,7 @@ from server.schemas import (
     SortOption,
     UserInfo,
 )
+from server.subscriptions import Subscription
 
 sort_options = [
     SortOption(name="Relevance", slug="search"),
@@ -219,7 +220,11 @@ def browse_results(sortby: str = "timestamp", per_page: int = 10) -> BrowseRespo
 
 
 def get_channel_summary(
-    channel_slug: str, _per_page: int = 3, _sortby: str = "timestamp"
+    channel_slug: str,
+    _per_page: int = 3,
+    _sortby: str = "timestamp",
+    *,
+    subscribed: bool = False,
 ) -> ChannelSummaryResponse:
     plugin = site_plugin
     plugin_by_slug = {slug: plugin for slug, _description, plugin in get_channels()}
@@ -247,11 +252,98 @@ def get_channel_summary(
             numAlerts=0,
             numResources=100,
             numSubscribers=0,
-            subscribed=False,
+            subscribed=subscribed,
             thumbnail=channel_plugin.logo if channel_plugin else "",
             updatedOn=datetime.now(tz=UTC),
         ),
         response=ResponseCode(code=200, message="Successful operation"),
+        userInfo=UserInfo(
+            email=plugin.librarian_contact, isAuthenticated=True, name=""
+        ),
+        clientInfo=ClientInfo(name=plugin.site_name, slug=tenant_slug),
+    )
+
+
+def subscribed_collections(
+    subscriptions: list[Subscription],
+    *,
+    page: int = 1,
+    per_page: int = 9,
+    search: str = "",
+    channels: list[str] | None = None,
+) -> BrowseResponse:
+    """The subscribed channels as the "Subscribed Content" tab of My Library reads them.
+
+    `search` keeps the channels whose name contains it, `channels` keeps only those
+    channels (the `tenant` filter of the tab). A channel that is gone from INN
+    shows with 0 resources, so the librarian can still unsubscribe.
+    """
+    plugin = site_plugin
+    known = {slug: (description, p) for slug, description, p in get_channels()}
+    plugin_by_slug = {slug: p for slug, (_description, p) in known.items()}
+
+    def name_of(channel: str) -> str:
+        # A channel of another node has no plugin here: show its newsgroup name
+        return known[channel][0] if channel in known else channel
+
+    kept = [
+        subscription
+        for subscription in subscriptions
+        if (not channels or subscription.channel in channels)
+        and search.casefold()
+        in f"{subscription.channel} {name_of(subscription.channel)}".casefold()
+    ]
+    start = (page - 1) * per_page
+    items = []
+    for subscription in kept[start : start + per_page]:
+        channel = subscription.channel
+        channel_plugin = plugin_by_slug.get(channel)
+        try:
+            num_resources = channel_summary(channel).estimated_total_articles
+        except ChannelNotFoundError:
+            num_resources = 0
+        items.append(
+            ResourceSummaryData(
+                id=0,
+                name=name_of(channel),
+                abstract="",
+                isShared=True,
+                educationLevels=[],
+                micrositeName=channel_plugin.site_name if channel_plugin else channel,
+                micrositeSlug=channel,
+                channel=channel,
+                numAlerts=0,
+                numResources=num_resources,
+                numSubscribers=0,
+                subscribed=True,
+                thumbnail=channel_plugin.logo if channel_plugin else "",
+                updatedOn=subscription.since,
+            )
+        )
+
+    tenant_slug = next(iter(plugin.newsgroups.keys()))
+    return BrowseResponse(
+        collections=Collections(
+            items=items,
+            filters=[],
+            sortBy="timestamp",
+            sortByOptions=sort_options,
+            pagination=PaginationOptions(
+                count=len(kept),
+                numPages=math.ceil(len(kept) / per_page),
+                page=page,
+                perPage=per_page,
+                perPageOptions=[9, 18, 36],
+            ),
+        ),
+        response=ResponseCodeExtended(
+            code=200,
+            message="Successful operation",
+            tenant=tenant_slug,
+            request_schema=tenant_slug,
+            all_tenants=True,
+            shared_only=True,
+        ),
         userInfo=UserInfo(
             email=plugin.librarian_contact, isAuthenticated=True, name=""
         ),
