@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { useResources } from '@/entities/resource';
 import { routes, searchPath } from '@/shared/config/routes';
-import { iconSize } from '@/shared/theme/tokens';
+import { iconSize, textMeasure } from '@/shared/theme/tokens';
 import { AppLink, Card, CardList, EmptyState, ErrorState, LoadingState, SearchField } from '@/shared/ui';
 import { ChannelList } from '@/widgets/ChannelList';
 import { ResourceList } from '@/widgets/ResourceList';
@@ -105,7 +105,7 @@ export function HomePage() {
           Just shared
         </Typography>
         <Typography variant="h1">What’s new in OME</Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ maxInlineSize: '40rem' }}>
+        <Typography variant="body1" color="text.secondary" sx={{ maxInlineSize: textMeasure }}>
           Add channels and resources to your library from the libraries sharing metadata on the Open Metadata Exchange
           (OME).
         </Typography>

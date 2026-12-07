@@ -7,12 +7,10 @@ import { useLocation, useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { searchStatus, useResources } from '@/entities/resource';
 import { searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
-import { iconSize, targetSize } from '@/shared/theme/tokens';
+import { filterWidth, iconSize, targetSize } from '@/shared/theme/tokens';
 import { Button, EmptyState, ErrorState, PageHeader, SearchField } from '@/shared/ui';
 import { ResourceList } from '@/widgets/ResourceList';
 import { ChannelFilter } from './ChannelFilter';
-
-const FILTER_WIDTH = 260;
 
 interface SearchResultsProps {
   search: SearchState;
@@ -61,7 +59,7 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
       sx={{
         display: 'grid',
         gap: 6,
-        gridTemplateColumns: { xs: '1fr', md: `${FILTER_WIDTH}px minmax(0, 1fr)` },
+        gridTemplateColumns: { xs: '1fr', md: `${filterWidth}px minmax(0, 1fr)` },
         alignItems: 'start',
       }}
     >
