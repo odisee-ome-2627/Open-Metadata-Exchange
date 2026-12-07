@@ -102,9 +102,7 @@ function collectPageErrors(page: Page): string[] {
 }
 
 export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean; recordingOf: string | null }>({
-  // For tests whose page throws: broken today, fed an empty API answer, or without its code.
   allowPageErrors: [false, { option: true }],
-  // Off for tests that answer the API themselves and need no recording.
   playRecordedApi: [true, { option: true }],
   // Plays the recording of a desktop test with this name, for a test that only checks the same page elsewhere
   recordingOf: [null, { option: true }],

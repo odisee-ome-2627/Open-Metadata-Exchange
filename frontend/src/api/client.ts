@@ -117,7 +117,6 @@ export function setOldPagesApiUrl(apiUrl: string): void {
   }));
 }
 
-// The one HTTP client of the new app. Only the query hooks use it, never a component.
 // The tenant comes from the hostname of the node (#298), so no tenant header is sent.
 export function createApiClient(baseURL: string): AxiosInstance {
   const client = axios.create({

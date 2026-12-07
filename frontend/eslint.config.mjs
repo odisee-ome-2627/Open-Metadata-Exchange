@@ -9,12 +9,10 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// The new app: everything in src/ outside src/legacy.
 const NEW_CODE = ['src/**/*.{ts,tsx}'];
 const LEGACY_CODE = ['src/legacy/**'];
 const NODE_CODE = ['vite.config.ts', 'playwright.config.ts', 'e2e/**/*.ts'];
 
-// Styles come from the theme: no style prop and no colour outside the tokens.
 const NO_STYLE_PROP = {
   selector: "JSXAttribute[name.name='style']",
   message: 'Style with the sx prop and the theme, not with style.',
@@ -91,7 +89,7 @@ export default defineConfig([
   },
   { ...prettier, files: NEW_CODE, ignores: LEGACY_CODE },
 
-  // The pages of today: only the rules that catch real bugs, until each page is rebuilt.
+  // The legacy pages: only the rules that catch real bugs, until each page is rebuilt.
   {
     files: ['src/legacy/**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser, globals: globals.browser },

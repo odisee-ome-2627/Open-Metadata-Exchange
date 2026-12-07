@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-// Fails the build when a new DSpace version moved the place where OME goes
 function insert(file, anchor, before, after = '') {
   const text = readFileSync(file, 'utf8');
   if (!text.includes(anchor)) throw new Error(`${file} changed: "${anchor.trim()}" not found`);

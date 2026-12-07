@@ -1,5 +1,3 @@
-# The DSpace UI with one extra page, /ome, where OME runs, and a link to it in the menu. Built from the DSpace source, as a
-# library builds its own theme.
 ARG DSPACE_VERSION=dspace-10.1
 
 FROM docker.io/node:22-alpine AS build
