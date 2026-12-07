@@ -26,9 +26,8 @@ to restart the containers, not rebuild them. The contents of the file should loo
     "hostname": "nntp.ome.acme.org",
     "peers": [
         {
-            "name": "WIDGET Org",
-            "dns_name": "nntp.ome.widget.org",
-            "incoming_ip": "172.21.0.1"
+            "name": "widget",
+            "dns_name": "nntp.ome.widget.org"
         }
     ],
 
@@ -50,9 +49,10 @@ to restart the containers, not rebuild them. The contents of the file should loo
 | organization               | Name of your organization                    |                                                                        |
 | hostname                   | publicly resolvable hostname                 |                                                                        |
 | peers                      | List of peers                                | At least one, preferably two                                           |
-| peers[i].name              | Org name of the peer                         |                                                                        |
+| peers[i].name              | Short name of the peer                       | One word: letters, digits, `-`, `_` or `.`. INN refuses a space.       |
 | peers[i].dns\_name         | hostname of the peer                         |                                                                        |
-| peers[i].incoming\_ip      | IP address.[^1]                              | The IP address of the peer you want to allow to connect.               |
+| peers[i].port              | optional                                     | Port to send articles to. Default 119                                  |
+| peers[i].incoming\_ip      | optional, IP address                         | Only when the peer connects from another address than its `dns_name`, for example behind a NAT gateway. Ask the peer.[^1] |
 | nntp\_user                 |                                              | The username/password that the FastAPI backend uses to connect to NNTP |
 | nntp\_user.username        | username                                     |                                                                        |
 | nntp\_user.password        | password                                     |                                                                        |
