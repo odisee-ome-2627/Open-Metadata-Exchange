@@ -12,11 +12,9 @@ import { usePageFocus } from './usePageFocus';
 // Unique, because a CMS page may have its own element with the id main
 const MAIN_ID = 'ome-main';
 
-export interface LayoutOptions {
-  // Inside a CMS page: the CMS shows its own header and footer, so the app shows none (#341)
-  embedded: boolean;
-  cmsUrl?: string;
-}
+// Inside a CMS page the CMS shows its own header and footer, so the app shows none (#341).
+// On its own, the footer can link to the site of the library (cmsUrl).
+export type LayoutOptions = { embedded: true } | { embedded: false; cmsUrl?: string };
 
 function Band({ children, border }: { children: ReactNode; border?: 'top' | 'bottom' }) {
   return (
@@ -46,7 +44,8 @@ function useRestoreTitleOnUnmount() {
   }, []);
 }
 
-export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
+export function AppLayout(options: LayoutOptions) {
+  const { embedded } = options;
   const { pathname } = useLocation();
   const page = pageFor(pathname);
   const mainRef = useRef<HTMLElement>(null);
@@ -87,7 +86,7 @@ export function AppLayout({ embedded, cmsUrl }: LayoutOptions) {
       </Box>
       {!embedded && (
         <Band border="top">
-          <SiteFooter nodeHost={nodeHost} cmsUrl={cmsUrl} />
+          <SiteFooter nodeHost={nodeHost} cmsUrl={options.embedded ? undefined : options.cmsUrl} />
         </Band>
       )}
     </Box>

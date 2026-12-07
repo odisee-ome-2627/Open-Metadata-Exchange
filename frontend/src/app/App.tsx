@@ -7,13 +7,14 @@ import { createOmeTheme } from '@/shared/theme';
 import type { LayoutOptions } from './layout/AppLayout';
 import { createAppRouter } from './router';
 
-export interface AppProps extends LayoutOptions {
+export interface AppProps {
   basePath: string;
   apiUrl: string;
+  layout: LayoutOptions;
 }
 
-export function App({ basePath, apiUrl, embedded, cmsUrl }: AppProps) {
-  const [router] = useState(() => createAppRouter(basePath, { embedded, cmsUrl }));
+export function App({ basePath, apiUrl, layout }: AppProps) {
+  const [router] = useState(() => createAppRouter(basePath, layout));
   const [theme] = useState(createOmeTheme);
   return (
     <ThemeProvider theme={theme}>
