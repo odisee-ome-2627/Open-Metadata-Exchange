@@ -1,5 +1,5 @@
 import { AxiosError, AxiosHeaders, CanceledError, type InternalAxiosRequestConfig } from 'axios';
-import { ApiError, createApiClient, toApiError } from './client';
+import { ApiError, createApiClient, imagesFromNode, toApiError } from './client';
 import { shouldRetry } from './queryClient';
 
 const config: InternalAxiosRequestConfig = { headers: new AxiosHeaders(), method: 'get', url: '/api/list' };
@@ -102,5 +102,22 @@ describe('shouldRetry', () => {
 
   test('stops after two retries', () => {
     expect(shouldRetry(2, new ApiError('x', { kind: 'timeout' }))).toBe(false);
+  });
+});
+
+describe('imagesFromNode', () => {
+  const node = new URL('https://node.example/');
+
+  test('puts the node in front of image paths, at any depth', () => {
+    const data = { logo: '/api/a.svg', items: [{ thumbnail: '/api/b.png', title: '/not/an/image' }] };
+    expect(imagesFromNode(data, node)).toEqual({
+      logo: 'https://node.example/api/a.svg',
+      items: [{ thumbnail: 'https://node.example/api/b.png', title: '/not/an/image' }],
+    });
+  });
+
+  test('leaves full and protocol-relative URLs alone', () => {
+    const data = { logo: 'https://cdn.example/a.svg', thumbnail: '//cdn.example/b.png' };
+    expect(imagesFromNode(data, node)).toEqual(data);
   });
 });

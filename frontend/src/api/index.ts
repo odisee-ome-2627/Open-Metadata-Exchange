@@ -1,7 +1,7 @@
 import type { components } from './schema';
 
 export { ApiProvider, useApiClient, type ApiProviderProps } from './ApiProvider';
-export { ApiError, type ApiErrorKind } from './client';
+export { ApiError, setOldPagesApiUrl, type ApiErrorKind } from './client';
 export type { components, paths } from './schema';
 
 export type Schemas = components['schemas'];

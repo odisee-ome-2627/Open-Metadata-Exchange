@@ -53,6 +53,13 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'build',
     emptyOutDir: true,
+    rolldownOptions: {
+      input: { index: 'index.html', ome: 'src/embed.ts' },
+      output: {
+        // A CMS page loads ome.js by a fixed name, the other files keep a hash
+        entryFileNames: (chunk) => (chunk.name === 'ome' ? 'ome.js' : 'assets/[name]-[hash].js'),
+      },
+    },
   },
   experimental: {
     // Files that JavaScript loads (the chunks of the old pages and their CSS) are found next to

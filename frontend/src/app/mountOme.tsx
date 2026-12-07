@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { setOldPagesApiUrl } from '@/api';
 import { App } from './App';
 import type { LayoutOptions } from './layout/AppLayout';
 
@@ -9,6 +10,8 @@ interface CommonOptions {
   // Where the API of the node is, relative or absolute. Only the new code uses it: the old
   // pages always call /api/ on the same host.
   apiUrl?: string;
+  // For a CMS page whose CSP only allows <style> tags with this nonce
+  nonce?: string;
 }
 
 export type MountOptions = CommonOptions &
@@ -38,14 +41,15 @@ function isWebUrl(value: string): boolean {
 // Starts the app inside the given element, so a CMS page can host it (#341). It renders only
 // there, but its styles go to <head> and the popups of the new pages to <body>.
 export function mountOme(container: HTMLElement, options: MountOptions = {}): () => void {
-  const { basePath = '/', apiUrl = '/' } = options;
+  const { basePath = '/', apiUrl = '/', nonce } = options;
   // The router matches no route at all for a base path without its leading slash
   if (!basePath.startsWith('/')) throw new Error(`mountOme: basePath must start with /, got "${basePath}"`);
   const layout = layoutFrom(options);
+  setOldPagesApiUrl(apiUrl);
   const root = createRoot(container);
   root.render(
     <StrictMode>
-      <App basePath={basePath} apiUrl={apiUrl} layout={layout} />
+      <App basePath={basePath} apiUrl={apiUrl} layout={layout} nonce={nonce} />
     </StrictMode>,
   );
   return () => root.unmount();

@@ -1,3 +1,5 @@
+import createCache from '@emotion/cache';
+import { CacheProvider } from '@emotion/react';
 import ScopedCssBaseline from '@mui/material/ScopedCssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { useState } from 'react';
@@ -11,18 +13,23 @@ export interface AppProps {
   basePath: string;
   apiUrl: string;
   layout: LayoutOptions;
+  nonce?: string;
 }
 
-export function App({ basePath, apiUrl, layout }: AppProps) {
+export function App({ basePath, apiUrl, layout, nonce }: AppProps) {
   const [router] = useState(() => createAppRouter(basePath, layout));
   const [theme] = useState(createOmeTheme);
+  // Its own key, so a CMS page that also uses Emotion keeps its styles apart
+  const [styleCache] = useState(() => createCache({ key: 'ome', nonce }));
   return (
-    <ThemeProvider theme={theme}>
-      <ScopedCssBaseline>
-        <ApiProvider apiUrl={apiUrl}>
-          <RouterProvider router={router} />
-        </ApiProvider>
-      </ScopedCssBaseline>
-    </ThemeProvider>
+    <CacheProvider value={styleCache}>
+      <ThemeProvider theme={theme}>
+        <ScopedCssBaseline>
+          <ApiProvider apiUrl={apiUrl}>
+            <RouterProvider router={router} />
+          </ApiProvider>
+        </ScopedCssBaseline>
+      </ThemeProvider>
+    </CacheProvider>
   );
 }

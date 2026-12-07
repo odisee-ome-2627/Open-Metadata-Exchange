@@ -28,6 +28,8 @@ const CONTENT_TYPES = {
 function sendFile(response, file) {
   response.writeHead(200, {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
+    // As nginx on a node: a CMS page on another origin loads ome.js as a module
+    'Access-Control-Allow-Origin': '*',
   });
   createReadStream(file).pipe(response);
 }
