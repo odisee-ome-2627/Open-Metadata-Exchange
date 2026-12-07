@@ -1,10 +1,8 @@
-import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { loadErrorMessage } from '@/api';
 import { ChannelCard, channelCount, useChannels } from '@/entities/channel';
-import { cardMinWidth } from '@/shared/theme/tokens';
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
+import { CardList, EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 
 function ChannelList() {
   const { data: channels, isPending, isError, error, refetch } = useChannels();
@@ -30,25 +28,13 @@ function ChannelList() {
       <Typography variant="body2" color="text.secondary">
         {channelCount(channels.length)}
       </Typography>
-      <Box
-        component="ul"
-        // Safari drops the list role of a list without bullets
-        role="list"
-        sx={{
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-          display: 'grid',
-          gap: 4,
-          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${cardMinWidth}px), 1fr))`,
-        }}
-      >
+      <CardList inColumns>
         {channels.map((channel) => (
           <li key={channel.slug}>
             <ChannelCard channel={channel} />
           </li>
         ))}
-      </Box>
+      </CardList>
     </Stack>
   );
 }
