@@ -1,9 +1,18 @@
+// The API answers of the pages it measures
+const RECORDINGS = [
+  'home-shows-the-newest-resources-and-the-channels',
+  'search-shows-the-results-for-the-query-of-the-url',
+  'explore-lists-every-channel-of-the-node',
+].map((name) => `e2e/har/desktop/${name}.har`);
+
+// Lighthouse measures in a lab, so it has no INP. Total blocking time is its stand-in for INP:
+// both grow with long tasks on the main thread.
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: 'E2E_RECORDING=e2e/har/desktop/explore-lists-every-channel-of-the-node.har node e2e/serve.mjs',
+      startServerCommand: `E2E_RECORDING=${RECORDINGS.join(',')} node e2e/serve.mjs`,
       startServerReadyPattern: 'e2e server on',
-      url: ['http://localhost:4100/accessibility', 'http://localhost:4100/explore'],
+      url: ['/', '/search?q=biology', '/explore', '/accessibility'].map((path) => `http://localhost:4100${path}`),
       numberOfRuns: 5,
     },
     assert: {

@@ -6,7 +6,8 @@ import { createGzip } from 'node:zlib';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
 const API_URL = process.env.E2E_API_URL;
-const RECORDING = process.env.E2E_RECORDING;
+// One or more HAR files, separated by commas
+const RECORDINGS = process.env.E2E_RECORDING?.split(',').filter(Boolean) ?? [];
 // Set to /imls to serve the build the way a node does: Dockerfile-fe moves it from /static/ to
 // /imls/ and tells the app its base path. Paths outside it are not the app's on a node.
 const NODE_BASE = process.env.E2E_NODE_BASE;
@@ -82,21 +83,20 @@ function recordedAnswers(file) {
     console.error(`${file} has error answers: ${failed.map(({ request }) => request.url).join(', ')}`);
     process.exit(1);
   }
-  return new Map(
-    entries.map(({ request, response }) => {
-      const { pathname, search } = new URL(request.url);
-      return [`${request.method} ${pathname}${search}`, response];
-    }),
-  );
+  return entries.map(({ request, response }) => {
+    const { pathname, search } = new URL(request.url);
+    return [`${request.method} ${pathname}${search}`, response];
+  });
 }
 
-const answers = RECORDING ? recordedAnswers(RECORDING) : new Map();
+const answers = new Map(RECORDINGS.flatMap(recordedAnswers));
 
 function answerFromRecording(request, response) {
   const recorded = answers.get(`${request.method} ${request.url}`);
   if (!recorded) {
     console.error(`No recorded answer for ${request.method} ${request.url}`);
-    if (RECORDING && !IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
+    // Without its data a page shows its error state, which Lighthouse would measure and pass
+    if (RECORDINGS.length > 0 && !IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
     response.writeHead(404);
     response.end();
     return;
