@@ -57,7 +57,7 @@ function matchesText(channel: Channel, text: string): boolean {
 const byName = (a: Channel, b: Channel) => displayName(a).localeCompare(displayName(b));
 
 const compare: Record<ExploreSort, (a: Channel, b: Channel) => number> = {
-  updated: (a, b) => b.lastModified.localeCompare(a.lastModified) || byName(a, b),
+  updated: (a, b) => Date.parse(b.lastModified) - Date.parse(a.lastModified) || byName(a, b),
   name: byName,
   resources: (a, b) => b.numCollections - a.numCollections || byName(a, b),
 };

@@ -93,6 +93,22 @@ describe('SearchPage', () => {
     expect(pages.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe('/search?q=python&page=3');
   });
 
+  test('a page link moves focus to the result count, as the link may be gone on the new page', async () => {
+    answering({ data: { ...resultOf([biology], 45), page: 2, pageCount: 3 } });
+    renderSearch('/search?q=python&page=2');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+  });
+
+  test('a page past the last one says so and links to the last page', () => {
+    answering({ data: { ...resultOf([], 3), page: 9, pageCount: 1 } });
+    renderSearch('/search?q=python&page=9');
+
+    expect(screen.getByText('This page is past the last page of results')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to page 1' }).getAttribute('href')).toBe('/search?q=python');
+  });
+
   test('a channel and a subject the node does not know show ticked, so they can be removed', async () => {
     answering({ data: resultOf([]) });
     const router = renderSearch('/search?q=python&channel=ome.gone&subject=Gone');

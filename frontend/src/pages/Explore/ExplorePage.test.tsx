@@ -116,6 +116,15 @@ describe('ExplorePage', () => {
     expect(pages.queryByRole('link', { name: 'Next' })).toBeNull();
   });
 
+  test('a page link moves focus to the channel count, as the link may be gone on the new page', async () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ ...openstax, slug: `ome.c${index}`, name: `C${index}` }));
+    answering({ data: many });
+    renderExplore();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Next' }));
+    expect(document.activeElement?.textContent).toBe('12 channels · page 2 of 2');
+  });
+
   test('shows the initials of a channel without a logo, hidden from screen readers', () => {
     answering({ data: [oapen] });
     renderExplore();

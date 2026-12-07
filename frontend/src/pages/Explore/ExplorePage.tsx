@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { channelCount, useChannels, type Channel } from '@/entities/channel';
 import { pageSuffix } from '@/shared/lib';
@@ -72,10 +73,11 @@ function ExploreChannels({ channels, state, onChange }: ExploreProps) {
   const { items, page } = onPage(shown, state.page);
   const pageCount = pageCountOf(shown.length);
   const filtered = Boolean(state.text || state.library || state.subject);
+  const statusRef = useRef<HTMLElement>(null);
 
   return (
     <Stack spacing={4}>
-      <Typography role="status" variant="body2" color="text.secondary">
+      <Typography ref={statusRef} role="status" variant="body2" color="text.secondary" tabIndex={-1}>
         {channelCount(shown.length)}
         {pageSuffix(page, pageCount)}
       </Typography>
@@ -99,6 +101,7 @@ function ExploreChannels({ channels, state, onChange }: ExploreProps) {
         page={page}
         pageCount={pageCount}
         pathOf={(target) => explorePath({ ...state, page: target })}
+        onNavigate={() => statusRef.current?.focus()}
       />
     </Stack>
   );

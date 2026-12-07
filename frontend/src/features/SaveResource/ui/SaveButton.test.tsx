@@ -23,9 +23,13 @@ test('Save is named with the title of its resource and saves it', async () => {
   expect(save).toHaveBeenCalledOnce();
 });
 
-test('while saving the button says so and cannot be pressed again', () => {
-  inState({ kind: 'saving' });
-  expect(screen.getByRole('button', { name: 'Saving…: Biology 2e' })).toHaveProperty('disabled', true);
+test('while saving the button says so, cannot be pressed again and keeps the focus', async () => {
+  const save = inState({ kind: 'saving' });
+  const button = screen.getByRole('button', { name: 'Saving…: Biology 2e' });
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+  await userEvent.click(button);
+  expect(save).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(button);
 });
 
 test('a saved resource links to its item in the library, in a new tab', () => {
@@ -38,7 +42,37 @@ test('a saved resource links to its item in the library, in a new tab', () => {
 
 test('a saved resource without an address says Saved', () => {
   inState({ kind: 'saved', cmsUrl: null });
-  expect(screen.getByRole('status').textContent).toBe('Saved');
+  expect(screen.getByText('Saved')).toBeTruthy();
+});
+
+function rendersThroughSave(after: SaveState) {
+  let state: SaveState = { kind: 'idle' };
+  vi.mocked(useSaveResource).mockImplementation(() => ({ state, save: () => undefined }));
+  const view = render(<SaveButton resource={biology} />, { wrapper: ThemeWrapper });
+  return {
+    press: () => userEvent.click(screen.getByRole('button')),
+    finish: () => {
+      state = after;
+      view.rerender(<SaveButton resource={biology} />);
+    },
+  };
+}
+
+test.each([
+  ['a link to the item', { kind: 'saved', cmsUrl: 'https://dspace.example/items/1' }, 'link'],
+  ['Saved', { kind: 'saved', cmsUrl: null }, null],
+  ['the reason', stateAfterError(new ApiError('501', { kind: 'http', status: 501, body: null })), 'alert'],
+] as const)('after a press, focus moves to %s once the button is gone', async (_what, after, role) => {
+  const { press, finish } = rendersThroughSave(after);
+  await press();
+  finish();
+  const result = role ? screen.getByRole(role) : screen.getByText('Saved');
+  expect(document.activeElement).toBe(result);
+});
+
+test('a row that is saved from the start leaves the focus where it is', () => {
+  inState({ kind: 'saved', cmsUrl: null });
+  expect(document.activeElement).toBe(document.body);
 });
 
 test('a failure that can be tried again says why and offers Try again', async () => {

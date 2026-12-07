@@ -103,11 +103,17 @@ describe('States', () => {
 });
 
 describe('Pagination', () => {
-  function renderPages(page: number, pageCount: number) {
+  function renderPages(page: number, pageCount: number, onNavigate = vi.fn()) {
     return render(
       <MemoryRouter>
         <ThemeProvider theme={createOmeTheme()}>
-          <Pagination label="Pages of results" page={page} pageCount={pageCount} pathOf={(to) => `/list?page=${to}`} />
+          <Pagination
+            label="Pages of results"
+            page={page}
+            pageCount={pageCount}
+            pathOf={(to) => `/list?page=${to}`}
+            onNavigate={onNavigate}
+          />
         </ThemeProvider>
       </MemoryRouter>,
     );
@@ -138,6 +144,15 @@ describe('Pagination', () => {
     renderPages(1, 2);
     expect(screen.queryByRole('link', { name: 'Previous' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Next' })).toBeTruthy();
+  });
+
+  test('tells the page about every link that is used, so the page can move focus', () => {
+    const onNavigate = vi.fn();
+    renderPages(2, 3, onNavigate);
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Page 1' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Previous' }));
+    expect(onNavigate).toHaveBeenCalledTimes(3);
   });
 });
 

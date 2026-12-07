@@ -75,8 +75,8 @@ export const targetSize = 44;
 
 export const iconSize = { md: 24, lg: 32 } as const;
 
-// The tile of a channel: small in a list row, large in the header of its page
-export const tileSize = { sm: 40, lg: 48 } as const;
+// The tile of a channel in a list row
+export const tileSize = { sm: 40 } as const;
 
 export const filterWidth = 260;
 

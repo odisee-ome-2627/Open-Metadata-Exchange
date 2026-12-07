@@ -10,6 +10,9 @@ export interface PaginationProps {
   pathOf: (page: number) => string;
   // What the pages hold, so a page with two lists can tell them apart
   label: string;
+  // The link that was used can disappear on the new page, such as Next on the last one,
+  // so the page moves focus to what changed
+  onNavigate: () => void;
 }
 
 const linkSx = {
@@ -26,7 +29,7 @@ const linkSx = {
   '&[aria-current="page"]': { backgroundColor: 'primary.main', color: 'primary.contrastText', textDecoration: 'none' },
 } as const;
 
-export function Pagination({ page, pageCount, pathOf, label }: PaginationProps) {
+export function Pagination({ page, pageCount, pathOf, label, onNavigate }: PaginationProps) {
   if (pageCount <= 1) return null;
   const items = pageItems(page, pageCount);
   return (
@@ -34,7 +37,7 @@ export function Pagination({ page, pageCount, pathOf, label }: PaginationProps) 
       <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, margin: 0, padding: 0, listStyle: 'none' }}>
         {page > 1 && (
           <li>
-            <Box component={RouterLink} to={pathOf(page - 1)} sx={linkSx}>
+            <Box component={RouterLink} to={pathOf(page - 1)} onClick={onNavigate} sx={linkSx}>
               Previous
             </Box>
           </li>
@@ -54,6 +57,7 @@ export function Pagination({ page, pageCount, pathOf, label }: PaginationProps) 
               <Box
                 component={RouterLink}
                 to={pathOf(item)}
+                onClick={onNavigate}
                 aria-label={`Page ${item}`}
                 aria-current={item === page ? 'page' : undefined}
                 sx={linkSx}
@@ -65,7 +69,7 @@ export function Pagination({ page, pageCount, pathOf, label }: PaginationProps) 
         )}
         {page < pageCount && (
           <li>
-            <Box component={RouterLink} to={pathOf(page + 1)} sx={linkSx}>
+            <Box component={RouterLink} to={pathOf(page + 1)} onClick={onNavigate} sx={linkSx}>
               Next
             </Box>
           </li>

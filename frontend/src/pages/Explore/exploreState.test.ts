@@ -56,6 +56,12 @@ describe('shownChannels', () => {
     expect(slugs(shownChannels(channels, EVERYTHING))).toEqual(['ome.mit', 'ome.oapen_books', 'ome.openstax']);
   });
 
+  test('compares the moments of the updates, not their text, when the offsets differ', () => {
+    const earlier = { ...mit, slug: 'ome.earlier', lastModified: '2026-12-05T11:00:00+02:00' };
+    const later = { ...mit, slug: 'ome.later', lastModified: '2026-12-05T10:00:00Z' };
+    expect(slugs(shownChannels([earlier, later], EVERYTHING))).toEqual(['ome.later', 'ome.earlier']);
+  });
+
   test.each([
     ['name', ['ome.mit', 'ome.oapen_books', 'ome.openstax']],
     ['resources', ['ome.mit', 'ome.openstax', 'ome.oapen_books']],

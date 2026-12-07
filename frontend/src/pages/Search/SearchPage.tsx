@@ -10,6 +10,7 @@ import { searchPath, searchStateOf, type SearchState } from '@/shared/config/rou
 import { filterWidth, iconSize, targetSize } from '@/shared/theme/tokens';
 import {
   ActiveFilter,
+  AppLink,
   Button,
   EmptyState,
   ErrorState,
@@ -74,10 +75,24 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
   const statusRef = useRef<HTMLElement>(null);
   const active = activeFilters(search, result);
 
+  const focusStatus = () => statusRef.current?.focus();
+
   // The chip or button goes away, so focus moves to the result count it changes
   function change(next: SearchState) {
     onChange(next);
-    statusRef.current?.focus();
+    focusStatus();
+  }
+
+  function noResults(lastPage: number) {
+    if (search.page > lastPage) {
+      return (
+        <EmptyState
+          title="This page is past the last page of results"
+          action={<AppLink to={searchPath({ ...search, page: lastPage })}>Go to page {lastPage}</AppLink>}
+        />
+      );
+    }
+    return <EmptyState title="No resources found" message="Try other words, or clear the filters." />;
   }
 
   function content() {
@@ -96,16 +111,13 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
         {isError && (
           <ErrorState title="The results could not be refreshed" message={loadErrorMessage(error)} onRetry={retry} />
         )}
-        {result.resources.length === 0 ? (
-          <EmptyState title="No resources found" message="Try other words, or clear the filters." />
-        ) : (
-          <ResourceList result={result} />
-        )}
+        {result.resources.length === 0 ? noResults(result.pageCount) : <ResourceList result={result} />}
         <Pagination
           label="Pages of results"
           page={search.page}
           pageCount={result.pageCount}
           pathOf={(page) => searchPath({ ...search, page })}
+          onNavigate={focusStatus}
         />
       </>
     );
