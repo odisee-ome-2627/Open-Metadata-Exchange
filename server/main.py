@@ -47,6 +47,7 @@ from server.utils import (
     get_channel_resources,
     get_channel_summary,
     post_to_page,
+    search_resources,
 )
 
 unused = httpx2
@@ -319,13 +320,22 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
 @app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
 async def get_resources(
     tenant: Annotated[
-        str, Query(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
-    ],
+        str | None, Query(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
+    ] = None,
+    search: Annotated[str, Query(alias="f.search")] = "",
+    channel: Annotated[list[str] | None, Query()] = None,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 30,
 ) -> ChannelResourcesResponse:
-    try:
-        return get_channel_resources(tenant)
-    except ome_node.ChannelNotFoundError as error:
-        raise channel_not_found(tenant) from error
+    """The cards of one channel with tenant, or else a search over every channel.
+
+    The search takes a query in f.search and any number of channels in channel.
+    """
+    if tenant:
+        try:
+            return get_channel_resources(tenant)
+        except ome_node.ChannelNotFoundError as error:
+            raise channel_not_found(tenant) from error
+    return search_resources(search, channel or [], per_page)
 
 
 @app.get(

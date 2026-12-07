@@ -344,6 +344,79 @@ def get_channel_resources(
     )
 
 
+# A search reads this many of the newest cards of each channel, so one search stays a
+# few NNTP calls per channel. Older cards are not found.
+SEARCH_DEPTH = 100
+NO_DATE = datetime.min.replace(tzinfo=UTC)
+
+
+def matches(post: Post, words: list[str]) -> bool:
+    """True when every word is in the title or the text of the card, in any case."""
+    text = f"{post.subject} {post.body}".casefold()
+    return all(word in text for word in words)
+
+
+def search_resources(
+    query: str, selected_channels: list[str], per_page: int = 30
+) -> ChannelResourcesResponse:
+    """The cards of every channel that match the query, newest first.
+
+    The channel filter counts the matches of each channel before the selected channels
+    narrow them down, so a reader sees what another channel would give.
+    """
+    plugin = site_plugin
+    words = query.casefold().split()
+    found: dict[str, list[Post]] = {}
+    logos: dict[str, str] = {}
+    channel_filter = []
+    for slug, description, channel_plugin in get_channels_on_this_node():
+        logos[slug] = channel_plugin.logo
+        newest = get_last_n_posts(slug, SEARCH_DEPTH)
+        found[slug] = [post for post in newest if matches(post, words)]
+        channel_filter.append(
+            FilterItem(
+                name=description,
+                slug=slug,
+                isSelected=slug in selected_channels,
+                numResources=len(found[slug]),
+                level=0,
+                icons=[channel_plugin.logo],
+            )
+        )
+    shown = [
+        post
+        for slug, posts in found.items()
+        if not selected_channels or slug in selected_channels
+        for post in posts
+    ]
+    newest_first = sorted(shown, key=lambda post: post.date or NO_DATE, reverse=True)
+    items = [post_to_details(post) for post in newest_first[:per_page]]
+    for item in items:
+        item.thumbnail = logos.get(item.site)
+    return ChannelResourcesResponse(
+        resources=CollectionDetails(
+            items=items,
+            filters=[Filter(name="Channel", keyword="channel", items=channel_filter)],
+            sortBy="timestamp",
+            sortByOptions=[],
+            pagination=PaginationOptions(
+                count=len(shown),
+                numPages=max(1, math.ceil(len(shown) / per_page)),
+                page=1,
+                perPage=per_page,
+                perPageOptions=[per_page],
+            ),
+        ),
+        response=ResponseCode(code=200, message="Successful operation"),
+        userInfo=UserInfo(
+            email=plugin.librarian_contact, isAuthenticated=True, name=""
+        ),
+        clientInfo=ClientInfo(
+            name=plugin.site_name, slug=next(iter(plugin.newsgroups.keys()), "")
+        ),
+    )
+
+
 def card_from_headers(post: Post) -> EducationResource:
     """What the article itself says, for a post without a readable card."""
     return EducationResource(title=post.subject, description=post.body or "")
