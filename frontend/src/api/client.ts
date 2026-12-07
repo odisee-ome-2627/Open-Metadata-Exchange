@@ -102,11 +102,17 @@ export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   );
 }
 
+// A folder, so the image paths keep a sub-path such as /ome of a node at https://host/ome
+function nodeFolderUrl(apiUrl: string): URL {
+  return new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
+}
+
 let oldPagesImages: number | null = null;
 
+// The old pages call the global axios with /api/ paths, also on a CMS page on another origin
 export function setOldPagesApiUrl(apiUrl: string): void {
   axios.defaults.baseURL = apiUrl;
-  const nodeUrl = new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
+  const nodeUrl = nodeFolderUrl(apiUrl);
   if (oldPagesImages !== null) axios.interceptors.response.eject(oldPagesImages);
   oldPagesImages = axios.interceptors.response.use((response) => ({
     ...response,
@@ -123,6 +129,10 @@ export function createApiClient(baseURL: string): AxiosInstance {
     // Without this axios hands over the raw text when an answer is not valid JSON
     transitional: { silentJSONParsing: false },
   });
-  client.interceptors.response.use(rejectNonJson, (error: unknown) => Promise.reject(toApiError(error)));
+  const nodeUrl = nodeFolderUrl(baseURL);
+  client.interceptors.response.use(
+    (response) => ({ ...rejectNonJson(response), data: imagesFromNode(response.data, nodeUrl) }),
+    (error: unknown) => Promise.reject(toApiError(error)),
+  );
   return client;
 }
