@@ -17,8 +17,11 @@ export interface NodeLibrary {
   channel: string;
 }
 
+// Without a channel the node is not set up: a search for '' would show an empty library
 export function nodeLibraryOf(summary: Schemas['ExploreSummary']): NodeLibrary {
-  return { name: summary.clientInfo.name, channel: summary.clientInfo.slug };
+  const channel = summary.clientInfo.slug.trim();
+  if (!channel) throw new Error('The Explore answer names no channel for the library of this node');
+  return { name: summary.clientInfo.name, channel };
 }
 
 // The node always sends the channel section, also without channels. Without it the API changed,

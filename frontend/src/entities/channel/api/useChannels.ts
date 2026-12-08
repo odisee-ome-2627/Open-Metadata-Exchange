@@ -21,10 +21,13 @@ function useExploreSummary<Result>(select: (parts: ExploreParts) => Result) {
   });
 }
 
+const channelsPart = ({ channels }: ExploreParts) => channels;
+const libraryPart = ({ library }: ExploreParts) => library;
+
 export function useChannels() {
-  return useExploreSummary(({ channels }) => channels);
+  return useExploreSummary(channelsPart);
 }
 
 export function useNodeLibrary() {
-  return useExploreSummary(({ library }) => library);
+  return useExploreSummary(libraryPart);
 }

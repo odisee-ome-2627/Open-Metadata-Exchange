@@ -19,6 +19,8 @@ describe('librarySectionOf', () => {
 
   test('knows no other section', () => {
     expect(librarySectionOf('settings')).toBeNull();
+    expect(librarySectionOf('constructor')).toBeNull();
+    expect(librarySectionOf('__proto__')).toBeNull();
   });
 });
 

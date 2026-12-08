@@ -99,3 +99,10 @@ test('tileOf gives a channel always the same tile', () => {
 test('nodeLibraryOf names the library of this node and the channel it shares in', () => {
   expect(nodeLibraryOf(summary([]))).toEqual({ name: 'Odisee', channel: 'ome.odisee' });
 });
+
+test('nodeLibraryOf refuses an answer without a channel for the library', () => {
+  const answer = summary([]);
+  expect(() => nodeLibraryOf({ ...answer, clientInfo: { ...answer.clientInfo, slug: ' ' } })).toThrow(
+    'names no channel',
+  );
+});
