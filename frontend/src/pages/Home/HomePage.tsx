@@ -72,7 +72,7 @@ export function HomePage() {
         title="New in OME"
         description="The newest resources and channels shared by the libraries on this node."
       />
-      <HomeSection title="New resources" more={{ label: 'All new resources', to: routes.search }}>
+      <HomeSection title="New resources" more={{ label: 'Search all resources', to: routes.search }}>
         <NewResources />
       </HomeSection>
       <HomeSection title="Channels" more={{ label: 'All channels', to: routes.explore }}>

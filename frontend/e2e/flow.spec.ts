@@ -71,7 +71,7 @@ test.describe('Home', () => {
   test('the links lead to the pages of each task', async ({ page }) => {
     await page.goto('/');
     const links = {
-      'All new resources': '/search',
+      'Search all resources': '/search',
       'All channels': '/explore',
     };
     const tasks = {

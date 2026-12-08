@@ -56,7 +56,7 @@ describe('HomePage', () => {
       'Biology 2e',
       'Think Python',
     ]);
-    expect(newResources.getByRole('link', { name: 'All new resources' }).getAttribute('href')).toBe('/search');
+    expect(newResources.getByRole('link', { name: 'Search all resources' }).getAttribute('href')).toBe('/search');
   });
 
   test('shows three channels and a link to all of them', () => {
