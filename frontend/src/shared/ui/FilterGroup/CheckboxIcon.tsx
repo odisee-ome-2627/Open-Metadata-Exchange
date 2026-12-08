@@ -3,8 +3,9 @@ import { keyframes } from '@mui/material/styles';
 import { motion, radius } from '@/shared/theme/tokens';
 
 const BOX_SIZE = 20;
-const CHECK_PATH = 'M5 10.5l3.2 3.2L15 7';
-const CHECK_LENGTH = 16;
+const BORDER_WIDTH = 2;
+const CHECK_PATH = 'M5.5 10l3 3 6-6';
+const CHECK_LENGTH = 13;
 
 const fill = keyframes`
   from { transform: scale(0.7); }
@@ -21,11 +22,14 @@ export function CheckboxIcon({ checked }: { checked: boolean }) {
     <Box
       component="span"
       sx={(theme) => ({
-        display: 'inline-flex',
+        position: 'relative',
+        display: 'block',
+        flexShrink: 0,
+        boxSizing: 'border-box',
         inlineSize: BOX_SIZE,
         blockSize: BOX_SIZE,
         borderRadius: `${radius.sm}px`,
-        border: `2px solid ${checked ? theme.palette.ome.brand : theme.palette.ome.borderStrong}`,
+        border: `${BORDER_WIDTH}px solid ${checked ? theme.palette.ome.brand : theme.palette.ome.borderStrong}`,
         backgroundColor: checked ? theme.palette.ome.brand : theme.palette.ome.surface,
         animation: checked ? `${fill} ${motion.base}ms ${motion.easing}` : 'none',
       })}
@@ -35,7 +39,8 @@ export function CheckboxIcon({ checked }: { checked: boolean }) {
           component="svg"
           viewBox="0 0 20 20"
           aria-hidden
-          sx={{ inlineSize: '100%', blockSize: '100%', margin: '-2px' }}
+          // Over the border too, so the viewBox has the size of the whole box and the check sits in its middle
+          sx={{ position: 'absolute', inset: -BORDER_WIDTH, inlineSize: BOX_SIZE, blockSize: BOX_SIZE }}
         >
           <Box
             component="path"
