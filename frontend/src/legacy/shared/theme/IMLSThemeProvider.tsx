@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
-  createTheme, ThemeProvider, CssBaseline, GlobalStyles,
+  createTheme, ThemeProvider, GlobalStyles,
 } from '@mui/material';
 import Settings from 'widgets/Settings';
 import { globalStyles } from './styles';
@@ -34,6 +34,8 @@ function addFont(fontName?: string) {
   head?.appendChild(link);
   return () => head?.removeChild(link);
 }
+
+const oldPagesRoot = () => document.querySelector<HTMLElement>('.ome-legacy');
 
 export default function IMLSThemeProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -118,6 +120,11 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
         // },
       },
       // imlsSizes: { fontSizeText }, // i get error
+      // Popups open inside the old pages, where their styles are scoped
+      components: {
+        MuiModal: { defaultProps: { container: oldPagesRoot } },
+        MuiPopper: { defaultProps: { container: oldPagesRoot } },
+      },
     }),
     [palette, fontFamily, fontSizeText, primary],
   );
@@ -135,8 +142,7 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
 
   return (
     <ThemeProvider theme={theme}>
-      <GlobalStyles styles={globalStyles} />
-      <CssBaseline />
+      <GlobalStyles styles={{ '.ome-legacy': globalStyles }} />
       <Settings
         init={palette}
         onChange={paletteChange}

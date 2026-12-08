@@ -1,0 +1,42 @@
+import { matchPath } from 'react-router';
+import { routes } from '@/shared/config/routes';
+
+export const tabs = [
+  { key: 'home', label: 'Home', to: routes.home },
+  { key: 'explore', label: 'Explore', to: routes.explore },
+  { key: 'myLibrary', label: 'My Library', to: routes.myLibrary },
+] as const;
+
+export type TabKey = (typeof tabs)[number]['key'];
+
+export interface PageInfo {
+  // Without the sub-path of a page like My Library
+  path: string;
+  title: string;
+  tab: TabKey | null;
+}
+
+const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
+  { pattern: routes.home, title: 'Home', tab: 'home' },
+  { pattern: routes.explore, title: 'Explore', tab: 'explore' },
+  { pattern: routes.channels, title: 'Channels', tab: 'explore' },
+  { pattern: routes.channelPage, title: 'Channel', tab: 'explore' },
+  { pattern: routes.resource, title: 'Resource', tab: 'explore' },
+  { pattern: routes.library, title: 'Library', tab: 'explore' },
+  { pattern: routes.search, title: 'Search', tab: null },
+  { pattern: `${routes.myLibrary}/*`, title: 'My Library', tab: 'myLibrary' },
+  { pattern: routes.accessibility, title: 'Accessibility statement', tab: null },
+  { pattern: routes.devComponents, title: 'Components', tab: null },
+];
+
+export function pageFor(pathname: string): PageInfo {
+  for (const { pattern, title, tab } of pages) {
+    const match = matchPath(pattern, pathname);
+    if (match) return { path: match.pathnameBase, title, tab };
+  }
+  return { path: pathname, title: 'Page not found', tab: null };
+}
+
+export function documentTitle(pageTitle: string): string {
+  return `${pageTitle} · OME`;
+}

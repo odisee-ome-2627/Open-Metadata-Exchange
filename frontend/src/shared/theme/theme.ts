@@ -52,7 +52,7 @@ const typography: TypographyVariantsOptions = {
   button: typeStyle(type.button),
 };
 
-const focusRing = {
+export const focusRing = {
   outline: `2px solid ${color.focus}`,
   outlineOffset: 2,
 };

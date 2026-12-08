@@ -3,7 +3,8 @@
 Playwright tests for today's user flow: every kept page loads, its links and buttons lead to the
 same pages, and search, Explore Microsite and Save to my library behave as they do now. Each test
 runs on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
-to the report and, on the desktop, fails when the page scrolls sideways. A test also fails on an
+to the report and fails when the page scrolls sideways (on a phone the old Search page is let
+through until #346). A test also fails on an
 uncaught error in the page, except in the tests where `allowPageErrors` is set: their page is
 broken today, gets an empty API answer, or cannot load its code.
 The new frontend has to keep them passing. CI runs them on every pull request
@@ -15,8 +16,12 @@ the way a node serves them.
 
 The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
-with `playRecordedApi: false` (Old links, Error screen and `node.spec.ts`) answer the API
-themselves and need no recording.
+with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages and
+`node.spec.ts`) answer the API themselves and need no recording.
+
+Layout checks the skip link, the page titles and where focus goes. Styles of the old pages checks
+that their CSS stays inside `.ome-legacy` and never reaches the page around the app. The old pages
+count as loaded once `.ome-legacy` is visible: the tabs of the layout show before them.
 
 ## Run
 

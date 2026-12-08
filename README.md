@@ -55,6 +55,11 @@ npm run start
 open http://localhost:4000/
 ```
 
+On a node the app runs on its own page under `/imls`, with a header and footer. `data-base-path`
+sets that path, and an optional `data-cms-url` links the library site from the footer. A CMS page
+hosts the app with `mountOme(element, { embedded: true })`, which leaves out the header and
+footer. The accessibility statement is at `/accessibility`.
+
 ## Additional bits
 
 For those wanting to "integrate" with OERCommons (either from the

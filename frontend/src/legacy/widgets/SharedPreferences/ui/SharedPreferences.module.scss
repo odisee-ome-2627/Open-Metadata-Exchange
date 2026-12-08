@@ -141,7 +141,8 @@
   }
 }
 
-h3 {
+// A bare h3 in a module is global: keep it inside the old pages
+:where(:global(.ome-legacy)) h3 {
   margin-top: 36px;
 }
 

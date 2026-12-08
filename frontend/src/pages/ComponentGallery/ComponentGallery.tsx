@@ -24,7 +24,7 @@ export function ComponentGallery() {
   const [lastSearch, setLastSearch] = useState('');
 
   return (
-    <Box component="main" sx={{ maxWidth: tokens.contentMaxWidth, marginInline: 'auto', padding: { xs: 4, md: 6 } }}>
+    <Box sx={{ maxWidth: tokens.contentMaxWidth, marginInline: 'auto', padding: { xs: 4, md: 6 } }}>
       <PageHeader
         title="Components"
         description="The shared components and design tokens of OME."

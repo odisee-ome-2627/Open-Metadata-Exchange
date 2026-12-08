@@ -146,9 +146,6 @@ export function Asset() {
         history,
       } = data.resource;
 
-      document.title = title && data?.clientInfo?.name
-        ? `${title} | ${data.clientInfo.name}`
-        : 'Digital Public Goods Library';
 
       setTitle(title);
       setDesc(abstract);

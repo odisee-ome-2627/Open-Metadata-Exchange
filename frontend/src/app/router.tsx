@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
-import { oldRoutePaths } from '@/shared/config/routes';
+import { oldRoutePaths, routes } from '@/shared/config/routes';
+import { AppLayout, type LayoutOptions } from './layout/AppLayout';
 import { LegacyPages } from './LegacyPages';
 import { OldRouteRedirect } from './OldRouteRedirect';
 import { RouteError } from './RouteError';
@@ -7,23 +8,32 @@ import { RouteError } from './RouteError';
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
-        path: 'dev/components',
+        path: routes.devComponents,
         lazy: async () => ({ Component: (await import('@/pages/ComponentGallery')).ComponentGallery }),
       },
     ]
   : [];
 
-export const appRoutes: RouteObject[] = [
+// The error screen keeps the layout, so the tabs stay usable
+export const pageRoutes: RouteObject[] = [
   {
     errorElement: <RouteError />,
     children: [
       ...oldRoutePaths.map((path) => ({ path, element: <OldRouteRedirect /> })),
       ...devRoutes,
+      {
+        path: routes.accessibility,
+        lazy: async () => ({ Component: (await import('@/pages/Accessibility')).AccessibilityPage }),
+      },
       { path: '*', element: <LegacyPages /> },
     ],
   },
 ];
 
-export function createAppRouter(basename: string) {
-  return createBrowserRouter(appRoutes, { basename });
+export function createAppRoutes(layout: LayoutOptions): RouteObject[] {
+  return [{ element: <AppLayout {...layout} />, errorElement: <RouteError />, children: pageRoutes }];
+}
+
+export function createAppRouter(basename: string, layout: LayoutOptions) {
+  return createBrowserRouter(createAppRoutes(layout), { basename });
 }

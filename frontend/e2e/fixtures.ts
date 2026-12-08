@@ -107,9 +107,7 @@ export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boo
   },
 });
 
-// On a phone most pages scroll sideways today, so only the desktop is checked until the layout (#342).
-async function expectNoHorizontalScroll(page: Page, testInfo: TestInfo): Promise<void> {
-  if (testInfo.project.name !== 'desktop') return;
+async function expectNoHorizontalScroll(page: Page): Promise<void> {
   const width = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     window: window.innerWidth,
@@ -117,9 +115,13 @@ async function expectNoHorizontalScroll(page: Page, testInfo: TestInfo): Promise
   expect(width.page, 'Page wider than the window').toBeLessThanOrEqual(width.window);
 }
 
-export async function attachScreenshot(page: Page, testInfo: TestInfo): Promise<void> {
+export async function attachScreenshot(
+  page: Page,
+  testInfo: TestInfo,
+  { allowSidewaysScroll = false }: { allowSidewaysScroll?: boolean } = {},
+): Promise<void> {
   await waitForApiAnswers(page);
-  await expectNoHorizontalScroll(page, testInfo);
+  if (!allowSidewaysScroll) await expectNoHorizontalScroll(page);
   await testInfo.attach(`${testInfo.project.name} screenshot`, {
     body: await page.screenshot({ fullPage: true }),
     contentType: 'image/png',
