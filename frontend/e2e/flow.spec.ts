@@ -130,7 +130,7 @@ test.describe('Explore', () => {
       await expect(subject).toBeHidden();
       await page.getByRole('button', { name: 'Filters', exact: true }).click();
     }
-    await chooseOption(subject, 'biology');
+    await chooseOption(subject, 'Biology');
     await expect(page).toHaveURL('/explore?subject=biology');
     await expect(page.getByRole('main').getByRole('article')).toHaveCount(1);
   });
@@ -301,7 +301,7 @@ test.describe('Search', () => {
     await page.goto('/search');
     await expect(page.getByRole('status')).toHaveText('6 resources');
     if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Filters', exact: true }).click();
-    const mathematics = page.getByRole('checkbox', { name: 'mathematics 2' });
+    const mathematics = page.getByRole('checkbox', { name: 'Mathematics 2' });
     await mathematics.click();
     await expect(page).toHaveURL('/search?subject=mathematics');
     await expect(page.getByRole('status')).toHaveText('2 resources');

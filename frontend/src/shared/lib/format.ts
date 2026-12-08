@@ -16,3 +16,7 @@ export function counted(count: number, one: string, many: string): string {
 export function pageSuffix(page: number, pageCount: number): string {
   return pageCount > 1 && page <= pageCount ? ` · page ${page} of ${pageCount}` : '';
 }
+
+export function capitalized(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('en') + text.slice(1);
+}

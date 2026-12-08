@@ -14,7 +14,7 @@ import {
   routes,
   type ChannelSearchState,
 } from '@/shared/config/routes';
-import { useDebouncedValue } from '@/shared/lib';
+import { useDebouncedValue, capitalized } from '@/shared/lib';
 import {
   AppLink,
   Breadcrumbs,
@@ -66,7 +66,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
   const subjectOptions = withValue(
     [
       { value: ALL_SUBJECTS, label: 'All subjects' },
-      ...(result?.subjects ?? []).map(({ name }) => ({ value: name, label: name })),
+      ...(result?.subjects ?? []).map(({ name }) => ({ value: name, label: capitalized(name) })),
     ],
     subject,
   );

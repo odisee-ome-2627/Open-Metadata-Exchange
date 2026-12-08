@@ -1,4 +1,4 @@
-import { counted, pageSuffix, shortDate } from './format';
+import { capitalized, counted, pageSuffix, shortDate } from './format';
 
 describe('shortDate', () => {
   test('gives day, short month and year in UTC', () => {
@@ -25,5 +25,13 @@ describe('pageSuffix', () => {
 
   test('names no page past the last one', () => {
     expect(pageSuffix(7, 2)).toBe('');
+  });
+});
+
+describe('capitalized', () => {
+  test('starts a label with a capital and leaves the rest', () => {
+    expect(capitalized('computer science')).toBe('Computer science');
+    expect(capitalized('Python')).toBe('Python');
+    expect(capitalized('')).toBe('');
   });
 });
