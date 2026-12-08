@@ -2,12 +2,12 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { ChannelLogo, displayName, useChannels, type Channel } from '@/entities/channel';
 import { useResourceDetail, type ResourceDetail } from '@/entities/resource';
 import { SaveButton } from '@/features/SaveResource';
-import { channelPath, routes } from '@/shared/config/routes';
+import { channelPath, fromSearchOf, routes } from '@/shared/config/routes';
 import {
   AppLink,
   Breadcrumbs,
@@ -111,8 +111,15 @@ function ResourceView({ resource, channel }: { resource: ResourceDetail; channel
   );
 }
 
+// From Search the way back is to its results, otherwise to Explore
+function firstCrumb(locationState: unknown) {
+  const fromSearch = fromSearchOf(locationState);
+  return fromSearch ? { label: 'Search results', to: fromSearch } : { label: 'Explore', to: routes.explore };
+}
+
 export function ResourcePage() {
   const { channel: slug = '', id = '' } = useParams();
+  const { state: locationState } = useLocation();
   const { data, isPending, error, refetch } = useResourceDetail(slug, id);
   const state = resourceStateOf(id, { data, isPending, error });
   const { data: channels } = useChannels();
@@ -148,7 +155,7 @@ export function ResourcePage() {
     <Stack spacing={5}>
       <Breadcrumbs
         parents={[
-          { label: 'Explore', to: routes.explore },
+          firstCrumb(locationState),
           { label: channel ? displayName(channel) : UNKNOWN_CHANNEL, to: channelPath(slug) },
         ]}
         current={data?.title ?? 'Resource'}

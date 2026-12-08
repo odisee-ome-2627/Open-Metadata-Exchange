@@ -221,6 +221,17 @@ test.describe('Resource', () => {
 });
 
 test.describe('Search', () => {
+  test('a result opens its resource under Home, and the breadcrumb leads back to the results', async ({ page }) => {
+    await page.goto('/search?q=biology');
+    await page.getByRole('link', { name: 'Biology 2e', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeVisible();
+    const tabs = page.getByRole('navigation', { name: 'Main' });
+    await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Search results' }).click();
+    await expect(page).toHaveURL('/search?q=biology');
+    await expect(page.getByRole('link', { name: 'Biology 2e', exact: true })).toBeVisible();
+  });
+
   test.describe(() => {
     test.use({ allowServerErrors: true });
 

@@ -31,9 +31,9 @@ function answering(resource: Partial<ReturnType<typeof useResourceDetail>>, chan
   vi.mocked(useResourceDetail).mockReturnValue({ ...loaded, ...resource } as ReturnType<typeof useResourceDetail>);
 }
 
-function renderResource(url = '/channels/ome.openstax/resources/1') {
+function renderResource(url = '/channels/ome.openstax/resources/1', state?: unknown) {
   const router = createMemoryRouter([{ path: '/channels/:channel/resources/:id', element: <ResourcePage /> }], {
-    initialEntries: [url],
+    initialEntries: [{ pathname: url, state }],
   });
   render(<RouterProvider router={router} />, { wrapper: AppWrapper });
 }
@@ -55,6 +55,25 @@ describe('ResourcePage', () => {
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
     expect(breadcrumb.getByText('Biology 2e').getAttribute('aria-current')).toBe('page');
+  });
+
+  test('the breadcrumb starts at Explore', () => {
+    answering({ data: biology });
+    renderResource();
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');
+    expect(breadcrumb.queryByRole('link', { name: 'Search results' })).toBeNull();
+  });
+
+  test('opened from Search, the breadcrumb leads back to its results', () => {
+    answering({ data: biology });
+    renderResource('/channels/ome.openstax/resources/1', { fromSearch: '/search?q=biology&subject=Biology' });
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByRole('link', { name: 'Search results' }).getAttribute('href')).toBe(
+      '/search?q=biology&subject=Biology',
+    );
+    expect(breadcrumb.queryByRole('link', { name: 'Explore' })).toBeNull();
+    expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
   });
 
   test('links to the resource at its source in a new tab, when it has one', () => {
