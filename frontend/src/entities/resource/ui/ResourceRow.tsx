@@ -1,8 +1,8 @@
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
-import type { FromSearch } from '@/shared/config/routes';
+import { channelPath, type FromSearch } from '@/shared/config/routes';
 import { shortDate } from '@/shared/lib';
-import { ListRow, RowTitle, TagList, type CardHeading } from '@/shared/ui';
+import { AppLink, ListRow, RowTitle, TagList, type CardHeading } from '@/shared/ui';
 import { resourcePath, type Resource } from '../model/resource';
 
 const ABSTRACT_LINES = 2;
@@ -17,7 +17,6 @@ export interface ResourceRowProps {
   linkState?: FromSearch;
 }
 
-// One link per row: the channel is in the text, its page is one click further on the resource page
 export function ResourceRow({ resource, channelName, tile, titleAs = 'h2', action, linkState }: ResourceRowProps) {
   return (
     <ListRow tile={tile} action={action}>
@@ -25,7 +24,7 @@ export function ResourceRow({ resource, channelName, tile, titleAs = 'h2', actio
         {resource.title}
       </RowTitle>
       <Typography variant="body2" color="text.secondary">
-        {channelName} · {shortDate(resource.timestamp)}
+        <AppLink to={channelPath(resource.channel)}>{channelName}</AppLink> · {shortDate(resource.timestamp)}
       </Typography>
       {resource.abstract && (
         <Typography

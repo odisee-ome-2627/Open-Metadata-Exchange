@@ -6,7 +6,7 @@ import { ApiError } from '@/api';
 import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
 import { biology, python, resultOf } from '@/entities/resource/model/fixtures';
-import type { SearchState } from '@/shared/config/routes';
+import { channelPath, type SearchState } from '@/shared/config/routes';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { SearchPage } from './SearchPage';
 
@@ -58,14 +58,17 @@ describe('SearchPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Think Python' })).toBeTruthy();
   });
 
-  test('each row names its channel, by its name or else its slug, and has one link', () => {
+  test('each row links to its channel, by its name or else its slug', () => {
     answering({ data: resultOf([biology, python]) });
     renderSearch();
     const [first, second] = screen.getAllByRole('article');
     if (!first || !second) throw new Error('Expected two rows');
-    expect(within(first).getByText(/^OpenStax ·/)).toBeTruthy();
-    expect(within(second).getByText(/^ome\.oapen_books ·/)).toBeTruthy();
-    expect(within(first).getAllByRole('link')).toHaveLength(1);
+    expect(within(first).getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe(
+      channelPath('ome.openstax'),
+    );
+    expect(within(second).getByRole('link', { name: 'ome.oapen_books' }).getAttribute('href')).toBe(
+      channelPath('ome.oapen_books'),
+    );
   });
 
   test('a resource opened from the results remembers them, for its way back', async () => {
