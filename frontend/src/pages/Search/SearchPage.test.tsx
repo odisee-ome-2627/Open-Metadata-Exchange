@@ -54,7 +54,7 @@ describe('SearchPage', () => {
     expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search resources on OME' }).value).toBe('python');
     expect(screen.getByRole('status').textContent).toBe('2 resources for “python”');
     expect(screen.getByRole('link', { name: 'Biology 2e' }).getAttribute('href')).toBe(
-      '/channels/ome.openstax/resources/1',
+      '/channels/ome.openstax/resources/biology-2e-1',
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Think Python' })).toBeTruthy();
   });

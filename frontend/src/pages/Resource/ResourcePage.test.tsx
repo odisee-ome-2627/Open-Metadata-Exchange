@@ -31,18 +31,28 @@ function answering(resource: Partial<ReturnType<typeof useResourceDetail>>, chan
   vi.mocked(useResourceDetail).mockReturnValue({ ...loaded, ...resource } as ReturnType<typeof useResourceDetail>);
 }
 
-function renderResource(url = '/channels/ome.openstax/resources/1', state?: unknown) {
+function renderResource(url = '/channels/ome.openstax/resources/biology-2e-1', state?: unknown) {
   const router = createMemoryRouter([{ path: '/channels/:channel/resources/:id', element: <ResourcePage /> }], {
     initialEntries: [{ pathname: url, state }],
   });
   render(<RouterProvider router={router} />, { wrapper: AppWrapper });
+  return router;
 }
 
 describe('ResourcePage', () => {
-  test('asks for the resource of the URL', () => {
+  test('asks for the resource by the number at the end of the URL', () => {
     answering({ data: biology });
-    renderResource('/channels/ome.openstax/resources/7');
+    renderResource('/channels/ome.openstax/resources/biology-2e-7');
     expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
+  });
+
+  test('an old link with the number alone moves to the link with the title, and keeps its way back', () => {
+    answering({ data: biology });
+    const state = { fromSearch: '/search?q=biology' };
+    const router = renderResource('/channels/ome.openstax/resources/1', state);
+    expect(router.state.location.pathname).toBe('/channels/ome.openstax/resources/biology-2e-1');
+    expect(router.state.location.state).toEqual(state);
+    expect(router.state.historyAction).toBe('REPLACE');
   });
 
   test('names the resource in the h1, under its library and channel, with Save', () => {

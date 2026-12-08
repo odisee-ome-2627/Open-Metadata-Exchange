@@ -2,10 +2,10 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { Navigate, useLocation, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { ChannelLogo, displayName, libraryCrumb, useChannels, type Channel } from '@/entities/channel';
-import { useResourceDetail, type ResourceDetail } from '@/entities/resource';
+import { resourceIdOf, resourcePath, useResourceDetail, type ResourceDetail } from '@/entities/resource';
 import { SaveButton } from '@/features/SaveResource';
 import { channelPath, fromSearchOf, routes } from '@/shared/config/routes';
 import {
@@ -115,8 +115,9 @@ function firstCrumb(locationState: unknown) {
 }
 
 export function ResourcePage() {
-  const { channel: slug = '', id = '' } = useParams();
-  const { state: locationState } = useLocation();
+  const { channel: slug = '', id: segment = '' } = useParams();
+  const { pathname, search, state: locationState } = useLocation();
+  const id = resourceIdOf(segment);
   const { data, isPending, error, refetch } = useResourceDetail(slug, id);
   const state = resourceStateOf(id, { data, isPending, error });
   const { data: channels } = useChannels();
@@ -147,6 +148,11 @@ export function ResourcePage() {
         onRetry={() => void refetch()}
       />
     );
+  }
+
+  const canonical = data && resourcePath(data);
+  if (canonical && canonical !== pathname) {
+    return <Navigate to={{ pathname: canonical, search }} state={locationState} replace />;
   }
 
   return (

@@ -5,7 +5,7 @@ import { chooseOption, mainNavigation } from './actions';
 
 // Ids from the cards of seed_cards.py.
 const OPENSTAX_CHANNEL = '/channels/ome.openstax';
-const BIOLOGY_RESOURCE = '/channels/ome.openstax/resources/1';
+const BIOLOGY_RESOURCE = '/channels/ome.openstax/resources/biology-2e-1';
 
 // FastAPI's own example of a successful save (SaveResponse in server/schemas.py).
 const SAVED = {
@@ -71,7 +71,7 @@ test.describe('Home', () => {
     await page.goto('/');
     await expectHomeLoaded(page);
     await page.getByRole('link', { name: 'Accessible web design: a checklist' }).click();
-    await expect(page).toHaveURL('/channels/ome.odisee/resources/2');
+    await expect(page).toHaveURL('/channels/ome.odisee/resources/accessible-web-design-a-checklist-2');
   });
 
   test('the search opens Search with the query', async ({ page }) => {
@@ -205,6 +205,12 @@ test.describe('Channel', () => {
 });
 
 test.describe('Resource', () => {
+  test('an old link with the number alone moves to the link with the title', async ({ page }) => {
+    await page.goto('/channels/ome.openstax/resources/1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeVisible();
+    await expect(page).toHaveURL(BIOLOGY_RESOURCE);
+  });
+
   test('shows the resource', async ({ page }, testInfo) => {
     await page.goto(BIOLOGY_RESOURCE);
     await expect(page.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeVisible();
@@ -406,7 +412,7 @@ test.describe('Old links', () => {
     '/imls/browse/?f.search=biology': '/search?q=biology',
     '/imls/collection-details/ome.openstax/1/resources': OPENSTAX_CHANNEL,
     '/imls/search?f.search=biology': '/search?f.search=biology',
-    '/imls/asset/ome.openstax/materials/1': BIOLOGY_RESOURCE,
+    '/imls/asset/ome.openstax/materials/1': '/channels/ome.openstax/resources/1',
     '/imls/microsite/ome.odisee': '/libraries/ome.odisee',
     '/imls/site-collections/shared-collections': '/my-library/shared',
   };

@@ -153,11 +153,11 @@ const REBUILT_PAGES: RebuiltPage[] = [
   },
   {
     name: 'Resource',
-    path: '/channels/ome.openstax/resources/1',
+    path: '/channels/ome.openstax/resources/biology-2e-1',
     prepare: (page) => page.routeFromHAR(desktopRecording('resource-shows-the-resource'), { url: '**/api/**' }),
     ready: (page) => page.getByRole('region', { name: 'About this resource' }),
   },
-  { name: 'Resource while loading', path: '/channels/ome.openstax/resources/1', ready: (page) => page.locator('.MuiSkeleton-root') },
+  { name: 'Resource while loading', path: '/channels/ome.openstax/resources/biology-2e-1', ready: (page) => page.locator('.MuiSkeleton-root') },
   {
     name: 'Resource that is not on the node',
     path: '/channels/ome.openstax/resources/99',
@@ -166,7 +166,7 @@ const REBUILT_PAGES: RebuiltPage[] = [
   },
   {
     name: 'Resource when the node fails',
-    path: '/channels/ome.openstax/resources/1',
+    path: '/channels/ome.openstax/resources/biology-2e-1',
     prepare: (page) => page.route('**/api/**', (route) => route.fulfill({ status: 403, json: {} })),
     ready: (page) => page.getByRole('heading', { level: 1, name: 'The resource could not be loaded' }),
   },
