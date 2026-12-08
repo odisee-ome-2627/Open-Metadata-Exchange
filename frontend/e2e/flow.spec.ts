@@ -44,6 +44,20 @@ async function expectHomeLoaded(page: Page): Promise<void> {
 }
 
 test.describe('Home', () => {
+  test('a click anywhere on a row opens it, and the channel in the row keeps its own link', async ({ page }) => {
+    await page.goto('/');
+    const firstResource = page.getByRole('region', { name: 'New resources' }).getByRole('article').first();
+    const title = await firstResource.getByRole('heading', { level: 3 }).textContent();
+    // With the mouse at that spot: the link of the row lies over the subjects, which is the point
+    const subjects = await firstResource.getByRole('list', { name: 'Subjects' }).boundingBox();
+    if (!subjects) throw new Error('Expected the subjects of the row');
+    await page.mouse.click(subjects.x + subjects.width / 2, subjects.y + subjects.height / 2);
+    await expect(page.getByRole('heading', { level: 1, name: title ?? '' })).toBeVisible();
+    await page.goBack();
+    await page.getByRole('region', { name: 'New resources' }).getByRole('article').first().getByRole('link').nth(1).click();
+    await expect(page).toHaveURL(/\/channels\/[^/]+$/);
+  });
+
   test('shows the newest resources and the channels', async ({ page }, testInfo) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'New in OME' })).toBeVisible();
