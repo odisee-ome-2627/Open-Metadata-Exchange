@@ -15,7 +15,7 @@ describe('findLibrary', () => {
   });
 
   test('knows no library without channels on this node', () => {
-    expect(findLibrary(channels, 'Nobody')).toEqual({ kind: 'unknown' });
+    expect(findLibrary(channels, 'Nobody')).toBeNull();
   });
 });
 

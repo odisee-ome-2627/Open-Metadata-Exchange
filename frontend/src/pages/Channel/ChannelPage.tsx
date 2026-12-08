@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, channelMeta, displayName, useChannels, type Channel } from '@/entities/channel';
+import { ChannelLogo, channelMeta, displayName, useChannelLookup, type Channel } from '@/entities/channel';
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
 import { SubscribeButton } from '@/features/SubscribeChannel';
 import {
@@ -30,7 +30,6 @@ import {
   withValue,
 } from '@/shared/ui';
 import { NoResources, ResourceList } from '@/widgets/ResourceList';
-import { lookUpChannel } from './channelLookup';
 
 const ALL_SUBJECTS = '';
 const LOADING_ROWS = 3;
@@ -174,15 +173,8 @@ export function ChannelPage() {
   const { search } = useLocation();
   const navigate = useNavigate();
   const state = channelSearchStateOf(search);
-  const { data: channels, dataUpdatedAt, isFetching, isError, error, refetch } = useChannels();
-  const [openedAt] = useState(Date.now);
-  const isFresh = dataUpdatedAt >= openedAt;
-  const lookup = lookUpChannel(channels, slug, { isFetching, isError, error, isFresh });
-  const mayBeNewer = lookup.kind === 'loading' && !isFetching && !isError && Boolean(channels);
-  useEffect(() => {
-    if (mayBeNewer) void refetch();
-  }, [mayBeNewer, refetch]);
-  const channel = lookup.kind === 'found' ? lookup.channel : undefined;
+  const { lookup, refetch } = useChannelLookup((channels) => channels.find((known) => known.slug === slug) ?? null);
+  const channel = lookup.kind === 'found' ? lookup.found : undefined;
   const onChange: ChannelResourcesProps['onChange'] = (change, options) =>
     navigate(channelPath(slug, { ...state, page: 1, ...change }), options);
 

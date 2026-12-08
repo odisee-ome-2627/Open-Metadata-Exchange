@@ -3,18 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
-import type * as ChannelModule from '@/entities/channel';
-import { useChannels } from '@/entities/channel';
+import { useChannels } from '@/entities/channel/api/useChannels';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { LibraryPage } from './LibraryPage';
 
-vi.mock('@/entities/channel', async (importOriginal) => ({
-  ...(await importOriginal<typeof ChannelModule>()),
-  useChannels: vi.fn(),
-}));
+vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn() }));
 
-const loaded = { isPending: false, isError: false, refetch: vi.fn() };
+// Fetched after the page opened, unless a test says otherwise
+const loaded = { isPending: false, isFetching: false, isError: false, dataUpdatedAt: Infinity, refetch: vi.fn() };
 
 function answering(query: Partial<ReturnType<typeof useChannels>>) {
   vi.mocked(useChannels).mockReturnValue({ ...loaded, ...query } as ReturnType<typeof useChannels>);
@@ -63,6 +60,21 @@ describe('LibraryPage', () => {
     answering({ isPending: true });
     renderLibrary('/libraries/OAPEN');
     expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeTruthy();
+  });
+
+  test('an older cached list without the library is fetched again instead of saying it is missing', () => {
+    const refetch = vi.fn();
+    answering({ data: [oapen], dataUpdatedAt: 0, refetch });
+    renderLibrary('/libraries/OpenStax');
+    expect(refetch).toHaveBeenCalled();
+    expect(screen.queryByText('This library is not on this node')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeTruthy();
+  });
+
+  test('a failed refresh of a list without the library says the library could not be loaded', () => {
+    answering({ data: [oapen], isError: true, error: new ApiError('offline', { kind: 'network' }) });
+    renderLibrary('/libraries/OpenStax');
+    expect(screen.getByRole('heading', { level: 1, name: 'The library could not be loaded' })).toBeTruthy();
   });
 
   test('a node that fails says why and can try again', async () => {

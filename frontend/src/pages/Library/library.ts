@@ -5,20 +5,19 @@ export interface Library {
   channels: Channel[];
 }
 
-export type LibraryLookup =
+export type LibraryMatch =
   | { kind: 'found'; library: Library }
   // An old /microsite link names a channel: its library page is the one to show
-  | { kind: 'moved'; name: string }
-  | { kind: 'unknown' };
+  | { kind: 'moved'; name: string };
 
 const byName = (a: Channel, b: Channel) => a.name.localeCompare(b.name);
 
-export function findLibrary(channels: Channel[], segment: string): LibraryLookup {
+export function findLibrary(channels: Channel[], segment: string): LibraryMatch | null {
   const own = channels.filter((channel) => channel.library === segment);
   if (own.length > 0) return { kind: 'found', library: { name: segment, channels: own.sort(byName) } };
   const channel = channels.find(({ slug }) => slug === segment);
   if (channel) return { kind: 'moved', name: channel.library };
-  return { kind: 'unknown' };
+  return null;
 }
 
 export function libraryMeta({ channels }: Library): string {

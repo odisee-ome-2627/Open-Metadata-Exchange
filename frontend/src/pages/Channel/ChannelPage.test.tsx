@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
-import type * as ChannelModule from '@/entities/channel';
-import { useChannels } from '@/entities/channel';
+import { useChannels } from '@/entities/channel/api/useChannels';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
 import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
@@ -12,10 +11,7 @@ import { biology, resultOf } from '@/entities/resource/model/fixtures';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { ChannelPage } from './ChannelPage';
 
-vi.mock('@/entities/channel', async (importOriginal) => ({
-  ...(await importOriginal<typeof ChannelModule>()),
-  useChannels: vi.fn(),
-}));
+vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn() }));
 vi.mock('@/entities/resource', async (importOriginal) => ({
   ...(await importOriginal<typeof ResourceModule>()),
   useResources: vi.fn(),

@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, useChannels } from '@/entities/channel';
+import { ChannelLogo, useChannelLookup } from '@/entities/channel';
 import { libraryPath, routes } from '@/shared/config/routes';
 import { AppLink, Breadcrumbs, EmptyState, EntityHeader, EntityHeaderSkeleton, ErrorState } from '@/shared/ui';
 import { ChannelRows } from '@/widgets/ChannelList';
@@ -32,14 +32,14 @@ function LibraryView({ library }: { library: Library }) {
 
 export function LibraryPage() {
   const { name = '' } = useParams();
-  const { data: channels, isPending, error, refetch } = useChannels();
-  const lookup = channels ? findLibrary(channels, name) : null;
+  const { lookup, refetch } = useChannelLookup((channels) => findLibrary(channels, name));
+  const match = lookup.kind === 'found' ? lookup.found : null;
 
-  if (lookup?.kind === 'moved') return <Navigate to={libraryPath(lookup.name)} replace />;
+  if (match?.kind === 'moved') return <Navigate to={libraryPath(match.name)} replace />;
 
   function content() {
-    if (lookup?.kind === 'found') return <LibraryView library={lookup.library} />;
-    if (lookup?.kind === 'unknown') {
+    if (match?.kind === 'found') return <LibraryView library={match.library} />;
+    if (lookup.kind === 'missing') {
       return (
         <EmptyState
           titleAs="h1"
@@ -49,15 +49,17 @@ export function LibraryPage() {
         />
       );
     }
-    if (isPending) return <EntityHeaderSkeleton kind="Library" />;
-    return (
-      <ErrorState
-        titleAs="h1"
-        title="The library could not be loaded"
-        message={loadErrorMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
+    if (lookup.kind === 'failed') {
+      return (
+        <ErrorState
+          titleAs="h1"
+          title="The library could not be loaded"
+          message={loadErrorMessage(lookup.error)}
+          onRetry={() => void refetch()}
+        />
+      );
+    }
+    return <EntityHeaderSkeleton kind="Library" />;
   }
 
   return (
