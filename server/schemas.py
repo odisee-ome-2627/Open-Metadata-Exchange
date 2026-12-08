@@ -2,9 +2,9 @@ import json
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, field_validator
 
 from server.plugins.ome_plugin import SavedItem
 
@@ -34,6 +34,23 @@ def spdx_id_to_full_name(spdx_license_id: str) -> str:
         return full_name
     msg = f"Invalid SPDX license identifier: {spdx_license_id}"
     raise ValueError(msg)
+
+
+def ensure_utf8(text: str) -> str:
+    """Raise ValueError for a str that holds surrogates instead of text.
+
+    pynntp decodes a raw 8bit header, such as a latin-1 Subject, with
+    surrogateescape, and such a str cannot become JSON or HTML later.
+    """
+    try:
+        text.encode()
+    except UnicodeEncodeError as err:
+        msg = "The text is not UTF-8"
+        raise ValueError(msg) from err
+    return text
+
+
+Utf8Str = Annotated[str, AfterValidator(ensure_utf8)]
 
 
 class Channel(BaseModel):
@@ -97,10 +114,10 @@ class Attachment(BaseModel):
 
 class Post(BaseModel):
     id: int | None
-    message_id: str = ""
+    message_id: Utf8Str = ""
     channels: list[str]
-    admin_contact: str
-    subject: str
+    admin_contact: Utf8Str
+    subject: Utf8Str
     body: str
     attachments: list[Attachment]
     date: datetime | None
