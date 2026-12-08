@@ -178,6 +178,21 @@ describe('ActiveFilter', () => {
 });
 
 describe('SelectField', () => {
+  test('shows an option with the empty value as chosen', () => {
+    renderWithTheme(
+      <SelectField
+        label="Subject"
+        value=""
+        options={[
+          { value: '', label: 'All subjects' },
+          { value: 'Biology', label: 'Biology' },
+        ]}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Subject' }).textContent).toBe('All subjects');
+  });
+
   test('is a select named by its label that gives the chosen value', async () => {
     const onChange = vi.fn();
     renderWithTheme(

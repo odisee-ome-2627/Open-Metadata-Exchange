@@ -38,6 +38,8 @@ export function SelectField<T extends string>({ label, value, options, onChange 
       <Select
         labelId={labelId}
         value={value}
+        // An option may have the empty value, such as All subjects, and must show as chosen
+        displayEmpty
         onChange={(event) => onChange(chosen(event.target.value))}
         input={<OutlinedInput sx={oneLineFieldSx} />}
         MenuProps={menuProps}
