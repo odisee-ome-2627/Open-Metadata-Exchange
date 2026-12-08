@@ -5,8 +5,11 @@ import type { ReactNode } from 'react';
 import { iconSize } from '@/shared/theme/tokens';
 import { Button } from '../Button/Button';
 
+type TitleElement = 'p' | 'h1';
+
 interface StateBlockProps {
   title: string;
+  titleAs?: TitleElement;
   message?: string;
   // Above the text, such as a spinner
   visual?: ReactNode;
@@ -14,11 +17,11 @@ interface StateBlockProps {
   action?: ReactNode;
 }
 
-function StateBlock({ title, message, visual, action }: StateBlockProps) {
+function StateBlock({ title, titleAs = 'p', message, visual, action }: StateBlockProps) {
   return (
     <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', paddingBlock: 7, paddingInline: 4 }}>
       {visual}
-      <Typography variant="subtitle1" component="p">
+      <Typography variant="subtitle1" component={titleAs}>
         {title}
       </Typography>
       {message && (
@@ -55,17 +58,19 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
 
 export interface ErrorStateProps {
   title?: string;
+  titleAs?: TitleElement;
   message?: string;
   onRetry?: () => void;
   // Another way out, such as a link to Home
   action?: ReactNode;
 }
 
-export function ErrorState({ title = 'Something went wrong', message, onRetry, action }: ErrorStateProps) {
+export function ErrorState({ title = 'Something went wrong', titleAs, message, onRetry, action }: ErrorStateProps) {
   return (
     <div role="alert">
       <StateBlock
         title={title}
+        titleAs={titleAs}
         message={message}
         action={
           (onRetry || action) && (

@@ -16,7 +16,9 @@ export function RouteError() {
   }, [error]);
   return (
     <ErrorState
-      message="This page could not be shown. Try again, or come back later."
+      title="This page could not be shown"
+      titleAs="h1"
+      message="Try again, or come back later."
       onRetry={() => window.location.reload()}
       action={<AppLink to={routes.home}>Go to Home</AppLink>}
     />

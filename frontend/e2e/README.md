@@ -18,13 +18,23 @@ the way a node serves them.
 (`e2e/cms`), with a strict CSP, loads `ome.js` from the build. It plays the recordings of the
 desktop tests, with the CORS header the node sends.
 
+`quality.spec.ts` runs in the project `quality`. At 320, 768 and 1024 px, every page and the
+error screen must have no axe violations (WCAG 2.2 AA) and must not scroll sideways. It hides
+the old pages first (`.ome-legacy`), so it checks the layout and the rebuilt pages only. Add a
+rebuilt page to `PAGES`.
+
+`npm run lighthouse` measures the rebuilt pages in `lighthouserc.cjs` against the budget of the
+proposal: LCP under 2.5 s, CLS under 0.1, and total blocking time under 200 ms in place of INP.
+It needs `npm run build:prod` first. The reports go to `lighthouse/`. Add a rebuilt page to its
+`url` list.
+
 `dspace.spec.ts` checks OME in the real DSpace UI of the dev stack, with real data. It only runs
 with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`.
 
 Apart from `dspace.spec.ts`, the tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
 with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages, the
-error tests of `cms.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
+error tests of `cms.spec.ts`, `quality.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
 
 Layout checks the skip link, the page titles and where focus goes. Styles of the old pages checks
 that their CSS stays inside `.ome-legacy` and never reaches the page around the app. The old pages
