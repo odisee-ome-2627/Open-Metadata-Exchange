@@ -10,6 +10,11 @@ describe('findLibrary', () => {
     expect(lookup).toEqual({ kind: 'found', library: { name: 'OAPEN', channels: [oapenBooks, oapen] } });
   });
 
+  test('sorts the channels of the library by name, whatever the order of the node', () => {
+    const lookup = findLibrary([oapen, openstax, oapenBooks], 'OAPEN');
+    expect(lookup).toEqual({ kind: 'found', library: { name: 'OAPEN', channels: [oapenBooks, oapen] } });
+  });
+
   test('moves a channel slug, from an old /microsite link, to the library of that channel', () => {
     expect(findLibrary(channels, 'ome.openstax')).toEqual({ kind: 'moved', name: 'OpenStax' });
   });

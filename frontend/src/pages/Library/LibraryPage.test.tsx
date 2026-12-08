@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { ApiError } from '@/api';
 import { useChannels } from '@/entities/channel/api/useChannels';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
+import { libraryPath } from '@/shared/config/routes';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { LibraryPage } from './LibraryPage';
 
@@ -47,6 +48,20 @@ describe('LibraryPage', () => {
     answering({ data: [openstax, oapen] });
     const router = renderLibrary('/libraries/ome.oapen_books');
     expect(router.state.location.pathname).toBe('/libraries/OAPEN');
+  });
+
+  test('a library name with a slash or an ampersand survives the link and the redirect', () => {
+    const iskme = { ...oapen, library: 'OER Commons / R&D' };
+    answering({ data: [iskme] });
+    renderLibrary(libraryPath('OER Commons / R&D'));
+    expect(screen.getByRole('heading', { level: 1, name: 'OER Commons / R&D' })).toBeTruthy();
+  });
+
+  test('an old link with a channel of such a library lands on the library, not on missing', () => {
+    const iskme = { ...oapen, library: 'OER Commons / R&D' };
+    answering({ data: [iskme] });
+    renderLibrary('/libraries/ome.oapen_books');
+    expect(screen.getByRole('heading', { level: 1, name: 'OER Commons / R&D' })).toBeTruthy();
   });
 
   test('a library without channels here says so and leads to Explore', () => {

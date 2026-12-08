@@ -229,6 +229,13 @@ const REBUILT_PAGES: RebuiltPage[] = [
     ready: (page) => page.getByRole('heading', { level: 1, name: 'This library is not on this node' }),
   },
   {
+    name: 'Library page when the node fails',
+    path: '/libraries/OpenStax',
+    // A 404, because the app retries a 5xx
+    prepare: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'The library could not be loaded' }),
+  },
+  {
     name: 'Accessibility statement',
     path: '/accessibility',
     ready: (page) => page.getByRole('heading', { level: 1, name: 'Accessibility statement' }),
