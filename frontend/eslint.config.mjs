@@ -83,9 +83,16 @@ export default [
         },
     },
     {
-        files: ['webpack*.config.ts', 'config/**/*.ts'],
+        files: ['webpack*.config.ts', 'config/**/*.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
         languageOptions: {
             globals: globals.node,
+        },
+    },
+    {
+        files: ['e2e/**/*.ts'],
+        rules: {
+            // Playwright fixtures call `use`, which is not React's hook
+            'react-hooks/rules-of-hooks': 'off',
         },
     },
     {
