@@ -15,7 +15,7 @@ from jinja2 import Environment, FileSystemLoader
 from psycopg_pool import AsyncConnectionPool
 from pydantic import ValidationError
 
-from server import card_mapping, db, ome_node
+from server import card_mapping, db, ome_node, subscriptions
 from server.helpers import MocAPI
 from server.plugins.ome_plugin import (
     CardAlreadySavedError,
@@ -42,6 +42,7 @@ from server.schemas import (
     Post,
     ResourcePageResponse,
     SaveResponse,
+    SubscriptionState,
 )
 from server.utils import (
     browse_results,
@@ -50,6 +51,7 @@ from server.utils import (
     get_channel_resources,
     get_channel_summary,
     post_to_page,
+    subscribed_collections,
 )
 
 unused = httpx2
@@ -161,6 +163,24 @@ async def get_channel_cards(
 def node_db(request: Request) -> AsyncConnectionPool | None:
     """The pool of the node database, or None when the node runs without one."""
     return getattr(request.app.state, "db", None)
+
+
+NO_DATABASE = "This node runs without a database"
+SUBSCRIBE_RESPONSES = {
+    **CHANNEL_RESPONSES,
+    503: {
+        "model": ErrorResponse,
+        "description": "The node runs without a database (no DATABASE_URL)",
+        "content": {"application/json": {"example": {"detail": NO_DATABASE}}},
+    },
+}
+
+
+def require_db(pool: AsyncConnectionPool | None) -> AsyncConnectionPool:
+    """The pool, or 503 for a route that cannot work without the node database."""
+    if pool is None:
+        raise HTTPException(503, detail=NO_DATABASE)
+    return pool
 
 
 @app.post("/api/publish_url")
@@ -345,12 +365,84 @@ async def explore_oer_exchange(_request: Request) -> ExploreSummary:
     return explore_summary()
 
 
-@app.get("/api/imls/v2/collections/{channel}/{_id}", responses=CHANNEL_RESPONSES)
-async def channel_summary(channel: ChannelInPath, _id: int) -> ChannelSummaryResponse:
+@app.get("/api/imls/v2/collections/subscribed")
+async def subscribed(
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 9,
+    search: Annotated[str, Query(alias="f.search", max_length=200)] = "",
+    tenant: Annotated[list[str] | None, Query()] = None,
+) -> BrowseResponse:
+    """The channels this library subscribes to, for "Subscribed Content" (#356)."""
+    pool = require_db(pool)
+    async with pool.connection() as conn:
+        found = await subscriptions.all_subscriptions(conn)
+    # Asks INN for the number of articles of each channel on the page
+    return await asyncio.to_thread(
+        subscribed_collections,
+        found,
+        page=page,
+        per_page=per_page,
+        search=search,
+        channels=tenant,
+    )
+
+
+@app.post(
+    "/api/imls/v2/collections/{channel}/{_id}/subscribe",
+    responses=SUBSCRIBE_RESPONSES,
+)
+async def subscribe(
+    channel: ChannelInPath,
+    _id: int,
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> SubscriptionState:
+    """Subscribe this library to a channel of the network (#356).
+
+    `_id` is in the path because the frontend sends it; a channel is enough.
+    """
+    pool = require_db(pool)
     try:
-        return get_channel_summary(channel)
+        await asyncio.to_thread(ome_node.channel_summary, channel)
     except ome_node.ChannelNotFoundError as error:
         raise channel_not_found(channel) from error
+    async with pool.connection() as conn:
+        subscription = await subscriptions.subscribe(conn, channel)
+    return SubscriptionState(channel=channel, subscribed=True, since=subscription.since)
+
+
+@app.post(
+    "/api/imls/v2/collections/{channel}/{_id}/unsubscribe",
+    responses={503: SUBSCRIBE_RESPONSES[503]},
+)
+async def unsubscribe(
+    channel: ChannelInPath,
+    _id: int,
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> SubscriptionState:
+    """Stop the subscription to a channel (#356). Also fine when there was none,
+    so a second click or a channel that is gone from INN gives no error."""
+    pool = require_db(pool)
+    async with pool.connection() as conn:
+        await subscriptions.unsubscribe(conn, channel)
+    return SubscriptionState(channel=channel, subscribed=False, since=None)
+
+
+@app.get("/api/imls/v2/collections/{channel}/{_id}", responses=CHANNEL_RESPONSES)
+async def channel_summary(
+    channel: ChannelInPath,
+    _id: int,
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> ChannelSummaryResponse:
+    try:
+        summary = get_channel_summary(channel)
+    except ome_node.ChannelNotFoundError as error:
+        raise channel_not_found(channel) from error
+    if pool is not None:  # without a database, nothing is subscribed
+        async with pool.connection() as conn:
+            found = await subscriptions.find(conn, channel)
+        summary.collection.subscribed = found is not None
+    return summary
 
 
 @app.get(
