@@ -164,6 +164,7 @@ function ChannelHeader({ channel }: { channel: Channel }) {
 
 function channelParents(channel: Channel | undefined) {
   const explore = { label: 'Explore', to: routes.explore };
+  // findLibrary knows no library for a blank name, so a link would lead to the missing page
   if (!channel?.library.trim()) return [explore];
   return [explore, { label: channel.library, to: libraryPath(channel.library) }];
 }

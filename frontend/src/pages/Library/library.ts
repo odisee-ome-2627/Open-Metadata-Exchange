@@ -7,12 +7,13 @@ export interface Library {
 
 export type LibraryMatch =
   | { kind: 'found'; library: Library }
-  // An old /microsite link names a channel: its library page is the one to show
+  // The segment is a channel slug from an old /microsite link, or a library name in other case or
+  // spacing: redirect to the library name as the node writes it
   | { kind: 'moved'; name: string };
 
 const byName = (a: Channel, b: Channel) => a.name.localeCompare(b.name);
 
-// A typed or shared link can differ in case or spaces: it moves to the name as the node writes it
+// A typed or shared link can differ from the node in case, accents or leading and trailing spaces
 function sameName(a: string, b: string): boolean {
   return a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }) === 0;
 }

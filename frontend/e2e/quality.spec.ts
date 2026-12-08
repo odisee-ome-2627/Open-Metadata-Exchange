@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { desktopRecording, expect, expectNoHorizontalScroll, test } from './fixtures';
 
 const WIDTHS = [320, 768, 1024];
-// Only the page for a path that never existed is still an old page
+// No route matches this path, so it shows the legacy Page not found page
 const LEGACY_PAGES = [
   '/does-not-exist',
 ] as const satisfies readonly `/${string}`[];
@@ -255,6 +255,7 @@ async function hideLegacyPages(page: Page): Promise<void> {
 
 async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promise<void> {
   const axe = new AxeBuilder({ page }).withTags(AXE_TAGS);
+  // A legacy page has no visible h1: it is hidden, or it never had one, as on Page not found
   if (legacy) axe.disableRules(['page-has-heading-one']);
   const { violations } = await axe.analyze();
   const summary = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`);
