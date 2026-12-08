@@ -14,6 +14,25 @@ export const routes = {
   devComponents: '/dev/components',
 } as const satisfies Record<string, `/${string}`>;
 
+const CHANNEL_ID = '0';
+
+export function channelPath(slug: string): string {
+  return generatePath(routes.channelPage, { name: slug, id: CHANNEL_ID });
+}
+
+export function searchPath(query: string): string {
+  return `${routes.search}?${new URLSearchParams({ 'f.search': query })}`;
+}
+
+export function browseRedirectPath(search: string): string {
+  const params = new URLSearchParams(search);
+  const query = params.get('f.search');
+  if (query) return searchPath(query);
+  const tenant = params.get('tenant');
+  if (tenant) return channelPath(tenant);
+  return routes.explore;
+}
+
 // The API gives a resource as .../v2/resources/<channel>/materials/<id>, maybe with a trailing
 // slash, query or hash.
 const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/?#]+)\/?(?:[?#].*)?$/;

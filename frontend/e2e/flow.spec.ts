@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
 import { expectNoPageNotFound } from './expectations';
 
@@ -13,10 +13,6 @@ const SAVED = {
   cms_url: 'https://repo.example.org/items/6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
 };
 
-function apiRequest(page: Page, path: string): Promise<unknown> {
-  return page.waitForRequest((request) => request.url().endsWith(path));
-}
-
 async function saveAnswering(page: Page, channel: string): Promise<() => unknown> {
   let body: unknown;
   await page.route(`**/api/channel/${channel}/save`, async (route) => {
@@ -24,10 +20,6 @@ async function saveAnswering(page: Page, channel: string): Promise<() => unknown
     await route.fulfill({ json: SAVED });
   });
   return () => body;
-}
-
-function biologyCard(page: Page): Locator {
-  return page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Biology 2e' }) });
 }
 
 test.describe('Navigation', () => {
@@ -56,19 +48,21 @@ test.describe('Home', () => {
     await expect(page).toHaveURL('/collection-details/ome.odisee/2/resources');
   });
 
-  test('the search opens Browse with the query', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('textbox', { name: 'Search collections' }).fill('biology');
-    const search = apiRequest(page, '/api/imls/v2/collections/browse/?f.search=biology');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(page).toHaveURL(/\/channels\?f\.search=biology$/);
-    await search;
+  test.describe(() => {
+    test.use({ allowPageErrors: true });
+
+    test('the search opens Search with the query', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('textbox', { name: 'Search collections' }).fill('biology');
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await expect(page).toHaveURL(/\/search\?f\.search=biology$/);
+    });
   });
 
-  test('View all opens Browse', async ({ page }) => {
+  test('View all opens Explore', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'View all the collections in OME' }).click();
-    await expect(page).toHaveURL(/\/channels$/);
+    await expect(page).toHaveURL(/\/explore$/);
   });
 
   test('the links of Learn About lead to the same pages', async ({ page }) => {
@@ -87,75 +81,36 @@ test.describe('Home', () => {
 test.describe('Explore', () => {
   test('lists every channel of the node', async ({ page }, testInfo) => {
     await page.goto('/explore');
-    await expect(page.getByRole('heading', { level: 1, name: 'Explore Learning Materials' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(4);
-    await expect(page.getByRole('button', { name: 'Explore Microsite' })).toHaveCount(4);
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
+    await expect(page.getByText('4 channels')).toBeVisible();
+    const channels = page.getByRole('main').getByRole('listitem');
+    await expect(channels).toHaveCount(4);
+    await expect(channels.getByRole('link')).toHaveCount(4);
+    await expect(page.getByRole('link', { name: 'Metadata from OpenStax open textbooks' })).toHaveAttribute(
+      'href',
+      '/collection-details/ome.openstax/0/resources',
+    );
+    await expect(page.getByText('No resources yet')).toBeVisible();
+    const odisee = channels.filter({ hasText: 'Metadata from a DSpace repository' });
+    await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);
   });
+});
 
-  test('Explore Microsite opens Browse for that channel', async ({ page }) => {
-    await page.goto('/explore');
-    const browse = apiRequest(page, '/api/imls/v2/collections/browse/?tenant=ome.odisee');
-    await page.getByRole('button', { name: 'Explore Microsite' }).first().click();
-    await expect(page).toHaveURL(/\/channels\?tenant=ome\.odisee$/);
-    await browse;
+test.describe('Old Browse URLs', () => {
+  test('/channels opens Explore', async ({ page }) => {
+    await page.goto('/channels');
+    await expect(page).toHaveURL(/\/explore$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
   });
 
   test.describe(() => {
     test.use({ allowPageErrors: true });
 
-    test('the search opens Search with the query', async ({ page }) => {
-      await page.goto('/explore');
-      await page.getByRole('textbox', { name: 'Search Individual Learning Materials' }).fill('biology');
-      await page.getByRole('button', { name: 'Submit search' }).click();
+    test('/channels with a query opens Search', async ({ page }) => {
+      await page.goto('/channels?f.search=biology');
       await expect(page).toHaveURL(/\/search\?f\.search=biology$/);
     });
-  });
-
-  test('View All Collections opens Browse', async ({ page }) => {
-    await page.goto('/explore');
-    await page.getByRole('button', { name: 'View All Collections' }).click();
-    await expect(page).toHaveURL(/\/channels$/);
-  });
-});
-
-test.describe('Browse', () => {
-  test('lists the cards of every channel', async ({ page }, testInfo) => {
-    await page.goto('/channels');
-    await expect(page.getByRole('link', { name: 'Go to Collection page' })).toHaveCount(6);
-    await expect(page.getByRole('button', { name: /^Save to my library: / })).toHaveCount(6);
-    await attachScreenshot(page, testInfo);
-  });
-
-  test('shows the three filters', async ({ page }) => {
-    await page.goto('/channels');
-    await Promise.all(['Collection publisher', 'Subject area', 'Educational level'].map(
-      (name) => expect(page.getByRole('combobox', { name })).toBeVisible(),
-    ));
-  });
-
-  test('the search puts the query in the URL', async ({ page }) => {
-    await page.goto('/channels');
-    await page.getByRole('textbox', { name: 'Search Collections' }).fill('biology');
-    const search = apiRequest(page, '/api/imls/v2/collections/browse/?f.search=biology');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(page).toHaveURL(/\/channels\?f\.search=biology$/);
-    await search;
-  });
-
-  test('a card opens its channel page', async ({ page }) => {
-    await page.goto('/channels');
-    await biologyCard(page).getByRole('link', { name: 'Go to Collection page' }).click();
-    await expect(page).toHaveURL(OPENSTAX_CHANNEL);
-  });
-
-  test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
-    const savedBody = await saveAnswering(page, 'ome.openstax');
-    await page.goto('/channels');
-    const card = biologyCard(page);
-    await card.getByRole('button', { name: 'Save to my library: Biology 2e' }).click();
-    await expect(card.getByRole('status')).toHaveText('Saved to your library.');
-    expect(savedBody()).toEqual({ id: 1 });
   });
 });
 
@@ -247,7 +202,8 @@ test.describe('Old links', () => {
   const moves = {
     '/imls': '/',
     '/imls/explore-oer-exchange': '/explore',
-    '/imls/browse/?f.search=biology': '/channels?f.search=biology',
+    '/imls/browse': '/explore',
+    '/imls/browse/?f.search=biology': '/search?f.search=biology',
     '/imls/collection-details/ome.openstax/1/resources': OPENSTAX_CHANNEL,
     '/imls/search?f.search=biology': '/search?f.search=biology',
     '/imls/asset/ome.openstax/materials/1': BIOLOGY_RESOURCE,
@@ -278,7 +234,7 @@ test.describe('Error screen', () => {
 
   test('when the old pages cannot be loaded, it offers a retry and a way home', async ({ page }) => {
     await page.route('**/assets/LegacyApp-*.js', (route) => route.abort());
-    await page.goto('/explore');
+    await page.goto('/search');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('could not be shown');
     await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -310,10 +266,10 @@ test.describe('Layout', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
     await expect(page).toHaveTitle('Accessibility statement · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
-    // Not Explore: it throws on an empty API answer
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
-    await expect(page).toHaveTitle('Home · OME');
-    await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
+    await expect(page).toHaveTitle('Explore · OME');
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
   });
 });
 

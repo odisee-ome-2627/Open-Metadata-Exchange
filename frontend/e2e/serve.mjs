@@ -5,6 +5,7 @@ import path from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
 const API_URL = process.env.E2E_API_URL;
+const RECORDING = process.env.E2E_RECORDING;
 // Set to /imls to serve the build the way a node does: Dockerfile-fe moves it from /static/ to
 // /imls/ and tells the app its base path. Paths outside it are not the app's on a node.
 const NODE_BASE = process.env.E2E_NODE_BASE;
@@ -61,6 +62,39 @@ function buildFile(urlPath) {
   return insideBuild && existsSync(file) && statSync(file).isFile() ? file : null;
 }
 
+const IMAGE_PATH = /\.(svg|png|jpe?g|gif|webp|ico)$/;
+
+function recordedAnswers(file) {
+  const { entries } = JSON.parse(readFileSync(file, 'utf8')).log;
+  const failed = entries.filter(({ request, response }) => response.status >= 400 && !IMAGE_PATH.test(new URL(request.url).pathname));
+  if (failed.length > 0) {
+    console.error(`${file} has error answers: ${failed.map(({ request }) => request.url).join(', ')}`);
+    process.exit(1);
+  }
+  return new Map(
+    entries.map(({ request, response }) => {
+      const { pathname, search } = new URL(request.url);
+      return [`${request.method} ${pathname}${search}`, response];
+    }),
+  );
+}
+
+const answers = RECORDING ? recordedAnswers(RECORDING) : new Map();
+
+function answerFromRecording(request, response) {
+  const recorded = answers.get(`${request.method} ${request.url}`);
+  if (!recorded) {
+    console.error(`No recorded answer for ${request.method} ${request.url}`);
+    if (RECORDING && !IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
+    response.writeHead(404);
+    response.end();
+    return;
+  }
+  const { text = '', encoding, mimeType = 'application/octet-stream' } = recorded.content;
+  response.writeHead(recorded.status, { 'Content-Type': mimeType });
+  response.end(Buffer.from(text, encoding === 'base64' ? 'base64' : 'utf8'));
+}
+
 function proxyToApi(request, response) {
   const target = new URL(request.url, API_URL);
   const upstream = http.request(
@@ -87,8 +121,7 @@ http
         proxyToApi(request, response);
         return;
       }
-      response.writeHead(404);
-      response.end();
+      answerFromRecording(request, response);
       return;
     }
     const file = pathname.startsWith(PUBLIC_PATH) ? buildFile(pathname) : null;

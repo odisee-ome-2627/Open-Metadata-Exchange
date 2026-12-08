@@ -1,7 +1,7 @@
 # Flow tests
 
 Playwright tests for today's user flow: every kept page loads, its links and buttons lead to the
-same pages, and search, Explore Microsite and Save to my library behave as they do now. The flow
+same pages, and search and Save to my library keep working. The flow
 tests run on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
 to the report and fails when the page scrolls sideways (on a phone the old Search page is let
 through until #346). A test also fails on an
@@ -18,15 +18,16 @@ the way a node serves them.
 (`e2e/cms`), with a strict CSP, loads `ome.js` from the build. It plays the recordings of the
 desktop tests, with the CORS header the node sends.
 
-`quality.spec.ts` runs in the project `quality`. At 320, 768 and 1024 px, every page and the
-error screen must have no axe violations (WCAG 2.2 AA) and must not scroll sideways. It hides
-the old pages first (`.ome-legacy`), so it checks the layout and the rebuilt pages only. Add a
-rebuilt page to `PAGES`.
+`quality.spec.ts` runs in the project `quality`. At 320, 768 and 1024 px, each page must have no
+axe violations (WCAG 2.2 AA and the best practices) and must not scroll sideways. For the old
+pages in `LEGACY_PAGES` it hides `.ome-legacy`, so only the layout around them is checked.
+`REBUILT_PAGES` checks each rebuilt page in each of its states (loaded, loading, empty, error) and
+the error screen. Add a rebuilt page and its states to `REBUILT_PAGES`.
 
 `npm run lighthouse` measures the rebuilt pages in `lighthouserc.cjs` against the budget of the
 proposal: LCP under 2.5 s, CLS under 0.1, and total blocking time under 200 ms in place of INP.
-It needs `npm run build:prod` first. The reports go to `lighthouse/`. Add a rebuilt page to its
-`url` list.
+It needs `npm run build:prod` first, and answers the API from a desktop recording
+(`E2E_RECORDING`). The reports go to `lighthouse/`. Add a rebuilt page to its `url` list.
 
 `dspace.spec.ts` checks OME in the real DSpace UI of the dev stack, with real data. It only runs
 with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`.
@@ -34,7 +35,9 @@ with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`
 Apart from `dspace.spec.ts`, the tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
 with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages, the
-error tests of `cms.spec.ts`, `quality.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
+error tests of `cms.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
+`quality.spec.ts` and `npm run lighthouse` play the desktop recording of "Explore lists every
+channel of the node", so record it again when the Explore answer changes.
 
 Layout checks the skip link, the page titles and where focus goes. Styles of the old pages checks
 that their CSS stays inside `.ome-legacy` and never reaches the page around the app. The old pages
@@ -62,7 +65,8 @@ Record when a test needs an answer the recordings do not have, or when the API c
 
 1. Start a node without cards and post them, from the repository root. The tests expect the ids
    1 and 2 in each seeded channel, so start from fresh volumes. Starting the news server also
-   pulls cards from the dev node: check that Browse lists no cards before you post them.
+   pulls cards from the dev node: check that `/api/imls/v2/collections/browse/` (the `curl` below) lists no cards
+   before you post them.
 
    `docker compose down -v` also removes the volumes of your dev node: its INN articles and its
    node database are gone.
@@ -87,8 +91,8 @@ Record when a test needs an answer the recordings do not have, or when the API c
    Or one test, by its title:
 
    ```sh
-   rm e2e/har/*/browse-lists-the-cards-of-every-channel.har
-   E2E_API_URL=http://localhost:5001 npm run e2e -- -g "lists the cards of every channel"
+   rm e2e/har/*/explore-lists-every-channel-of-the-node.har
+   E2E_API_URL=http://localhost:5001 npm run e2e -- -g "lists every channel of the node"
    ```
 
    With `E2E_API_URL` set, `serve.mjs` passes `/api/` on to the node and Playwright writes every

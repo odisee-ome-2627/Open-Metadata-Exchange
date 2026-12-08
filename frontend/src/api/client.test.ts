@@ -56,8 +56,8 @@ describe('toApiError', () => {
 });
 
 describe('createApiClient', () => {
-  function answering(contentType: string, body: string) {
-    const client = createApiClient('/');
+  function answering(contentType: string, body: string, apiUrl = '/') {
+    const client = createApiClient(apiUrl);
     client.defaults.adapter = async (request) => ({
       data: body,
       status: 200,
@@ -83,6 +83,18 @@ describe('createApiClient', () => {
   test('passes JSON on', async () => {
     const { data } = await answering('application/json', '{"a":1}').get('/api/list');
     expect(data).toEqual({ a: 1 });
+  });
+
+  test('puts the node in front of an image path, also for a node on another origin', async () => {
+    const client = answering('application/json', '{"logo":"/api/imls/demo/odisee.svg"}', 'https://node.example/ome');
+    const { data } = await client.get('/api/list');
+    expect(data).toEqual({ logo: 'https://node.example/ome/api/imls/demo/odisee.svg' });
+  });
+
+  test('puts the node in front of an image path for the app served by the node under /imls', async () => {
+    const client = answering('application/json', '{"logo":"/api/imls/demo/odisee.svg"}', '/imls');
+    const { data } = await client.get('/api/list');
+    expect(data).toEqual({ logo: `${window.location.origin}/imls/api/imls/demo/odisee.svg` });
   });
 });
 
@@ -128,6 +140,12 @@ describe('imagesFromNode', () => {
     expect(imagesFromNode({ logo: 123 }, node)).toEqual({ logo: 123 });
     const blob = new Blob(['x']);
     expect(imagesFromNode(blob, node)).toBe(blob);
+  });
+
+  test('drops a path that would leave the folder of the node', () => {
+    const ome = new URL('https://host.example/ome/');
+    const data = { logo: '/\\cdn.example/a.svg', thumbnail: '/../b.png' };
+    expect(imagesFromNode(data, ome)).toEqual({ logo: '', thumbnail: '' });
   });
 
   test('leaves full and protocol-relative URLs alone', () => {

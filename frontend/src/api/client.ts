@@ -2,6 +2,7 @@ import axios, { AxiosError, type AxiosInstance, type AxiosResponse } from 'axios
 
 const TIMEOUT_MS = 15_000;
 const FIRST_ERROR_STATUS = 400;
+const FIRST_SERVER_ERROR = 500;
 
 // http: the server answered with an error status. bad-response: it answered, but not with JSON,
 // such as the HTML page of a CMS. unknown: anything else, such as a bug in the request code.
@@ -29,6 +30,10 @@ export class ApiError extends Error {
 
 export function isHttpError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
   return error instanceof ApiError && error.kind === 'http';
+}
+
+export function isServerError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
+  return isHttpError(error) && error.status >= FIRST_SERVER_ERROR;
 }
 
 function describeRequest(config: { method?: string; url?: string } | undefined): string {
@@ -89,24 +94,36 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
 
 const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 
+// Empty for a path that leaves the folder of the node, such as /\host/x or /../x. A browser would
+// load /\host/x from another site, so such a path must not stay as it came. Empty and not null,
+// because the schema types thumbnail as a string.
+function onNode(path: string, nodeUrl: URL): string {
+  const url = new URL(path.slice(1), nodeUrl);
+  return url.href.startsWith(nodeUrl.href) ? url.href : '';
+}
+
 export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   if (Array.isArray(data)) return data.map((item) => imagesFromNode(item, nodeUrl));
   if (typeof data !== 'object' || data === null || Object.getPrototypeOf(data) !== Object.prototype) return data;
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => {
       if (IMAGE_FIELDS.has(key) && typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
-        return [key, new URL(value.slice(1), nodeUrl).href];
+        return [key, onNode(value, nodeUrl)];
       }
       return [key, imagesFromNode(value, nodeUrl)];
     }),
   );
 }
 
+function nodeFolderUrl(apiUrl: string): URL {
+  return new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
+}
+
 let oldPagesImages: number | null = null;
 
 export function setOldPagesApiUrl(apiUrl: string): void {
   axios.defaults.baseURL = apiUrl;
-  const nodeUrl = new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
+  const nodeUrl = nodeFolderUrl(apiUrl);
   if (oldPagesImages !== null) axios.interceptors.response.eject(oldPagesImages);
   oldPagesImages = axios.interceptors.response.use((response) => ({
     ...response,
@@ -123,6 +140,10 @@ export function createApiClient(baseURL: string): AxiosInstance {
     // Without this axios hands over the raw text when an answer is not valid JSON
     transitional: { silentJSONParsing: false },
   });
-  client.interceptors.response.use(rejectNonJson, (error: unknown) => Promise.reject(toApiError(error)));
+  const nodeUrl = nodeFolderUrl(baseURL);
+  client.interceptors.response.use(
+    (response) => ({ ...rejectNonJson(response), data: imagesFromNode(response.data, nodeUrl) }),
+    (error: unknown) => Promise.reject(toApiError(error)),
+  );
   return client;
 }

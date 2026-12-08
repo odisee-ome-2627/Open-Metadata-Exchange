@@ -1,4 +1,12 @@
-import { oldRoutes, newPathForOldRoute, oldRoutePaths, resourcePathFromDetailUrl } from './routes';
+import {
+  browseRedirectPath,
+  channelPath,
+  oldRoutes,
+  newPathForOldRoute,
+  oldRoutePaths,
+  resourcePathFromDetailUrl,
+  searchPath,
+} from './routes';
 
 describe('newPathForOldRoute', () => {
   test.each([
@@ -87,4 +95,26 @@ describe('oldRoutes', () => {
       expect(route.pattern.source.startsWith(`^\\/${prefix}`)).toBe(true);
     },
   );
+});
+
+describe('searchPath', () => {
+  test('puts the query in f.search, encoded', () => {
+    expect(searchPath('cell biology & more')).toBe('/search?f.search=cell+biology+%26+more');
+  });
+});
+
+describe('browseRedirectPath', () => {
+  test.each([
+    ['', '/explore'],
+    ['?tenant=ome.odisee', '/collection-details/ome.odisee/0/resources'],
+    ['?tenant=ome.odisee&f.search=biology', '/search?f.search=biology'],
+    ['?f.search=', '/explore'],
+    ['?f.search=biology', '/search?f.search=biology'],
+  ])('Browse with "%s" goes to %s', (search, path) => {
+    expect(browseRedirectPath(search)).toBe(path);
+  });
+});
+
+test('channelPath links to the legacy channel page with the id 0', () => {
+  expect(channelPath('ome.openstax')).toBe('/collection-details/ome.openstax/0/resources');
 });
