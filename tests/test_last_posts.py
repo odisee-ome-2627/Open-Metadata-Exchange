@@ -14,9 +14,7 @@ class FakeNntp:
     failure: NNTPTemporaryError | None = None
     last = 5
     gone: frozenset[int] = frozenset({4})
-    # Listed by OVER, but gone by the time ARTICLE asks for it
     gone_after_listing: frozenset[int] = frozenset()
-    # Goes up when the group is removed and created again, so its numbers start over
     generation = 1
     articles_read: ClassVar[list[int]] = []
 

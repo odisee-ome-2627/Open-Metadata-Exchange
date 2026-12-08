@@ -190,8 +190,6 @@ post_cache = PostCache(POST_CACHE_SIZE)
 def _read_post(
     nntp_client: NNTPClient, channel: str, number: int, message_id: str
 ) -> Post:
-    """The parsed article from the cache, else from INN. The caller has selected the
-    group and passes the current Message-ID of the number."""
     if (cached := post_cache.get(channel, number, message_id)) is not None:
         return cached
     post_number, headers, body = nntp_client.article(number)
@@ -213,8 +211,6 @@ def get_post(channel: str, number: int) -> Post:
 def _articles_in(
     nntp_client: NNTPClient, first: int, last: int
 ) -> list[tuple[int, str]]:
-    """The numbers from last down to first that still have an article, with their
-    Message-ID."""
     try:
         overview = nntp_client.over((first, last))
     except nntp.NNTPTemporaryError as error:
