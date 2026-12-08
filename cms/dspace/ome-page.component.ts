@@ -17,7 +17,8 @@ export function omePath(segments: UrlSegment[]) {
     main:has(ds-ome-page) {
       display: flex;
       flex-direction: column;
-      margin-block: 0;
+      /* DSpace sets the margin with the my-cs utility class, which uses !important */
+      margin-block: 0 !important;
     }
     main:has(ds-ome-page) > :has(ds-ome-page),
     ds-ome-page,
