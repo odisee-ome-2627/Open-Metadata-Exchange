@@ -21,7 +21,7 @@ vi.mock('@/entities/resource', async (importOriginal) => ({
   useResources: vi.fn(),
 }));
 
-const loaded = { isPending: false, isError: false, refetch: vi.fn() };
+const loaded = { isPending: false, isFetching: false, isError: false, refetch: vi.fn() };
 
 function answering(
   channels: Partial<ReturnType<typeof useChannels>>,
@@ -165,5 +165,27 @@ describe('ChannelPage', () => {
     answering({ data: [openstax] }, { data: resultOf([]) });
     renderChannel('/channels/ome.openstax?q=nothing');
     expect(screen.getByText('No resources found')).toBeTruthy();
+    expect(screen.getByText('Try other words, or another subject.')).toBeTruthy();
+  });
+
+  test('an empty channel without a filter says so, without asking for other words', () => {
+    answering({ data: [openstax] }, { data: resultOf([]) });
+    renderChannel();
+    expect(screen.getByText('This channel has no resources yet')).toBeTruthy();
+    expect(screen.queryByText('Try other words, or another subject.')).toBeNull();
+  });
+
+  test('an older list without the channel waits for its refresh instead of saying the channel is missing', () => {
+    answering({ data: [oapen], isFetching: true });
+    renderChannel();
+    expect(screen.getByRole('heading', { level: 1, name: 'Channel' })).toBeTruthy();
+    expect(screen.queryByText('This channel is not on this node')).toBeNull();
+  });
+
+  test('a failed refresh of an older list without the channel says the channel could not be loaded', () => {
+    answering({ data: [oapen], isError: true, error: new ApiError('offline', { kind: 'network' }) });
+    renderChannel();
+    expect(screen.getByRole('heading', { level: 1, name: 'The channel could not be loaded' })).toBeTruthy();
+    expect(screen.queryByText('This channel is not on this node')).toBeNull();
   });
 });

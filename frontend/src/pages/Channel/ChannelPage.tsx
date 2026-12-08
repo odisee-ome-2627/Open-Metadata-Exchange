@@ -25,6 +25,7 @@ import {
   withValue,
 } from '@/shared/ui';
 import { NoResources, ResourceList } from '@/widgets/ResourceList';
+import { lookUpChannel } from './channelLookup';
 
 const ALL_SUBJECTS = '';
 const LOADING_ROWS = 3;
@@ -56,6 +57,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
     channels: [slug],
   });
   const retry = () => void refetch();
+  const filtering = Boolean(query) || search.subjects.length > 0;
   const subject = search.subjects[0] ?? ALL_SUBJECTS;
   const subjectOptions = withValue(
     [
@@ -80,7 +82,9 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
             page={search.page}
             pageCount={result.pageCount}
             pathOf={pathOf}
-            hint="Try other words, or another subject."
+            {...(filtering
+              ? { hint: 'Try other words, or another subject.' }
+              : { title: 'This channel has no resources yet' })}
           />
         ) : (
           <ResourceList result={result} titleAs="h3" withChannel={false} />
@@ -171,12 +175,13 @@ export function ChannelPage() {
   const { search } = useLocation();
   const navigate = useNavigate();
   const state = channelSearchStateOf(search);
-  const { data: channels, isPending, error, refetch } = useChannels();
-  const channel = channels?.find((known) => known.slug === slug);
+  const { data: channels, isFetching, isError, error, refetch } = useChannels();
+  const lookup = lookUpChannel(channels, slug, { isFetching, isError });
+  const channel = lookup.kind === 'found' ? lookup.channel : undefined;
   const onChange: ChannelResourcesProps['onChange'] = (change, options) =>
     navigate(channelPath(slug, { ...state, page: 1, ...change }), options);
 
-  if (channels && !channel) {
+  if (lookup.kind === 'missing') {
     return (
       <EmptyState
         titleAs="h1"
@@ -194,8 +199,8 @@ export function ChannelPage() {
         current={channel ? displayName(channel) : slug}
       />
       {channel && <ChannelHeader channel={channel} />}
-      {isPending && <ChannelHeaderSkeleton />}
-      {!channels && !isPending && (
+      {lookup.kind === 'loading' && <ChannelHeaderSkeleton />}
+      {lookup.kind === 'failed' && (
         <ErrorState
           titleAs="h1"
           title="The channel could not be loaded"
