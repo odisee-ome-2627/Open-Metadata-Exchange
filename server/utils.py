@@ -76,14 +76,17 @@ def get_channels_filters() -> Iterable[FilterItem]:
 
 
 def get_latest_articles(num: int) -> list[Post]:
+    """The `num` newest articles of all channels on this node, newest first."""
     articles = []
     for slug, _description, _plugin in get_channels_on_this_node():
         posts = get_last_n_posts(slug, num)
         articles.extend(posts)
-    return sorted(articles, key=attrgetter("date"), reverse=True)[-num:]
+    newest_first = sorted(articles, key=attrgetter("date"), reverse=True)
+    return newest_first[:num]
 
 
 def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
+    """The `num` most recently active channels on this node, or all with -1."""
     channels = []
     for slug, description, plugin in get_channels_on_this_node():
         summary = channel_summary(slug)
@@ -101,10 +104,10 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
             else datetime.now(tz=UTC) - timedelta(days=365),
         )
         channels.append(channel)
-    channels = sorted(channels, key=attrgetter("lastModified"), reverse=True)
-    if num != -1:
-        channels = channels[-num:]
-    return channels
+    newest_first = sorted(channels, key=attrgetter("lastModified"), reverse=True)
+    if num == -1:
+        return newest_first
+    return newest_first[:num]
 
 
 def explore_summary() -> ExploreSummary:
