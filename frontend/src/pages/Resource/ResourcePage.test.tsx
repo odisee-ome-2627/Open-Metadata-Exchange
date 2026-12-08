@@ -10,6 +10,7 @@ import type * as ResourceModule from '@/entities/resource';
 import { useResourceDetail } from '@/entities/resource';
 import { biologyPage } from '@/entities/resource/model/fixtures';
 import { resourceDetailOf } from '@/entities/resource/model/resourceDetail';
+import { webAddressOf } from '@/shared/lib';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { ResourcePage } from './ResourcePage';
 
@@ -57,7 +58,7 @@ describe('ResourcePage', () => {
   });
 
   test('links to the resource at its source in a new tab, when it has one', () => {
-    answering({ data: { ...biology, sourceUrl: 'https://openstax.org/biology' } });
+    answering({ data: { ...biology, sourceUrl: webAddressOf('https://openstax.org/biology') } });
     renderResource();
     const view = screen.getByRole('link', { name: 'View resource (new tab)' });
     expect(view.getAttribute('href')).toBe('https://openstax.org/biology');
@@ -144,7 +145,7 @@ describe('ResourcePage', () => {
     >);
     vi.mocked(useResourceDetail).mockReturnValue({
       ...loaded,
-      data: { ...biology, channelLogo: 'https://openstax.org/logo.svg' },
+      data: { ...biology, channelLogo: webAddressOf('https://openstax.org/logo.svg') },
     } as unknown as ReturnType<typeof useResourceDetail>);
     renderResource();
 

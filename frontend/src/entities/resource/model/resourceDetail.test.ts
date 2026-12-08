@@ -1,5 +1,5 @@
 import { biologyPage } from './fixtures';
-import { isResourceId, licenceOf, resourceDetailOf, webAddressOf } from './resourceDetail';
+import { dateOf, isResourceId, licenceOf, resourceDetailOf } from './resourceDetail';
 
 describe('isResourceId', () => {
   it('takes the number of a card only', () => {
@@ -15,15 +15,18 @@ test('resourceDetailOf keeps the logo of the channel from the answer', () => {
   expect(resourceDetailOf(answer).channelLogo).toBe('https://x.example/logo.png');
 });
 
-describe('webAddressOf', () => {
-  it('keeps a web address only', () => {
-    expect(webAddressOf('https://openstax.org/books/biology-2e')).toBe('https://openstax.org/books/biology-2e');
-    expect(webAddressOf('http://example.org')).toBe('http://example.org');
-    expect(webAddressOf('openstax.org/books/biology-2e')).toBeNull();
-    expect(webAddressOf('javascript:alert(1)')).toBeNull();
-    expect(webAddressOf('')).toBeNull();
-    expect(webAddressOf(null)).toBeNull();
+describe('dateOf', () => {
+  it('keeps a date that can be read, and drops the rest', () => {
+    expect(dateOf('2026-11-21T10:00:00Z')).toBe('2026-11-21T10:00:00Z');
+    expect(dateOf('21/11/2026')).toBeNull();
+    expect(dateOf('')).toBeNull();
+    expect(dateOf(null)).toBeNull();
   });
+});
+
+test('resourceDetailOf drops a date that cannot be read, so the page can still show', () => {
+  const answer = { ...biologyPage, resource: { ...biologyPage.resource, createDate: '21/11/2026' } };
+  expect(resourceDetailOf(answer).published).toBeNull();
 });
 
 describe('licenceOf', () => {

@@ -4,9 +4,10 @@ import MuiButton from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import { visuallyHidden } from '@mui/utils';
 import type { ReactNode } from 'react';
+import type { WebAddress } from '@/shared/lib';
 
 interface ExternalLinkProps {
-  href: string;
+  href: WebAddress;
   children: ReactNode;
 }
 

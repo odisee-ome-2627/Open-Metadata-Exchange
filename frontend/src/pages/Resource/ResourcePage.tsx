@@ -3,9 +3,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { useParams } from 'react-router';
-import { isHttpError, loadErrorMessage } from '@/api';
+import { loadErrorMessage } from '@/api';
 import { ChannelLogo, displayName, useChannels, type Channel } from '@/entities/channel';
-import { isResourceId, useResourceDetail, type ResourceDetail } from '@/entities/resource';
+import { useResourceDetail, type ResourceDetail } from '@/entities/resource';
 import { SaveButton } from '@/features/SaveResource';
 import { channelPath, routes } from '@/shared/config/routes';
 import {
@@ -22,8 +22,8 @@ import {
   type Detail,
 } from '@/shared/ui';
 import { publishedLine, textDetails, updatesText } from './resourceDetails';
+import { resourceStateOf } from './resourceState';
 
-const NOT_FOUND = 404;
 // Not the slug as if it were a name, when the channel list failed
 const UNKNOWN_CHANNEL = 'Channel';
 // Not a comma: authors come as "Last, First"
@@ -112,7 +112,8 @@ function ResourceView({ resource, channel }: { resource: ResourceDetail; channel
 
 export function ResourcePage() {
   const { channel: slug = '', id = '' } = useParams();
-  const { data: resource, isPending, error, refetch } = useResourceDetail(slug, id);
+  const { data, isPending, error, refetch } = useResourceDetail(slug, id);
+  const state = resourceStateOf(id, { data, isPending, error });
   const { data: channels } = useChannels();
   const channel = channels?.find((known) => known.slug === slug);
   const otherResources = channel
@@ -120,8 +121,8 @@ export function ResourcePage() {
     : 'See the other resources of this channel';
 
   function content() {
-    if (resource) return <ResourceView resource={resource} channel={channel} />;
-    if (!isResourceId(id) || (isHttpError(error) && error.status === NOT_FOUND)) {
+    if (state.kind === 'loaded') return <ResourceView resource={state.resource} channel={channel} />;
+    if (state.kind === 'missing') {
       return (
         <EmptyState
           titleAs="h1"
@@ -131,12 +132,12 @@ export function ResourcePage() {
         />
       );
     }
-    if (isPending) return <EntityHeaderSkeleton kind="Resource" />;
+    if (state.kind === 'loading') return <EntityHeaderSkeleton kind="Resource" />;
     return (
       <ErrorState
         titleAs="h1"
         title="The resource could not be loaded"
-        message={loadErrorMessage(error)}
+        message={loadErrorMessage(state.error)}
         onRetry={() => void refetch()}
       />
     );
@@ -149,7 +150,7 @@ export function ResourcePage() {
           { label: 'Explore', to: routes.explore },
           { label: channel ? displayName(channel) : UNKNOWN_CHANNEL, to: channelPath(slug) },
         ]}
-        current={resource?.title ?? 'Resource'}
+        current={data?.title ?? 'Resource'}
       />
       {content()}
     </Stack>

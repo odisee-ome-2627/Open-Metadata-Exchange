@@ -1,8 +1,9 @@
 import type { Schemas } from '@/api';
+import { webAddressOf, type WebAddress } from '@/shared/lib';
 
 export interface Licence {
   name: string;
-  url: string | null;
+  url: WebAddress | null;
 }
 
 export interface ResourceDetail {
@@ -15,14 +16,15 @@ export interface ResourceDetail {
   levels: string[];
   languages: string[];
   materialTypes: string[];
+  // A date shortDate can format, or null
   published: string | null;
   updated: string | null;
   licence: Licence | null;
   // The page of the resource at its source
-  sourceUrl: string | null;
+  sourceUrl: WebAddress | null;
   history: string[];
   // The logo of its channel, for when the channel list is not there
-  channelLogo: string | null;
+  channelLogo: WebAddress | null;
 }
 
 const CC_LICENCE = /^CC-(BY(?:-NC)?(?:-ND|-SA)?)-(\d\.\d)$/i;
@@ -42,22 +44,20 @@ export function licenceOf(spdx: string): Licence | null {
     const terms = cc[1].toUpperCase();
     return {
       name: `CC ${terms} ${cc[2]}`,
-      url: `https://creativecommons.org/licenses/${terms.toLowerCase()}/${cc[2]}/`,
+      url: webAddressOf(`https://creativecommons.org/licenses/${terms.toLowerCase()}/${cc[2]}/`),
     };
   }
   const zero = CC_ZERO.exec(id);
   if (zero?.[1]) {
-    return { name: `CC0 ${zero[1]}`, url: `https://creativecommons.org/publicdomain/zero/${zero[1]}/` };
+    return { name: `CC0 ${zero[1]}`, url: webAddressOf(`https://creativecommons.org/publicdomain/zero/${zero[1]}/`) };
   }
   return { name: id, url: null };
 }
 
-const WEB_PROTOCOLS = new Set(['http:', 'https:']);
-
-// A card comes from any node: an address without a scheme would open as a path of OME itself
-export function webAddressOf(raw: string | null | undefined): string | null {
-  if (!raw || !URL.canParse(raw)) return null;
-  return WEB_PROTOCOLS.has(new URL(raw).protocol) ? raw : null;
+// A card from another node can carry any text as a date, and formatting it would throw
+export function dateOf(raw: string | null | undefined): string | null {
+  if (!raw || Number.isNaN(Date.parse(raw))) return null;
+  return raw;
 }
 
 export function resourceDetailOf({ resource }: Schemas['ResourcePageResponse']): ResourceDetail {
@@ -71,11 +71,11 @@ export function resourceDetailOf({ resource }: Schemas['ResourcePageResponse']):
     levels: resource.levels,
     languages: resource.languages,
     materialTypes: resource.materialTypes,
-    published: resource.createDate ?? null,
-    updated: resource.updateDate ?? null,
+    published: dateOf(resource.createDate),
+    updated: dateOf(resource.updateDate),
     licence: licenceOf(resource.license_title),
     sourceUrl: webAddressOf(resource.micrositeResourceURL),
     history: resource.history,
-    channelLogo: resource.thumbnail || null,
+    channelLogo: webAddressOf(resource.thumbnail),
   };
 }
