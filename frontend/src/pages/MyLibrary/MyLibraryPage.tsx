@@ -6,7 +6,14 @@ import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { displayName, resourceCount, useChannels, useNodeLibrary, type NodeLibrary } from '@/entities/channel';
 import { useResources } from '@/entities/resource';
-import { channelPath, LIBRARY_SECTIONS, myLibraryPath, routes, type LibrarySection } from '@/shared/config/routes';
+import {
+  channelPath,
+  LIBRARY_SECTIONS,
+  MY_LIBRARY_START,
+  myLibraryPath,
+  routes,
+  type LibrarySection,
+} from '@/shared/config/routes';
 import { AppLink, EmptyState, ErrorState, LoadingRows, PageHeader, TabLinks } from '@/shared/ui';
 import { ResourceList } from '@/widgets/ResourceList';
 import { librarySectionOf, sectionLabel } from './librarySections';
@@ -152,14 +159,14 @@ function MyLibrarySection({ section }: { section: LibrarySection }) {
 
 export function MyLibraryPage() {
   const { section: segment } = useParams();
-  if (segment === undefined) return <Navigate to={myLibraryPath('saved')} replace />;
+  if (segment === undefined) return <Navigate to={myLibraryPath(MY_LIBRARY_START)} replace />;
   const section = librarySectionOf(segment);
   if (!section) {
     return (
       <EmptyState
         titleAs="h1"
         title="My Library has no such page"
-        action={<AppLink to={myLibraryPath('saved')}>Open My Library</AppLink>}
+        action={<AppLink to={myLibraryPath(MY_LIBRARY_START)}>Open My Library</AppLink>}
       />
     );
   }

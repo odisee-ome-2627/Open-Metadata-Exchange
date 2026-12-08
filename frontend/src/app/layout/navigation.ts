@@ -1,10 +1,10 @@
 import { matchPath } from 'react-router';
-import { fromSearchOf, myLibraryPath, routes } from '@/shared/config/routes';
+import { fromSearchOf, MY_LIBRARY_START, myLibraryPath, routes } from '@/shared/config/routes';
 
 export const tabs = [
   { key: 'home', label: 'Home', to: routes.home },
   { key: 'explore', label: 'Explore', to: routes.explore },
-  { key: 'myLibrary', label: 'My Library', to: myLibraryPath('saved') },
+  { key: 'myLibrary', label: 'My Library', to: myLibraryPath(MY_LIBRARY_START) },
 ] as const;
 
 export type TabKey = (typeof tabs)[number]['key'];
@@ -22,7 +22,6 @@ const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
   { pattern: routes.resource, title: 'Resource', tab: 'explore' },
   { pattern: routes.library, title: 'Library', tab: 'explore' },
   { pattern: routes.search, title: 'Search', tab: 'home' },
-  // The router has no page below a section, so the header must not name one
   // Before the My Library pattern, which also matches it: the router has no route below a section,
   // so the title and the tab must not say My Library
   { pattern: `${routes.myLibrarySection}/:below/*`, title: 'Page not found', tab: null },

@@ -33,7 +33,7 @@ test.describe('Navigation', () => {
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/explore');
-    await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/my-library/saved');
+    await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/my-library/shared');
   });
 });
 
@@ -315,9 +315,8 @@ test.describe('Search', () => {
 });
 
 test.describe('My Library', () => {
-  test('opens on Saved, which says when the list comes', async ({ page }, testInfo) => {
-    await page.goto('/my-library');
-    await expect(page).toHaveURL('/my-library/saved');
+  test('Saved says when the list comes', async ({ page }, testInfo) => {
+    await page.goto('/my-library/saved');
     await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeVisible();
     const sections = page.getByRole('navigation', { name: 'My Library' });
     await expect(sections.getByRole('link', { name: 'Saved' })).toHaveAttribute('aria-current', 'page');
@@ -325,10 +324,12 @@ test.describe('My Library', () => {
     await attachScreenshot(page, testInfo);
   });
 
-  test('Shared lists the resources of the channel of this library', async ({ page }, testInfo) => {
-    await page.goto('/my-library/saved');
-    await page.getByRole('navigation', { name: 'My Library' }).getByRole('link', { name: /^Shared by/ }).click();
+  test('opens on Shared, which lists the resources of the channel of this library', async ({ page }, testInfo) => {
+    await page.goto('/my-library');
     await expect(page).toHaveURL('/my-library/shared');
+    await expect(
+      page.getByRole('navigation', { name: 'My Library' }).getByRole('link', { name: /^Shared by/ }),
+    ).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('main').getByRole('article').first()).toBeVisible();
     await attachScreenshot(page, testInfo);
   });

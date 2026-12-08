@@ -22,7 +22,7 @@ const NO_RESOURCES = {
 // The Explore answer of the recording, and a search without resources whose channel filter lists
 // channelItems
 async function sharedAnswering(page: Page, channelItems: unknown[]): Promise<void> {
-  await page.routeFromHAR(desktopRecording('my-library-shared-lists-the-resources-of-the-channel-of-this-library'), {
+  await page.routeFromHAR(desktopRecording('my-library-opens-on-shared-which-lists-the-resources-of-the-channel-of-this-library'), {
     url: '**/api/**',
   });
   const filters = [
@@ -185,7 +185,7 @@ const REBUILT_PAGES: RebuiltPage[] = [
     name: 'My Library, Shared',
     path: '/my-library/shared',
     prepare: (page) =>
-      page.routeFromHAR(desktopRecording('my-library-shared-lists-the-resources-of-the-channel-of-this-library'), {
+      page.routeFromHAR(desktopRecording('my-library-opens-on-shared-which-lists-the-resources-of-the-channel-of-this-library'), {
         url: '**/api/**',
       }),
     ready: (page) => page.getByRole('main').getByRole('article').first(),

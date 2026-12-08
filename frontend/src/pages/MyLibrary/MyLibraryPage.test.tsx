@@ -49,14 +49,14 @@ function renderLibrary(url: string) {
 const sections = () => within(screen.getByRole('navigation', { name: 'My Library' }));
 
 describe('MyLibraryPage', () => {
-  test('opens on Saved, and each section is a link with its own URL', () => {
+  test('opens on Shared, and each section is a link with its own URL', () => {
     answering();
     const router = renderLibrary('/my-library');
 
-    expect(router.state.location.pathname).toBe('/my-library/saved');
+    expect(router.state.location.pathname).toBe('/my-library/shared');
     expect(screen.getByRole('heading', { level: 1, name: 'My Library' })).toBeTruthy();
-    expect(sections().getByRole('link', { name: 'Saved' }).getAttribute('aria-current')).toBe('page');
-    expect(sections().getByRole('link', { name: 'Shared by Odisee' }).getAttribute('href')).toBe('/my-library/shared');
+    expect(sections().getByRole('link', { name: 'Shared by Odisee' }).getAttribute('aria-current')).toBe('page');
+    expect(sections().getByRole('link', { name: 'Saved' }).getAttribute('href')).toBe('/my-library/saved');
     expect(screen.getByText(/What Odisee saved from OME/)).toBeTruthy();
   });
 
@@ -147,6 +147,6 @@ describe('MyLibraryPage', () => {
     answering();
     renderLibrary('/my-library/settings');
     expect(screen.getByRole('heading', { level: 1, name: 'My Library has no such page' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open My Library' }).getAttribute('href')).toBe('/my-library/saved');
+    expect(screen.getByRole('link', { name: 'Open My Library' }).getAttribute('href')).toBe('/my-library/shared');
   });
 });
