@@ -56,7 +56,8 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       />
     );
   }
-  // The search reads only the newest cards, so the count comes from the channel list
+  // The search counts only among the newest cards it reads of each channel, so the count comes
+  // from the channel list
   const total = channels?.find(({ slug }) => slug === library.channel)?.numCollections;
   return (
     <Stack spacing={4}>
@@ -138,7 +139,8 @@ function MyLibrarySection({ section }: { section: LibrarySection }) {
       />
       <TabLinks label="My Library" links={links} active={section} />
       <Stack component="section" aria-labelledby={panelId} spacing={4}>
-        {/* The tab above shows the name: the heading names the section for a screen reader */}
+        {/* Hidden because the active tab above already shows the section name. The heading names the
+          section region for a screen reader. */}
         <Typography variant="h2" id={panelId} sx={visuallyHidden}>
           {sectionLabel(section, library?.name)}
         </Typography>

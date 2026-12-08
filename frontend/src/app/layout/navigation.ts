@@ -23,6 +23,8 @@ const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
   { pattern: routes.library, title: 'Library', tab: 'explore' },
   { pattern: routes.search, title: 'Search', tab: 'home' },
   // The router has no page below a section, so the header must not name one
+  // Before the My Library pattern, which also matches it: the router has no route below a section,
+  // so the title and the tab must not say My Library
   { pattern: `${routes.myLibrarySection}/:below/*`, title: 'Page not found', tab: null },
   { pattern: `${routes.myLibrary}/*`, title: 'My Library', tab: 'myLibrary' },
   { pattern: routes.accessibility, title: 'Accessibility statement', tab: null },

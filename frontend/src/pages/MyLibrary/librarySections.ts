@@ -17,7 +17,6 @@ function isSection(segment: string): segment is LibrarySection {
   return (LIBRARY_SECTIONS as readonly string[]).includes(segment);
 }
 
-// The section the segment of the URL names, also by its old name, or null when it names none
 export function librarySectionOf(segment: string): LibrarySection | null {
   if (isSection(segment)) return segment;
   return OLD_SECTIONS.get(segment) ?? null;

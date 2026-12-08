@@ -19,7 +19,8 @@ const NO_RESOURCES = {
   },
 };
 
-// The Explore answer of the recording, and a search of the library channel without resources
+// The Explore answer of the recording, and a search without resources whose channel filter lists
+// channelItems
 async function sharedAnswering(page: Page, channelItems: unknown[]): Promise<void> {
   await page.routeFromHAR(desktopRecording('my-library-shared-lists-the-resources-of-the-channel-of-this-library'), {
     url: '**/api/**',
@@ -242,6 +243,8 @@ async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promi
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
+  // Never answered: the old pages stay in their loading state and throw nothing, and 'Explore while
+  // loading' depends on it. The route of prepare wins, because it is added later.
   await page.route('**/api/**', () => {});
 });
 
