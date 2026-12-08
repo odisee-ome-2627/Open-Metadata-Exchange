@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
 import type * as ChannelModule from '@/entities/channel';
@@ -33,7 +33,7 @@ function answering(resource: Partial<ReturnType<typeof useResourceDetail>>, chan
 
 function renderResource(url = '/channels/ome.openstax/resources/biology-2e-1', state?: unknown) {
   const router = createMemoryRouter([{ path: '/channels/:channel/resources/:id', element: <ResourcePage /> }], {
-    initialEntries: [{ pathname: url, state }],
+    initialEntries: [{ ...parsePath(url), state }],
   });
   render(<RouterProvider router={router} />, { wrapper: AppWrapper });
   return router;
@@ -44,6 +44,12 @@ describe('ResourcePage', () => {
     answering({ data: biology });
     renderResource('/channels/ome.openstax/resources/biology-2e-7');
     expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
+  });
+
+  test('the move to the link with the title keeps the hash', () => {
+    answering({ data: biology });
+    const router = renderResource('/channels/ome.openstax/resources/1#updates');
+    expect(router.state.location.hash).toBe('#updates');
   });
 
   test('a card posted to more groups keeps the channel of the URL in its link with the title', () => {

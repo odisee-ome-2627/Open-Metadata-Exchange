@@ -116,7 +116,7 @@ function firstCrumb(locationState: unknown) {
 
 export function ResourcePage() {
   const { channel: slug = '', id: segment = '' } = useParams();
-  const { pathname, search, state: locationState } = useLocation();
+  const { pathname, search, hash, state: locationState } = useLocation();
   const id = resourceIdOf(segment);
   const { data, isPending, error, refetch } = useResourceDetail(slug, id);
   const state = resourceStateOf(id, { data, isPending, error });
@@ -153,7 +153,7 @@ export function ResourcePage() {
   // From the channel of the URL: INN numbers a card in each of its groups, so the number belongs to this channel
   const canonical = data && resourcePath({ channel: slug, id: data.id, title: data.title });
   if (canonical && canonical !== pathname) {
-    return <Navigate to={{ pathname: canonical, search }} state={locationState} replace />;
+    return <Navigate to={{ pathname: canonical, search, hash }} state={locationState} replace />;
   }
 
   return (
