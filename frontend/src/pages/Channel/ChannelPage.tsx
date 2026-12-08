@@ -7,7 +7,13 @@ import { loadErrorMessage } from '@/api';
 import { ChannelLogo, channelMeta, displayName, useChannels, type Channel } from '@/entities/channel';
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
 import { SubscribeButton } from '@/features/SubscribeChannel';
-import { channelPath, channelSearchStateOf, routes, type ChannelSearchState } from '@/shared/config/routes';
+import {
+  channelPath,
+  channelSearchStateOf,
+  libraryPath,
+  routes,
+  type ChannelSearchState,
+} from '@/shared/config/routes';
 import { useDebouncedValue } from '@/shared/lib';
 import {
   AppLink,
@@ -157,6 +163,12 @@ function ChannelHeader({ channel }: { channel: Channel }) {
   );
 }
 
+function channelParents(channel: Channel | undefined) {
+  const explore = { label: 'Explore', to: routes.explore };
+  if (!channel) return [explore];
+  return [explore, { label: channel.library, to: libraryPath(channel.library) }];
+}
+
 export function ChannelPage() {
   const { channel: slug = '' } = useParams();
   const { search } = useLocation();
@@ -187,10 +199,7 @@ export function ChannelPage() {
 
   return (
     <Stack spacing={5}>
-      <Breadcrumbs
-        parents={[{ label: 'Explore', to: routes.explore }]}
-        current={channel ? displayName(channel) : 'Channel'}
-      />
+      <Breadcrumbs parents={channelParents(channel)} current={channel ? displayName(channel) : 'Channel'} />
       {channel && <ChannelHeader channel={channel} />}
       {lookup.kind === 'loading' && <EntityHeaderSkeleton kind="Channel" />}
       {lookup.kind === 'failed' && (

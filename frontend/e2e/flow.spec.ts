@@ -342,8 +342,26 @@ test.describe('My Library', () => {
 });
 
 test.describe('Library page', () => {
-  test.fixme('loads for a channel', async ({ page }) => {
-    await page.goto('/libraries/ome.odisee');
+  test('lists the channels of the library', async ({ page }, testInfo) => {
+    await page.goto('/libraries/OpenStax');
+    await expect(page.getByRole('heading', { level: 1, name: 'OpenStax' })).toBeVisible();
+    const channels = page.getByRole('region', { name: 'Channels of this library' });
+    await expect(channels.getByRole('link', { name: 'Metadata from OpenStax open textbooks' })).toHaveAttribute(
+      'href',
+      OPENSTAX_CHANNEL,
+    );
+    await attachScreenshot(page, testInfo);
+  });
+
+  test('an old link with a channel opens the page of its library', async ({ page }) => {
+    await page.goto('/libraries/ome.openstax');
+    await expect(page).toHaveURL('/libraries/OpenStax');
+  });
+
+  test('the channel page leads to its library', async ({ page }) => {
+    await page.goto(OPENSTAX_CHANNEL);
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'OpenStax' }).click();
+    await expect(page).toHaveURL('/libraries/OpenStax');
   });
 });
 

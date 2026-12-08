@@ -1,0 +1,69 @@
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useId } from 'react';
+import { Navigate, useParams } from 'react-router';
+import { loadErrorMessage } from '@/api';
+import { ChannelLogo, useChannels } from '@/entities/channel';
+import { libraryPath, routes } from '@/shared/config/routes';
+import { AppLink, Breadcrumbs, EmptyState, EntityHeader, EntityHeaderSkeleton, ErrorState } from '@/shared/ui';
+import { ChannelRows } from '@/widgets/ChannelList';
+import { findLibrary, libraryMeta, type Library } from './library';
+
+function LibraryView({ library }: { library: Library }) {
+  const headingId = useId();
+  const [first] = library.channels;
+  return (
+    <>
+      <EntityHeader
+        kind="Library"
+        title={library.name}
+        meta={libraryMeta(library)}
+        tile={<ChannelLogo channel={{ slug: library.name, logo: first?.logo ?? null }} size="lg" />}
+      />
+      <Stack component="section" spacing={4} aria-labelledby={headingId}>
+        <Typography variant="h2" id={headingId}>
+          Channels of this library
+        </Typography>
+        <ChannelRows channels={library.channels} titleAs="h3" />
+      </Stack>
+    </>
+  );
+}
+
+export function LibraryPage() {
+  const { name = '' } = useParams();
+  const { data: channels, isPending, error, refetch } = useChannels();
+  const lookup = channels ? findLibrary(channels, name) : null;
+
+  if (lookup?.kind === 'moved') return <Navigate to={libraryPath(lookup.name)} replace />;
+
+  function content() {
+    if (lookup?.kind === 'found') return <LibraryView library={lookup.library} />;
+    if (lookup?.kind === 'unknown') {
+      return (
+        <EmptyState
+          titleAs="h1"
+          title="This library is not on this node"
+          message="It may share no channels here, or the link may be wrong."
+          action={<AppLink to={routes.explore}>Explore every channel</AppLink>}
+        />
+      );
+    }
+    if (isPending) return <EntityHeaderSkeleton kind="Library" />;
+    return (
+      <ErrorState
+        titleAs="h1"
+        title="The library could not be loaded"
+        message={loadErrorMessage(error)}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  return (
+    <Stack spacing={5}>
+      <Breadcrumbs parents={[{ label: 'Explore', to: routes.explore }]} current={name} />
+      {content()}
+    </Stack>
+  );
+}

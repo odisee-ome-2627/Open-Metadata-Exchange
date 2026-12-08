@@ -3,8 +3,9 @@ import type { Locator, Page } from '@playwright/test';
 import { desktopRecording, expect, expectNoHorizontalScroll, test } from './fixtures';
 
 const WIDTHS = [320, 768, 1024];
+// Only the page for a path that never existed is still an old page
 const LEGACY_PAGES = [
-  '/libraries/odisee',
+  '/does-not-exist',
 ] as const satisfies readonly `/${string}`[];
 const EXPLORE_API = '**/api/imls/v2/explore-oer-exchange/';
 const RESOURCES_API = '**/api/imls/v2/resources/?*';
@@ -211,6 +212,21 @@ const REBUILT_PAGES: RebuiltPage[] = [
     name: 'My Library, a section it does not have',
     path: '/my-library/settings',
     ready: (page) => page.getByRole('heading', { level: 1, name: 'My Library has no such page' }),
+  },
+  {
+    name: 'Library page',
+    path: '/libraries/OpenStax',
+    prepare: (page) =>
+      page.routeFromHAR(desktopRecording('library-page-lists-the-channels-of-the-library'), { url: EXPLORE_API }),
+    ready: (page) => page.getByRole('region', { name: 'Channels of this library' }).getByRole('article').first(),
+  },
+  { name: 'Library page while loading', path: '/libraries/OpenStax', ready: (page) => page.locator('.MuiSkeleton-root') },
+  {
+    name: 'Library page of an unknown library',
+    path: '/libraries/Nobody',
+    prepare: (page) =>
+      page.routeFromHAR(desktopRecording('library-page-lists-the-channels-of-the-library'), { url: EXPLORE_API }),
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'This library is not on this node' }),
   },
   {
     name: 'Accessibility statement',

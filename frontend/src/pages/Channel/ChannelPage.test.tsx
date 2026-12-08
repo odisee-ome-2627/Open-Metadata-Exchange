@@ -51,7 +51,10 @@ describe('ChannelPage', () => {
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');
-    expect(breadcrumb.getByText('OpenStax').getAttribute('aria-current')).toBe('page');
+    expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/libraries/OpenStax');
+    expect(
+      screen.getByRole('navigation', { name: 'Breadcrumb' }).querySelector('[aria-current="page"]')?.textContent,
+    ).toBe('OpenStax');
   });
 
   test('searches the resources of this channel with the search of the URL', () => {

@@ -27,6 +27,10 @@ export function myLibraryPath(section: LibrarySection): string {
   return generatePath(routes.myLibrarySection, { section });
 }
 
+export function libraryPath(name: string): string {
+  return generatePath(routes.library, { name });
+}
+
 export interface SearchState {
   query: string;
   channels: string[];
@@ -155,7 +159,7 @@ export const oldRoutes: readonly OldRoute[] = [
   {
     prefix: 'microsite',
     pattern: /^\/microsite\/([^/]+)\/?$/,
-    toNewPath: ([name = '']) => generatePath(routes.library, { name }),
+    toNewPath: ([name = '']) => libraryPath(name),
   },
   {
     prefix: 'site-collections',

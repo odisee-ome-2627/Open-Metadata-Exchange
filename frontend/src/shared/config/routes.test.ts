@@ -9,6 +9,7 @@ import {
   searchPath,
   searchStateOf,
   channelSearchStateOf,
+  libraryPath,
   myLibraryPath,
   type SearchState,
 } from './routes';
@@ -213,4 +214,8 @@ describe('fromSearchOf', () => {
 
 test('myLibraryPath links to a section of My Library', () => {
   expect(myLibraryPath('shared')).toBe('/my-library/shared');
+});
+
+test('libraryPath links to the page of a library by its name', () => {
+  expect(libraryPath('Odisee Hogeschool')).toBe('/libraries/Odisee%20Hogeschool');
 });
