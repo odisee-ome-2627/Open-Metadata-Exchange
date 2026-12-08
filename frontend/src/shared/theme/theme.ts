@@ -82,6 +82,10 @@ export function createOmeTheme(): Theme {
           root: {
             color: color.text,
             backgroundColor: color.bg,
+            // Fills a host that stretches its element, such as the OME page of DSpace
+            flex: '1 0 auto',
+            display: 'flex',
+            flexDirection: 'column',
             '@media (prefers-reduced-motion: reduce)': {
               '& *, & *::before, & *::after': {
                 animationDuration: '0.01ms !important',
