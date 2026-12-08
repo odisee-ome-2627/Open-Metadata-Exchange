@@ -48,7 +48,7 @@ test.describe('Home', () => {
     await page.goto('/');
     const firstResource = page.getByRole('region', { name: 'New resources' }).getByRole('article').first();
     const title = await firstResource.getByRole('heading', { level: 3 }).textContent();
-    // With the mouse at that spot: the link of the row lies over the subjects, which is the point
+    // Playwright will not click the subjects, as the link of the row lies over them by design, so the mouse clicks there
     const subjects = await firstResource.getByRole('list', { name: 'Subjects' }).boundingBox();
     if (!subjects) throw new Error('Expected the subjects of the row');
     await page.mouse.click(subjects.x + subjects.width / 2, subjects.y + subjects.height / 2);
