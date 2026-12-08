@@ -3,19 +3,25 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
-import { useChannels } from '@/entities/channel/api/useChannels';
+import { useChannels, useNodeLibrary } from '@/entities/channel/api/useChannels';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
 import { libraryPath } from '@/shared/config/routes';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { LibraryPage } from './LibraryPage';
 
-vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn() }));
+vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn(), useNodeLibrary: vi.fn() }));
 
 // Fetched after the page opened, unless a test says otherwise
 const loaded = { isPending: false, isFetching: false, isError: false, dataUpdatedAt: Infinity, refetch: vi.fn() };
 
-function answering(query: Partial<ReturnType<typeof useChannels>>) {
+function answering(
+  query: Partial<ReturnType<typeof useChannels>>,
+  nodeLibrary = { name: 'Odisee', channel: 'ome.odisee' },
+) {
   vi.mocked(useChannels).mockReturnValue({ ...loaded, ...query } as ReturnType<typeof useChannels>);
+  vi.mocked(useNodeLibrary).mockReturnValue({ isPending: false, isError: false, data: nodeLibrary } as ReturnType<
+    typeof useNodeLibrary
+  >);
 }
 
 function renderLibrary(url: string) {
@@ -42,6 +48,21 @@ describe('LibraryPage', () => {
         .getByRole('link', { name: 'Explore' })
         .getAttribute('href'),
     ).toBe('/explore');
+  });
+
+  test('the library of this node leads to what it shares in My Library', () => {
+    answering({ data: [openstax, oapen] }, { name: 'OpenStax College', channel: 'ome.openstax' });
+    renderLibrary('/libraries/OpenStax');
+    expect(screen.getByText(/This is the library of this node/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See what it shares in My Library' }).getAttribute('href')).toBe(
+      '/my-library/shared',
+    );
+  });
+
+  test('another library does not say it is the library of this node', () => {
+    answering({ data: [openstax, oapen] });
+    renderLibrary('/libraries/OpenStax');
+    expect(screen.queryByText(/This is the library of this node/)).toBeNull();
   });
 
   test('moves an old link with a channel to the page of its library', () => {

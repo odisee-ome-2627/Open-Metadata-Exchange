@@ -1,5 +1,5 @@
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
-import { findLibrary, libraryMeta } from './library';
+import { findLibrary, isNodeLibrary, libraryMeta, type Library } from './library';
 
 const oapenBooks = { ...oapen, slug: 'ome.oapen_more', name: 'Another OAPEN channel', numCollections: 4 };
 const channels = [oapenBooks, openstax, oapen];
@@ -48,4 +48,17 @@ test('libraryMeta counts the channels and their resources', () => {
   expect(libraryMeta({ name: 'OAPEN', channels: [oapenBooks, oapen] })).toBe(
     `2 channels · ${oapenBooks.numCollections + oapen.numCollections} resources`,
   );
+});
+
+describe('isNodeLibrary', () => {
+  const library: Library = { name: 'OpenStax', channels: [openstax, oapen] };
+
+  test('is true when one of its channels is the channel of this node', () => {
+    expect(isNodeLibrary(library, { name: 'Another name', channel: oapen.slug })).toBe(true);
+  });
+
+  test('is false for another channel, or while the node library is unknown', () => {
+    expect(isNodeLibrary(library, { name: 'OpenStax', channel: 'ome.odisee' })).toBe(false);
+    expect(isNodeLibrary(library, undefined)).toBe(false);
+  });
 });

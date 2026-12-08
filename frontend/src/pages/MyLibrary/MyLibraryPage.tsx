@@ -8,6 +8,7 @@ import { displayName, resourceCount, useChannels, useNodeLibrary, type NodeLibra
 import { useResources } from '@/entities/resource';
 import {
   channelPath,
+  libraryPath,
   LIBRARY_SECTIONS,
   MY_LIBRARY_START,
   myLibraryPath,
@@ -107,7 +108,12 @@ function SharedSectionLoader() {
   const { data: library, isPending, error, refetch } = useNodeLibrary();
   if (isPending) return <SharedLoading />;
   if (!library) return <SharedError error={error} onRetry={() => void refetch()} />;
-  return <SharedSection library={library} />;
+  return (
+    <Stack spacing={4}>
+      <SharedSection library={library} />
+      <AppLink to={libraryPath(library.name)}>See the library page of {library.name}</AppLink>
+    </Stack>
+  );
 }
 
 function SectionContent({ section }: { section: LibrarySection }) {

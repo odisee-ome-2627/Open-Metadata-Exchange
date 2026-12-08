@@ -1,4 +1,4 @@
-import { channelCount, resourceCount, type Channel } from '@/entities/channel';
+import { channelCount, resourceCount, type Channel, type NodeLibrary } from '@/entities/channel';
 
 export interface Library {
   name: string;
@@ -27,6 +27,11 @@ export function findLibrary(channels: Channel[], segment: string): LibraryMatch 
   const channel = channels.find(({ slug }) => sameName(slug, segment));
   if (channel?.library.trim()) return { kind: 'moved', name: channel.library };
   return null;
+}
+
+// By its channel, as the name of the node may differ from the library name on its channels
+export function isNodeLibrary({ channels }: Library, node: NodeLibrary | undefined): boolean {
+  return channels.some(({ slug }) => slug === node?.channel);
 }
 
 export function libraryMeta({ channels }: Library): string {

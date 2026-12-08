@@ -3,14 +3,15 @@ import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, useChannelLookup } from '@/entities/channel';
-import { libraryPath, routes } from '@/shared/config/routes';
+import { ChannelLogo, useChannelLookup, useNodeLibrary } from '@/entities/channel';
+import { libraryPath, myLibraryPath, routes } from '@/shared/config/routes';
 import { AppLink, Breadcrumbs, EmptyState, EntityHeader, EntityHeaderSkeleton, ErrorState } from '@/shared/ui';
 import { ChannelRows } from '@/widgets/ChannelList';
-import { findLibrary, libraryMeta, type Library } from './library';
+import { findLibrary, isNodeLibrary, libraryMeta, type Library } from './library';
 
 function LibraryView({ library }: { library: Library }) {
   const headingId = useId();
+  const { data: nodeLibrary } = useNodeLibrary();
   return (
     <>
       <EntityHeader
@@ -20,6 +21,12 @@ function LibraryView({ library }: { library: Library }) {
         // A library has no logo of its own in the API, so it shows the logo of its first channel
         tile={<ChannelLogo channel={library.channels[0]} size="lg" />}
       />
+      {isNodeLibrary(library, nodeLibrary) && (
+        <Typography variant="body1">
+          This is the library of this node.{' '}
+          <AppLink to={myLibraryPath('shared')}>See what it shares in My Library</AppLink>
+        </Typography>
+      )}
       <Stack component="section" spacing={4} aria-labelledby={headingId}>
         <Typography variant="h2" id={headingId}>
           Channels of this library

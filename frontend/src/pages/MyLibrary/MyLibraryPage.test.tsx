@@ -91,12 +91,16 @@ describe('MyLibraryPage', () => {
     expect(shared.getByRole('link', { name: 'See every resource in OpenStax' }).getAttribute('href')).toBe(
       '/channels/ome.openstax',
     );
+    expect(shared.getByRole('link', { name: 'See the library page of Odisee' }).getAttribute('href')).toBe(
+      '/libraries/Odisee',
+    );
   });
 
   test('Shared says when the library shares nothing yet', () => {
     answering({ data: odisee }, { data: resultOf([]) });
     renderLibrary('/my-library/shared');
     expect(screen.getByText('Your library shares nothing yet')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the library page of Odisee' })).toBeTruthy();
   });
 
   test('Shared leaves the count out without the channel list, instead of the count of the newest cards', () => {
