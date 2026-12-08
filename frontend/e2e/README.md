@@ -31,6 +31,9 @@ Record when a test needs an answer the recordings do not have, or when the API c
    1 and 2 in each seeded channel, so start from fresh volumes. Starting the news server also
    pulls cards from the dev node: check that Browse lists no cards before you post them.
 
+   `docker compose down -v` also removes the volumes of your dev node: its INN articles and its
+   node database are gone.
+
    ```sh
    docker compose down -v
    docker compose up -d nntp-server ome-db fastapi-server
