@@ -51,6 +51,7 @@ FASTAPI_PATHS = [
     "/openapi.json",
     "/channels",
     "/channel/ome.test",
+    "/oai?verb=Identify",
 ]
 
 pytestmark = [
