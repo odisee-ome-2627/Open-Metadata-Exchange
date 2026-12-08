@@ -1,8 +1,8 @@
 # Flow tests
 
 Playwright tests for today's user flow: every kept page loads, its links and buttons lead to the
-same pages, and search, Explore Microsite and Save to my library behave as they do now. Each test
-runs on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
+same pages, and search, Explore Microsite and Save to my library behave as they do now. The flow
+tests run on a desktop and on a phone (Pixel 7). One test per page attaches a full-page screenshot
 to the report and fails when the page scrolls sideways (on a phone the old Search page is let
 through until #346). A test also fails on an
 uncaught error in the page, except in the tests where `allowPageErrors` is set: their page is
@@ -14,10 +14,17 @@ of the Odisee fork that changes `frontend/` (`.github/workflows/e2e.yml`).
 with `index.html` rewritten as `Dockerfile-fe` does, so links, chunks and redirects are checked
 the way a node serves them.
 
-The tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
+`cms.spec.ts` runs in the project `cms`: a page of an example library on another origin
+(`e2e/cms`), with a strict CSP, loads `ome.js` from the build. It plays the recordings of the
+desktop tests, with the CORS header the node sends.
+
+`dspace.spec.ts` checks OME in the real DSpace UI of the dev stack, with real data. It only runs
+with `E2E_DSPACE_URL=http://localhost:4001 npx playwright test --project=dspace`.
+
+Apart from `dspace.spec.ts`, the tests do not need a node. Each test plays back the API answers in `har/<project>/`, recorded
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
-with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages and
-`node.spec.ts`) answer the API themselves and need no recording.
+with `playRecordedApi: false` (Old links, Error screen, Layout, Styles of the old pages, the
+error tests of `cms.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
 
 Layout checks the skip link, the page titles and where focus goes. Styles of the old pages checks
 that their CSS stays inside `.ome-legacy` and never reaches the page around the app. The old pages

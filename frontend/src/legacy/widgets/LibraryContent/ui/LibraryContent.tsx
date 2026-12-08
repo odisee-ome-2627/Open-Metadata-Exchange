@@ -2,6 +2,7 @@
 import {
   Link, useNavigate,
 } from 'react-router';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import { clickOnEnterOrSpace } from 'shared/lib/a11y/clickOnEnterOrSpace';
 import cls from './LibraryContent.module.scss';
 
@@ -25,7 +26,7 @@ const CardItem = () => (
       <span>Resource deaccessioned</span>
     </div>
     <div className={cls.cardItemCover}>
-      <img src="https://ynet-pic1.yit.co.il/picserver5/wcm_upload/2023/02/16/H1ueKos6j/shutterstock_2213684645.jpg" alt="" />
+      <img src={defaultThumbnail} alt="" />
       <span>Literature Bests</span>
     </div>
     <div className={cls.cardItemContent}>

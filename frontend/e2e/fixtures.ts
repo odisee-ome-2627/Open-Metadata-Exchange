@@ -1,9 +1,14 @@
 import {
   test as base, expect, type Page, type Request, type TestInfo,
 } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const RECORD = Boolean(process.env.E2E_API_URL);
+
+function desktopRecording(name: string): string {
+  return path.join(__dirname, 'har', 'desktop', `${name}.har`);
+}
 
 function harFile(testInfo: TestInfo): string {
   const name = testInfo.titlePath.slice(1).join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -22,9 +27,6 @@ type ApiRequests = { open: Set<Request>; lastStartedAt: number };
 
 const apiRequests = new WeakMap<Page, ApiRequests>();
 
-// Waiting for an idle network does not work: Explore and the channel page request a default
-// thumbnail under /static/ that the build does not have, again after every error. So only /api/
-// requests are tracked.
 function trackApiRequests(page: Page): void {
   const requests: ApiRequests = { open: new Set(), lastStartedAt: Date.now() };
   apiRequests.set(page, requests);
@@ -72,22 +74,45 @@ async function collectUnrecordedRequests(page: Page): Promise<string[]> {
   return unrecorded;
 }
 
+interface HarEntry {
+  request: { method: string; url: string };
+  response: { status: number; headers: { name: string; value: string }[]; content: { text?: string; encoding?: string } };
+}
+
+// routeFromHAR plays an answer without its CORS header, which FastAPI sends to a CMS page on another origin
+async function playRecordingAcrossOrigins(page: Page, file: string): Promise<void> {
+  const entries: HarEntry[] = JSON.parse(readFileSync(file, 'utf8')).log.entries;
+  await page.route('**/api/**', (route) => {
+    const request = route.request();
+    const entry = entries.find((e) => e.request.method === request.method() && e.request.url === request.url());
+    if (!entry) return route.fallback();
+    const { status, headers, content } = entry.response;
+    return route.fulfill({
+      status,
+      headers: { ...Object.fromEntries(headers.map(({ name, value }) => [name, value])), 'access-control-allow-origin': '*' },
+      body: Buffer.from(content.text ?? '', content.encoding === 'base64' ? 'base64' : 'utf8'),
+    });
+  });
+}
+
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   return errors;
 }
 
-export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean }>({
-  // For tests whose page throws: broken today, fed an empty API answer, or without its code.
+export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean; recordingOf: string | null }>({
   allowPageErrors: [false, { option: true }],
-  // Off for tests that answer the API themselves and need no recording.
   playRecordedApi: [true, { option: true }],
-  page: async ({ page, allowPageErrors, playRecordedApi }, use, testInfo) => {
+  recordingOf: [null, { option: true }],
+  page: async ({ page, allowPageErrors, playRecordedApi, recordingOf }, use, testInfo) => {
     await page.route((url) => !isLocal(url), (route) => route.abort());
     const pageErrors = collectPageErrors(page);
     const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
-    if (playRecordedApi) {
+    if (recordingOf && !playRecordedApi) throw new Error('recordingOf needs playRecordedApi');
+    if (playRecordedApi && recordingOf) {
+      await playRecordingAcrossOrigins(page, desktopRecording(recordingOf));
+    } else if (playRecordedApi) {
       await page.routeFromHAR(harFile(testInfo), {
         url: '**/api/**',
         update: RECORD,

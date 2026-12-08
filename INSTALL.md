@@ -109,6 +109,35 @@ Without `OME_DATABASE_URL` those tests are skipped.
 
 ### Integration into your platform
 
+A library shows OME inside a page of its own CMS or library system. The node serves the
+script, the page only needs an element and a script tag:
+
+```html
+<div data-ome data-base-path="/ome">Loading OME. If this stays, the OME node could not be reached.</div>
+<script type="module" src="https://node.example.org/imls/ome.js"></script>
+```
+
+- OME replaces the text in the element when it starts, or shows why it could not start. The
+  text only stays when `ome.js` itself did not load.
+- `data-base-path` is the path of that page. Every path under it must show the same page,
+  so links and deep links into OME work (a rewrite rule, or a route like `/ome/**`).
+- Add a link to that page in the menu of the CMS, as for any other page. OME does not change
+  the menu of the page around it.
+- OME calls the API of the node that served `ome.js`. Set `data-api-url` only for another node.
+- OME leaves the page around it alone: no header or footer of its own, and its styles only apply
+  inside the element (its `<style>` tags go to `<head>`, its popups to `<body>`). It loads its
+  code, styles and icons only from the node.
+- With a Content Security Policy, allow the node in `script-src`, `style-src`, `connect-src`
+  and `img-src`, plus `data:` in `img-src`. Thumbnails of other libraries can be on any site,
+  so add `https:` to `img-src` to show them. OME adds `<style>` tags, so either allow `'unsafe-inline'` in `style-src` or
+  give the element `data-nonce` with the nonce of the page.
+- A page that adds the element later, such as a single-page app, works too: OME starts when the
+  element appears and stops when it goes.
+
+DSpace does not allow a script in a page, so it needs a route. `cms/dspace` builds the DSpace UI
+with a page `/ome`, a link "OME" in its menu, and loads `ome.js` through its theme config. See
+[the DSpace UI with OME](#the-dspace-ui-with-ome).
+
 ## DSpace test repository (development only)
 
 A local DSpace 10.1 to test OME against (ADR 0010). It only starts with the profile `dev`.
@@ -157,10 +186,21 @@ seed. Every item stores the link to its page, and other nodes open it, so items 
 - REST API: `http://localhost:8080/server/api`
 - OAI-PMH, where OME reads: `http://localhost:8080/server/oai/request?verb=Identify`
 - SWORD v2, where OME saves: `http://localhost:8080/server/swordv2/servicedocument`
-- DSpace UI, only with the profile `dspace-ui`: `http://localhost:4001`
+- DSpace UI, only with the profile `dspace-ui`: `http://localhost:4001`, with OME at
+  `http://localhost:4001/ome`
 
 New items only show up in OAI-PMH after
 `docker compose --profile dev exec dspace /dspace/bin/dspace oai import`.
+
+### The DSpace UI with OME
+
+The profile `dspace-ui` builds the DSpace UI from its source with one extra page, `/ome`,
+and a link to it in the menu (`cms/dspace`). The first build takes about 15 minutes and 4 GB of Docker memory.
+`cms/dspace/config.prod.yml` loads `ome.js` from the node on `http://localhost:4000` (the
+frontend container, not `npm run start`). For another node, set
+`DSPACE_THEMES_0_HEADTAGS_0_ATTRIBUTES_SRC` to its `ome.js` in the `environment` of the
+`dspace-ui` service. After a change
+in `cms/dspace`, start with `--build`.
 
 ### The DSpace plugin
 

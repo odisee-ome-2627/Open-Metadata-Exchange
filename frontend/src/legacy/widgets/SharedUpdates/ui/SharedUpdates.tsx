@@ -1,5 +1,6 @@
 // @ts-ignore
 import Accordion from '@mui/material/Accordion';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -28,7 +29,7 @@ const CardItem = () => (
       <span>Resource deaccessioned</span>
     </div>
     <div className={cls.cardItemCover}>
-      <img src="https://ynet-pic1.yit.co.il/picserver5/wcm_upload/2023/02/16/H1ueKos6j/shutterstock_2213684645.jpg" alt="" />
+      <img src={defaultThumbnail} alt="" />
       <span>Literature Bests</span>
     </div>
     <div className={cls.cardItemContent}>

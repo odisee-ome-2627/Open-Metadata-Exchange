@@ -25,16 +25,6 @@ const DEFAULT_PALETTE = {
   main: '#000000',
 };
 
-function addFont(fontName?: string) {
-  if (!fontName) return () => {};
-  const head = document.querySelector('head');
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontName)}`;
-  head?.appendChild(link);
-  return () => head?.removeChild(link);
-}
-
 const oldPagesRoot = () => document.querySelector<HTMLElement>('.ome-legacy');
 
 export default function IMLSThemeProvider({ children }: { children: React.ReactNode }) {
@@ -80,7 +70,6 @@ export default function IMLSThemeProvider({ children }: { children: React.ReactN
 
         if (variables['font-family-main']) {
           setFontFamily(variables['font-family-main']);
-          addFont(variables['font-family-main']);
         }
         if (variables['font-size-text']) setFontSizeText(variables['font-size-text']);
         if (variables['button-primary-color']) setPrimary(variables['button-primary-color']);

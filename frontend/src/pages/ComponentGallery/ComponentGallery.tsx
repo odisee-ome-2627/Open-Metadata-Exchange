@@ -19,7 +19,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// Only in development: every shared component and token on one page, to check the theme.
 export function ComponentGallery() {
   const [lastSearch, setLastSearch] = useState('');
 

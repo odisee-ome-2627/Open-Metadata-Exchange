@@ -5,8 +5,6 @@ export const routes = {
   home: '/',
   explore: '/explore',
   channels: '/channels',
-  // Today's channel page still needs the card id in its URL. It moves to /channels/:channel
-  // when the channel page is rebuilt.
   channelPage: '/collection-details/:name/:id/resources',
   resource: '/channels/:channel/resources/:id',
   search: '/search',
@@ -20,7 +18,6 @@ export const routes = {
 // slash, query or hash.
 const DETAIL_URL = /\/v2\/resources\/([^/]+)\/materials\/([^/?#]+)\/?(?:[?#].*)?$/;
 
-// The page of a resource, from the detailURL the API sends, or null when it has none or another shape.
 export function resourcePathFromDetailUrl(detailUrl: string | null | undefined): string | null {
   const match = DETAIL_URL.exec(detailUrl ?? '');
   if (!match?.[1] || !match[2]) return null;
@@ -28,7 +25,6 @@ export function resourcePathFromDetailUrl(detailUrl: string | null | undefined):
 }
 
 interface OldRoute {
-  // The first part of the old path, for the router
   prefix: string;
   // The old path is still a route of the app, so the router must not take it over
   stillARoute?: true;
@@ -83,8 +79,6 @@ function decodeGroups(groups: (string | undefined)[]): string[] | null {
   }
 }
 
-// The new path for a link to an old route, with or without its /imls prefix, or null when the
-// path is not an old route.
 export function newPathForOldRoute(pathname: string): string | null {
   const hadPrefix = OLD_PREFIX_PATTERN.test(pathname);
   const path = pathname.replace(OLD_PREFIX_PATTERN, '') || '/';

@@ -87,7 +87,33 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
   });
 }
 
-// The one HTTP client of the new app. Only the query hooks use it, never a component.
+const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
+
+export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
+  if (Array.isArray(data)) return data.map((item) => imagesFromNode(item, nodeUrl));
+  if (typeof data !== 'object' || data === null || Object.getPrototypeOf(data) !== Object.prototype) return data;
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => {
+      if (IMAGE_FIELDS.has(key) && typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
+        return [key, new URL(value.slice(1), nodeUrl).href];
+      }
+      return [key, imagesFromNode(value, nodeUrl)];
+    }),
+  );
+}
+
+let oldPagesImages: number | null = null;
+
+export function setOldPagesApiUrl(apiUrl: string): void {
+  axios.defaults.baseURL = apiUrl;
+  const nodeUrl = new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
+  if (oldPagesImages !== null) axios.interceptors.response.eject(oldPagesImages);
+  oldPagesImages = axios.interceptors.response.use((response) => ({
+    ...response,
+    data: imagesFromNode(response.data, nodeUrl),
+  }));
+}
+
 // The tenant comes from the hostname of the node (#298), so no tenant header is sent.
 export function createApiClient(baseURL: string): AxiosInstance {
   const client = axios.create({

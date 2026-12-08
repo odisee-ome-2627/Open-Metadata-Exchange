@@ -23,12 +23,11 @@ function Button({ children, onClick, selected }) {
 }
 
 const fetchPath = (path, callback) => (pageNumber: number, pageSize: number = 9) => new Promise((resolve) => {
-  const url = new URL(window.location.origin + '/api/imls/v2/' + path);
-  // url.searchParams.sort();
-  // if (key === 0 || url.searchParams.toString() !== new URL(window.location.href).searchParams.toString()) {
-  url.searchParams.set('per_page', pageSize || 9);
-  url.searchParams.set('page', pageNumber + 1);
-  axios.get(url.toString()).then(({ data }) => {
+  const [pathname, query] = path.split('?');
+  const params = new URLSearchParams(query);
+  params.set('per_page', pageSize || 9);
+  params.set('page', pageNumber + 1);
+  axios.get(`/api/imls/v2/${pathname}?${params}`).then(({ data }) => {
     const { items, pagination, filters, sortByOptions } = data.collections;
     callback(pagination.count, filters, sortByOptions);
     resolve([items.map((item) => JSON.stringify(item))]);

@@ -1,7 +1,6 @@
 import { expectNoPageNotFound } from './expectations';
 import { expect, test } from './fixtures';
 
-// The app as a node serves it: under /imls, with index.html rewritten as Dockerfile-fe does.
 // Only the routes are pinned: the API answers every call with an empty object.
 test.use({ allowPageErrors: true, playRecordedApi: false });
 

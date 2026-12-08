@@ -1,5 +1,6 @@
 // @ts-ignore
 import { useState, useEffect } from 'react';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import {
   Box, Button, Card, CardContent, CardMedia, Grid, Typography, TextField, Pagination, FormControl, InputLabel, Select, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
@@ -64,7 +65,7 @@ export const SubscribedContent = () => {
 
   const handleImageError = (e) => {
     e.target.onerror = null;
-    e.target.src = 'https://most.oercommons.org/static/newdesign/images/materials/default-thumbnail-index.png';
+    e.target.src = defaultThumbnail;
   };
 
   return (

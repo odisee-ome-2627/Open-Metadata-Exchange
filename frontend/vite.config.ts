@@ -53,12 +53,19 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'build',
     emptyOutDir: true,
+    rolldownOptions: {
+      input: { index: 'index.html', ome: 'src/embed.ts' },
+      output: {
+        // A CMS page loads ome.js by a fixed name, the other files keep a hash
+        entryFileNames: (chunk) => (chunk.name === 'ome' ? 'ome.js' : 'assets/[name]-[hash].js'),
+      },
+    },
   },
   experimental: {
     // Files that JavaScript loads (the chunks of the old pages and their CSS) are found next to
     // the script itself, so the build works under /static/, under /imls/ on a node and from a
-    // script tag on a CMS page. Only index.html keeps the /static/ that Dockerfile-fe rewrites, and
-    // so would a url() in CSS (there is none today).
+    // script tag on a CMS page. Only index.html keeps the /static/ that Dockerfile-fe rewrites. A
+    // url() in CSS would also keep /static/, which Dockerfile-fe does not rewrite, so its file would not load.
     renderBuiltUrl: (_filename, { hostType }) => (hostType === 'js' ? { relative: true } : undefined),
   },
   test: {

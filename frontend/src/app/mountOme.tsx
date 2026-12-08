@@ -1,14 +1,13 @@
-import { StrictMode } from 'react';
+import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
+import { setOldPagesApiUrl } from '@/api';
 import { App } from './App';
 import type { LayoutOptions } from './layout/AppLayout';
 
 interface CommonOptions {
-  // The path the app lives under, such as /imls on a node or the page of the CMS.
   basePath?: string;
-  // Where the API of the node is, relative or absolute. Only the new code uses it: the old
-  // pages always call /api/ on the same host.
   apiUrl?: string;
+  nonce?: string;
 }
 
 export type MountOptions = CommonOptions &
@@ -35,18 +34,25 @@ function isWebUrl(value: string): boolean {
   return URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
 }
 
-// Starts the app inside the given element, so a CMS page can host it (#341). It renders only
-// there, but its styles go to <head> and the popups of the new pages to <body>.
 export function mountOme(container: HTMLElement, options: MountOptions = {}): () => void {
-  const { basePath = '/', apiUrl = '/' } = options;
+  const { basePath = '/', apiUrl = '/', nonce } = options;
   // The router matches no route at all for a base path without its leading slash
   if (!basePath.startsWith('/')) throw new Error(`mountOme: basePath must start with /, got "${basePath}"`);
+  if (!apiUrl.startsWith('/') && !isWebUrl(apiUrl)) {
+    throw new Error(`mountOme: apiUrl must start with / or be a full http(s) URL, got "${apiUrl}"`);
+  }
+  if (nonce !== undefined && typeof nonce !== 'string') throw new Error(`mountOme: nonce must be text, got "${nonce}"`);
   const layout = layoutFrom(options);
+  setOldPagesApiUrl(apiUrl);
   const root = createRoot(container);
-  root.render(
-    <StrictMode>
-      <App basePath={basePath} apiUrl={apiUrl} layout={layout} />
-    </StrictMode>,
-  );
+  // A transition lets React split the first render into short tasks, so the main thread stays free
+  // for a tap and the page stays under the total blocking time budget of Lighthouse
+  startTransition(() => {
+    root.render(
+      <StrictMode>
+        <App basePath={basePath} apiUrl={apiUrl} layout={layout} nonce={nonce} />
+      </StrictMode>,
+    );
+  });
   return () => root.unmount();
 }

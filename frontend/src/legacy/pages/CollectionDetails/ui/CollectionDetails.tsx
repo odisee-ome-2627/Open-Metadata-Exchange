@@ -3,6 +3,7 @@
 import {
   useLocation, useParams, useSearchParams, useNavigate,
 } from 'react-router';
+import defaultThumbnail from 'shared/assets/default-thumbnail.svg?url';
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import qs from 'query-string';
@@ -313,7 +314,7 @@ export function CollectionDetails() {
 
   const handleImageError = (e) => {
     e.target.onerror = null;
-    e.target.src = '/static/newdesign/images/materials/default-thumbnail-index.png';
+    e.target.src = defaultThumbnail;
   };
 
   const renderFiltersBox = () => (
@@ -379,7 +380,7 @@ export function CollectionDetails() {
               sx={{
                 width: 180, height: 180, objectFit: 'cover', overflow: 'hidden', borderRadius: 2, m: 2,
               }}
-              image={thumbnail || '/static/newdesign/images/materials/default-thumbnail-index.png'}
+              image={thumbnail || defaultThumbnail}
               alt={collectionName}
               onError={handleImageError}
             />

@@ -25,9 +25,15 @@ const CONTENT_TYPES = {
   '.woff2': 'font/woff2',
 };
 
+function corsFor(file) {
+  const relative = path.relative(BUILD_DIR, file);
+  return relative === 'ome.js' || relative.startsWith(`assets${path.sep}`) ? { 'Access-Control-Allow-Origin': '*' } : {};
+}
+
 function sendFile(response, file) {
   response.writeHead(200, {
     'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
+    ...corsFor(file),
   });
   createReadStream(file).pipe(response);
 }

@@ -102,7 +102,6 @@ test.describe('Explore', () => {
   });
 
   test.describe(() => {
-    // It lands on Search, which throws today (see Search below).
     test.use({ allowPageErrors: true });
 
     test('the search opens Search with the query', async ({ page }) => {
@@ -208,22 +207,17 @@ test.describe('Resource', () => {
 });
 
 test.describe('Search', () => {
-  // Today the API answers this search with 422, because it asks for a tenant. The page shows no
-  // results and throws, so only the query it sends is pinned.
   test.use({ allowPageErrors: true });
   test('opens from a URL and searches for its query', async ({ page }, testInfo) => {
     const search = page.waitForRequest((request) => request.url().includes('/api/imls/v2/resources/?f.search=biology'));
     await page.goto('/search?f.search=biology');
     await search;
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
-    // Until its rebuild (#346)
     await attachScreenshot(page, testInfo, { allowSidewaysScroll: testInfo.project.name === 'phone' });
   });
 });
 
 test.describe('My Library', () => {
-  // The API has no My Library routes yet (they answer 404 and the page throws), so only the page
-  // itself is pinned.
   test.use({ allowPageErrors: true });
   test('opens on the shared content', async ({ page }, testInfo) => {
     await page.goto('/my-library/shared-collections');
@@ -241,7 +235,6 @@ test.describe('My Library', () => {
 });
 
 test.describe('Library page', () => {
-  // Kept page, but broken today: the API has no microsite route (404) and the page throws.
   test.fixme('loads for a channel', async ({ page }) => {
     await page.goto('/libraries/ome.odisee');
   });
