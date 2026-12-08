@@ -30,7 +30,7 @@ def wait_for[T](check: Callable[[], T | None], timeout: float) -> T | None:
 
 
 def _text(output: bytes | str | None) -> str:
-    """Partial output of a timed-out command: TimeoutExpired keeps it as bytes."""
+    """Output as text: without text mode, subprocess gives bytes."""
     if isinstance(output, bytes):
         return output.decode(errors="replace")
     return output or ""
@@ -57,13 +57,17 @@ class PeeringNodes:
         files = [arg for path in self.files for arg in ("-f", str(path))]
         command = [self.docker, "compose", *files, *args]
         try:
-            result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+            raw = subprocess.run(  # noqa: S603 - fixed arguments, no shell
                 command,
-                input=input_text,
+                # Bytes, not text: in text mode Python on Windows turns every "\n"
+                # into "\r\n", and inews then refuses the article.
+                input=input_text.encode() if input_text is not None else None,
                 capture_output=True,
-                text=True,
                 check=False,
                 timeout=timeout,
+            )
+            result = subprocess.CompletedProcess(
+                command, raw.returncode, _text(raw.stdout), _text(raw.stderr)
             )
         except subprocess.TimeoutExpired as error:
             # A hanging command counts as a failed attempt, so wait_for keeps
