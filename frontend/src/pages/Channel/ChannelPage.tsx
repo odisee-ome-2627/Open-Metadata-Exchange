@@ -10,6 +10,7 @@ import { ChannelLogo, channelMeta, displayName, useChannels, type Channel } from
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
 import { SubscribeButton } from '@/features/SubscribeChannel';
 import { channelPath, channelSearchStateOf, routes, type ChannelSearchState } from '@/shared/config/routes';
+import { useDebouncedValue } from '@/shared/lib';
 import {
   AppLink,
   Breadcrumbs,
@@ -28,6 +29,8 @@ import { NoResources, ResourceList } from '@/widgets/ResourceList';
 const ALL_SUBJECTS = '';
 const LOADING_ROWS = 3;
 const HEADER_HEIGHT = 128;
+// Each search reads the newest cards of every channel on the node, so not on every key
+const FILTER_DELAY_MS = 300;
 
 interface ChannelResourcesProps {
   slug: string;
@@ -38,6 +41,8 @@ interface ChannelResourcesProps {
 function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
   const headingId = useId();
   const statusRef = useRef<HTMLElement>(null);
+  const query = useDebouncedValue(search.query, FILTER_DELAY_MS);
+  const pathOf = (page: number) => channelPath(slug, { ...search, page });
   const {
     data: result,
     isPending,
@@ -47,6 +52,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
     refetch,
   } = useResources({
     ...search,
+    query,
     channels: [slug],
   });
   const retry = () => void refetch();
@@ -73,7 +79,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
           <NoResources
             page={search.page}
             pageCount={result.pageCount}
-            pathOf={(page) => channelPath(slug, { ...search, page })}
+            pathOf={pathOf}
             hint="Try other words, or another subject."
           />
         ) : (
@@ -83,7 +89,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
           label="Pages of resources"
           page={search.page}
           pageCount={result.pageCount}
-          pathOf={(page) => channelPath(slug, { ...search, page })}
+          pathOf={pathOf}
           onNavigate={() => statusRef.current?.focus()}
         />
       </>
@@ -128,7 +134,7 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
           Resources
         </Typography>
         <Typography ref={statusRef} role="status" variant="body2" color="text.secondary" tabIndex={-1}>
-          {searchStatus({ query: search.query, result, searching: isPending || isPlaceholderData })}
+          {searchStatus({ query, result, searching: isPending || isPlaceholderData })}
         </Typography>
         {content()}
       </Stack>

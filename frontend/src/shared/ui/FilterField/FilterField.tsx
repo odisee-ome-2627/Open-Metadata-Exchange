@@ -13,6 +13,8 @@ export interface FilterFieldProps {
   onChange: (value: string) => void;
 }
 
+// Changes with every key, unlike SearchField, which waits for Search: a caller that asks
+// the node with it waits for the typing to stop
 export function FilterField({ label, value, placeholder, onChange }: FilterFieldProps) {
   const id = useId();
   return (

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
@@ -84,6 +84,18 @@ describe('ChannelPage', () => {
 
     expect(at(router)).toBe('/channels/ome.openstax?q=cell');
     expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  test('the filter asks the node once the typing stops, not on every key', async () => {
+    answering({ data: [openstax] });
+    renderChannel();
+    const asked = () => vi.mocked(useResources).mock.calls.map(([search]) => search.query);
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter this channel' }), 'cell');
+
+    expect(asked()).not.toContain('c');
+    expect(asked()).not.toContain('cel');
+    await waitFor(() => expect(asked()).toContain('cell'));
   });
 
   test('the subject and sort selects put their choice in the URL', async () => {

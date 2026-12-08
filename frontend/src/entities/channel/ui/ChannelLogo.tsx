@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { radius, tileSize } from '@/shared/theme/tokens';
 import { initials, tileOf, type Channel } from '../model/channel';
 
-// Decorative: the name of the channel is next to it
 const tileLook = {
   sm: { radius: radius.md, typography: 'subtitle1' },
   lg: { radius: radius.lg, typography: 'h2' },
@@ -14,6 +13,7 @@ export interface ChannelLogoProps {
   size?: keyof typeof tileSize;
 }
 
+// Decorative: the name of the channel is next to it
 export function ChannelLogo({ channel, size = 'sm' }: ChannelLogoProps) {
   // The address that failed, so a new logo from a refetch gets its own try
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
