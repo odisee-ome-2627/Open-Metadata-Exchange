@@ -74,8 +74,6 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       />
     );
   }
-  // The search counts only among the newest cards it reads of each channel, so the count comes
-  // from the channel list
   const total = nodeChannel?.numCollections;
   return (
     <Stack spacing={4}>
@@ -91,13 +89,11 @@ function SharedSection({ library }: { library: NodeLibrary }) {
   );
 }
 
-// From the library on the channel, as findLibrary looks a library up by that name and not by the node name
 function libraryPageLink(channel: Channel | undefined) {
   if (!channel || !hasLibrary(channel)) return undefined;
   return <AppLink to={libraryPath(channel.library)}>See the library page of {channel.library}</AppLink>;
 }
 
-// The node names a channel it does not have: a setup fault, not an empty library
 function MissingChannel({ library }: { library: NodeLibrary }) {
   useEffect(() => {
     console.error(`The channel of ${library.name}, ${library.channel}, is not on this node`);

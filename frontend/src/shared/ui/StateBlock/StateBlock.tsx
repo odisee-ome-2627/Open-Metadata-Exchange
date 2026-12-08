@@ -13,7 +13,6 @@ interface StateBlockProps {
   message?: string;
   // Above the text, such as a spinner
   visual?: ReactNode;
-  // Below the text, such as a button. Pass more than one as a fragment: they sit in one row and wrap on a narrow screen.
   action?: ReactNode;
 }
 

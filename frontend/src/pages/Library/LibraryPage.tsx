@@ -18,7 +18,6 @@ function LibraryView({ library }: { library: Library }) {
         kind="Library"
         title={library.name}
         meta={libraryMeta(library)}
-        // A library has no logo of its own in the API, so it shows the logo of its first channel
         tile={<ChannelLogo channel={library.channels[0]} size="lg" />}
       />
       {isNodeLibrary(library, nodeLibrary) && (

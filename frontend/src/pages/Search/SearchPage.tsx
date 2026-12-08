@@ -43,7 +43,6 @@ function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
 function Filters({ search, result, onChange }: SearchControlsProps) {
   return (
     <FilterPanel activeCount={activeFilterCount(search)}>
-      {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
       <Stack spacing={5} useFlexGap>
         <Box sx={{ display: { md: 'none' } }}>
           <SortSelect search={search} onChange={onChange} />

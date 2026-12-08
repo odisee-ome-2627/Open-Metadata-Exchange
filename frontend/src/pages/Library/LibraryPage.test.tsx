@@ -11,7 +11,6 @@ import { LibraryPage } from './LibraryPage';
 
 vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn(), useNodeLibrary: vi.fn() }));
 
-// Fetched after the page opened, unless a test says otherwise
 const loaded = { isPending: false, isFetching: false, isError: false, dataUpdatedAt: Infinity, refetch: vi.fn() };
 
 function answering(

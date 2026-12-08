@@ -5,15 +5,10 @@ export interface Library {
   channels: readonly [Channel, ...Channel[]];
 }
 
-export type LibraryMatch =
-  | { kind: 'found'; library: Library }
-  // The segment is a channel slug from an old /microsite link, or a library name in other case or
-  // spacing: redirect to the library name as the node writes it
-  | { kind: 'moved'; name: string };
+export type LibraryMatch = { kind: 'found'; library: Library } | { kind: 'moved'; name: string };
 
 const byName = (a: Channel, b: Channel) => a.name.localeCompare(b.name);
 
-// A typed or shared link can differ from the node in case, accents or leading and trailing spaces
 function sameName(a: string, b: string): boolean {
   return a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }) === 0;
 }
@@ -29,7 +24,6 @@ export function findLibrary(channels: Channel[], segment: string): LibraryMatch 
   return null;
 }
 
-// By its channel, as the name of the node may differ from the library name on its channels
 export function isNodeLibrary({ channels }: Library, node: NodeLibrary | undefined): boolean {
   return channels.some(({ slug }) => slug === node?.channel);
 }

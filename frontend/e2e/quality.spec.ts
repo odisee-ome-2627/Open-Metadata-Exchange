@@ -227,7 +227,6 @@ const REBUILT_PAGES: RebuiltPage[] = [
   {
     name: 'Library page when the node fails',
     path: '/libraries/OpenStax',
-    // A 404, because the app retries a 5xx
     prepare: (page) => page.route(EXPLORE_API, (route) => route.fulfill({ status: 404, json: {} })),
     ready: (page) => page.getByRole('heading', { level: 1, name: 'The library could not be loaded' }),
   },
@@ -259,8 +258,6 @@ async function expectNoAxeViolations(page: Page): Promise<void> {
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
-  // Never answered, so a page without a prepare stays loading: each 'while loading' state depends on it.
-  // A route from prepare wins, because Playwright tries the route added last first.
   await page.route('**/api/**', () => {});
 });
 

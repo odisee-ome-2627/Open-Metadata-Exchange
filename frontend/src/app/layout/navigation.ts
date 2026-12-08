@@ -13,11 +13,9 @@ export interface PageInfo {
   path: string;
   title: string;
   tab: TabKey | null;
-  // The page keeps the tab of Search when a result opened it
   followsSearch?: true;
 }
 
-// The search field is on Home, so its results are under Home too
 const SEARCH_TAB: TabKey = 'home';
 
 const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [

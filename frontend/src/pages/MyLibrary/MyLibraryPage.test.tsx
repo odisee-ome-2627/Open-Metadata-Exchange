@@ -91,7 +91,6 @@ describe('MyLibraryPage', () => {
     expect(shared.getByRole('link', { name: 'See every resource in OpenStax' }).getAttribute('href')).toBe(
       '/channels/ome.openstax',
     );
-    // By the library on the channel, not by the name of the node
     expect(shared.getByRole('link', { name: 'See the library page of OpenStax' }).getAttribute('href')).toBe(
       '/libraries/OpenStax',
     );

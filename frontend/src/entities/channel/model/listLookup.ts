@@ -10,7 +10,6 @@ export interface ListState {
   isFresh: boolean;
 }
 
-// Found is an object, so a find that forgets ?? null and gives undefined does not compile
 export function lookUpInList<Found extends object>(
   channels: Channel[] | undefined,
   find: (channels: Channel[]) => Found | null,
