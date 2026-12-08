@@ -11,8 +11,6 @@ function isChannel(item: ExploreItem): item is Channel {
   return 'slug' in item;
 }
 
-// The node always sends the channel section, also without channels. Without it the API changed,
-// which must show as an error and not as a node without channels.
 // The library that runs this node, and the channel it shares its own resources in
 export interface NodeLibrary {
   name: string;
@@ -23,6 +21,8 @@ export function nodeLibraryOf(summary: Schemas['ExploreSummary']): NodeLibrary {
   return { name: summary.clientInfo.name, channel: summary.clientInfo.slug };
 }
 
+// The node always sends the channel section, also without channels. Without it the API changed,
+// which must show as an error and not as a node without channels.
 export function channelsOf(summary: Schemas['ExploreSummary']): Channel[] {
   const section = summary.sections.find(({ type }) => type === CHANNEL_SECTION);
   if (!section) throw new Error(`The Explore answer has no ${CHANNEL_SECTION} section`);

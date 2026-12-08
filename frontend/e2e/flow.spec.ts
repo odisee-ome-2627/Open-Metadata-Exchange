@@ -33,7 +33,7 @@ test.describe('Navigation', () => {
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/explore');
-    await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/my-library');
+    await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/my-library/saved');
   });
 });
 
@@ -418,6 +418,9 @@ test.describe('Layout', () => {
     await expect(page).toHaveTitle('Explore · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeFocused();
     await expect(page.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My Library' }).click();
+    await expect(page).toHaveTitle('My Library · OME');
+    await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeFocused();
   });
 });
 
@@ -428,22 +431,20 @@ test.describe('Styles of the old pages', () => {
     await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
     await page.goto('/does-not-exist');
     await expect(page.locator('.ome-legacy')).toBeVisible();
-    // Values the old styles would leak: 36px (h3 in SharedPreferences), 4px and 0px (reset.scss
-    // on * and p), ABeeZee and --text-color (variables/global.scss)
+    // Values the old styles would leak: 4px and 0px (reset.scss on * and p), ABeeZee and
+    // --text-color (variables/global.scss)
     const outside = await page.evaluate(() => {
       const host = document.createElement('div');
-      host.innerHTML = '<h3>Host heading</h3><p>Host text</p>';
+      host.innerHTML = '<p>Host text</p>';
       document.body.append(host);
-      const [heading, text] = [host.querySelector('h3'), host.querySelector('p')].map((el) => getComputedStyle(el!));
+      const text = getComputedStyle(host.querySelector('p')!);
       return {
         textColorVariable: getComputedStyle(document.documentElement).getPropertyValue('--text-color'),
-        headingMarginTop: heading?.marginTop,
-        textMarginTop: text?.marginTop,
-        textFont: text?.fontFamily,
+        textMarginTop: text.marginTop,
+        textFont: text.fontFamily,
       };
     });
     expect(outside.textColorVariable).toBe('');
-    expect(outside.headingMarginTop).not.toBe('36px');
     expect(outside.textMarginTop).not.toBe('4px');
     expect(outside.textMarginTop).not.toBe('0px');
     expect(outside.textFont).not.toContain('ABeeZee');

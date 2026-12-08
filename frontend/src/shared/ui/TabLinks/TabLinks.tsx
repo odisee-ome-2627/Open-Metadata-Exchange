@@ -8,7 +8,6 @@ export interface TabLink<Key extends string> {
   key: Key;
   label: string;
   to: string;
-  count?: number;
 }
 
 export interface TabLinksProps<Key extends string> {
@@ -23,7 +22,7 @@ export function TabLinks<Key extends string>({ label, links, active }: TabLinksP
   return (
     <Box component="nav" aria-label={label} sx={{ overflowX: 'auto' }}>
       <Box component="ul" sx={{ display: 'flex', gap: 1, margin: 0, padding: 0, listStyle: 'none' }}>
-        {links.map(({ key, label: linkLabel, to, count }) => (
+        {links.map(({ key, label: linkLabel, to }) => (
           <li key={key}>
             <Box
               component={RouterLink}
@@ -32,7 +31,6 @@ export function TabLinks<Key extends string>({ label, links, active }: TabLinksP
               sx={(theme) => ({
                 display: 'flex',
                 alignItems: 'center',
-                gap: 2,
                 minHeight: theme.spacing(7),
                 paddingInline: 3,
                 ...theme.typography.subtitle1,
@@ -50,11 +48,6 @@ export function TabLinks<Key extends string>({ label, links, active }: TabLinksP
               })}
             >
               {linkLabel}
-              {count !== undefined && (
-                <Box component="span" sx={{ typography: 'body2', color: 'text.secondary' }}>
-                  {count}
-                </Box>
-              )}
             </Box>
           </li>
         ))}

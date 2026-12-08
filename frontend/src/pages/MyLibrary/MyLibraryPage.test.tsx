@@ -113,6 +113,7 @@ describe('MyLibraryPage', () => {
     renderLibrary('/my-library/shared');
     expect(sections().getByRole('link', { name: 'Shared' })).toBeTruthy();
     expect(screen.getByText('Loading what your library shares…')).toBeTruthy();
+    expect(screen.getByText(/^What your library saved from OME/)).toBeTruthy();
   });
 
   test('an old sub-page moves to its section', () => {

@@ -23,7 +23,7 @@ test('the menu stays under /imls', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Main' });
   await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/imls');
   await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/imls/explore');
-  await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/imls/my-library');
+  await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/imls/my-library/saved');
 });
 
 test('the links of Get started with OME stay under /imls', async ({ page }) => {

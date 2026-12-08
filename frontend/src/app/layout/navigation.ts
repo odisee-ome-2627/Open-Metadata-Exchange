@@ -1,10 +1,10 @@
 import { matchPath } from 'react-router';
-import { fromSearchOf, routes } from '@/shared/config/routes';
+import { fromSearchOf, myLibraryPath, routes } from '@/shared/config/routes';
 
 export const tabs = [
   { key: 'home', label: 'Home', to: routes.home },
   { key: 'explore', label: 'Explore', to: routes.explore },
-  { key: 'myLibrary', label: 'My Library', to: routes.myLibrary },
+  { key: 'myLibrary', label: 'My Library', to: myLibraryPath('saved') },
 ] as const;
 
 export type TabKey = (typeof tabs)[number]['key'];

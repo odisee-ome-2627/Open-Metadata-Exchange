@@ -45,16 +45,8 @@ function SharedSection({ library }: { library: NodeLibrary }) {
   const channel = channels?.find(({ slug }) => slug === library.channel);
   const channelName = channel ? displayName(channel) : library.channel;
 
-  if (isPending) return <LoadingRows title="Loading what your library shares…" rows={LOADING_ROWS} lines={2} />;
-  if (!result) {
-    return (
-      <ErrorState
-        title="What your library shares could not be loaded"
-        message={loadErrorMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
+  if (isPending) return <SharedLoading />;
+  if (!result) return <SharedError error={error} onRetry={() => void refetch()} />;
   if (result.resources.length === 0) {
     return (
       <EmptyState
@@ -76,18 +68,24 @@ function SharedSection({ library }: { library: NodeLibrary }) {
   );
 }
 
+function SharedLoading() {
+  return <LoadingRows title="Loading what your library shares…" rows={LOADING_ROWS} lines={2} />;
+}
+
+function SharedError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <ErrorState
+      title="What your library shares could not be loaded"
+      message={loadErrorMessage(error)}
+      onRetry={onRetry}
+    />
+  );
+}
+
 function SharedSectionLoader() {
   const { data: library, isPending, error, refetch } = useNodeLibrary();
-  if (isPending) return <LoadingRows title="Loading what your library shares…" rows={LOADING_ROWS} lines={2} />;
-  if (!library) {
-    return (
-      <ErrorState
-        title="What your library shares could not be loaded"
-        message={loadErrorMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
+  if (isPending) return <SharedLoading />;
+  if (!library) return <SharedError error={error} onRetry={() => void refetch()} />;
   return <SharedSection library={library} />;
 }
 
@@ -114,7 +112,7 @@ function MyLibrarySection({ section }: { section: LibrarySection }) {
     label: sectionLabel(key, library?.name),
     to: myLibraryPath(key),
   }));
-  const owner = library?.name ?? 'Your library';
+  const owner = library?.name ?? 'your library';
 
   return (
     <Stack spacing={5}>
