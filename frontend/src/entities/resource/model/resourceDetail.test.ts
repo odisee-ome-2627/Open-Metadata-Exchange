@@ -10,6 +10,11 @@ describe('isResourceId', () => {
   });
 });
 
+test('resourceDetailOf keeps the logo of the channel from the answer', () => {
+  const answer = { ...biologyPage, resource: { ...biologyPage.resource, thumbnail: 'https://x.example/logo.png' } };
+  expect(resourceDetailOf(answer).channelLogo).toBe('https://x.example/logo.png');
+});
+
 describe('webAddressOf', () => {
   it('keeps a web address only', () => {
     expect(webAddressOf('https://openstax.org/books/biology-2e')).toBe('https://openstax.org/books/biology-2e');

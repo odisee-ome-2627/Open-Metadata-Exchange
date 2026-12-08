@@ -138,6 +138,29 @@ describe('ResourcePage', () => {
     expect(screen.getByRole('link', { name: 'See the other resources of this channel' })).toBeTruthy();
   });
 
+  test('without the channel list a loaded resource names no slug, and shows the logo of the answer', () => {
+    vi.mocked(useChannels).mockReturnValue({ ...loaded, data: undefined, isError: true } as unknown as ReturnType<
+      typeof useChannels
+    >);
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...loaded,
+      data: { ...biology, channelLogo: 'https://openstax.org/logo.svg' },
+    } as unknown as ReturnType<typeof useResourceDetail>);
+    renderResource();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeTruthy();
+    expect(screen.queryByText('ome.openstax')).toBeNull();
+    expect(document.querySelector('img[src="https://openstax.org/logo.svg"]')).toBeTruthy();
+  });
+
+  test('lists the history of a resource in Updates, in its order', () => {
+    answering({ data: { ...biology, history: ['New edition', 'Fixed typos'] } });
+    renderResource();
+    const updates = within(screen.getByRole('region', { name: 'Updates' }));
+    expect(updates.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['New edition', 'Fixed typos']);
+    expect(updates.queryByText(/No updates since/)).toBeNull();
+  });
+
   test('another failure says why and can try again', async () => {
     const refetch = vi.fn();
     answering({ error: new ApiError('offline', { kind: 'network' }), isError: true, refetch });

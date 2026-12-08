@@ -24,6 +24,8 @@ import {
 import { publishedLine, textDetails, updatesText } from './resourceDetails';
 
 const NOT_FOUND = 404;
+// Not the slug as if it were a name, when the channel list failed
+const UNKNOWN_CHANNEL = 'Channel';
 // Not a comma: authors come as "Last, First"
 const VALUE_SEPARATOR = ' · ';
 
@@ -84,7 +86,7 @@ function ResourceUpdates({ resource }: { resource: ResourceDetail }) {
 }
 
 function ResourceView({ resource, channel }: { resource: ResourceDetail; channel: Channel | undefined }) {
-  const channelName = channel ? displayName(channel) : resource.channel;
+  const channelName = channel ? displayName(channel) : UNKNOWN_CHANNEL;
   return (
     <>
       <EntityHeader
@@ -113,7 +115,6 @@ export function ResourcePage() {
   const { data: resource, isPending, error, refetch } = useResourceDetail(slug, id);
   const { data: channels } = useChannels();
   const channel = channels?.find((known) => known.slug === slug);
-  // Not the slug as if it were a name: the channel list may have failed
   const otherResources = channel
     ? `See the other resources of ${displayName(channel)}`
     : 'See the other resources of this channel';
@@ -146,7 +147,7 @@ export function ResourcePage() {
       <Breadcrumbs
         parents={[
           { label: 'Explore', to: routes.explore },
-          { label: channel ? displayName(channel) : 'Channel', to: channelPath(slug) },
+          { label: channel ? displayName(channel) : UNKNOWN_CHANNEL, to: channelPath(slug) },
         ]}
         current={resource?.title ?? 'Resource'}
       />
