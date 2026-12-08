@@ -3,9 +3,7 @@ import { useState } from 'react';
 import { logoSize, radius } from '@/shared/theme/tokens';
 import { initials, tileOf, type Channel } from '../model/channel';
 
-// Decorative: the name of the channel is next to it
 export function ChannelLogo({ channel }: { channel: Channel }) {
-  // The address that failed, so a new logo from a refetch gets its own try
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { bg, fg } = tileOf(channel.slug);
   const showLogo = Boolean(channel.logo) && channel.logo !== failedLogo;

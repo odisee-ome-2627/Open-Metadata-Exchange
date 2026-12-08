@@ -2,8 +2,6 @@ import { ApiError, isServerError } from './client';
 
 const UNREADABLE = 'The node sent an answer OME cannot read. Try again later.';
 
-// Shown after the query client gave up retrying. A 4xx, or an error that is not an ApiError such as a
-// missing Microsites section, means the answer does not fit this app, so a retry will not help.
 export function loadErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return UNREADABLE;
   switch (error.kind) {

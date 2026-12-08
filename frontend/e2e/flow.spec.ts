@@ -49,7 +49,6 @@ test.describe('Home', () => {
   });
 
   test.describe(() => {
-    // It lands on Search, which throws (see Search below).
     test.use({ allowPageErrors: true });
 
     test('the search opens Search with the query', async ({ page }) => {
@@ -92,7 +91,6 @@ test.describe('Explore', () => {
       '/collection-details/ome.openstax/0/resources',
     );
     await expect(page.getByText('No resources yet')).toBeVisible();
-    // The recording answers the Odisee logo with a 404, so its card shows the initials
     const odisee = channels.filter({ hasText: 'Metadata from a DSpace repository' });
     await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);
@@ -107,7 +105,6 @@ test.describe('Old Browse URLs', () => {
   });
 
   test.describe(() => {
-    // It lands on Search, which throws (see Search below).
     test.use({ allowPageErrors: true });
 
     test('/channels with a query opens Search', async ({ page }) => {

@@ -8,8 +8,6 @@ function ome(page: Page) {
   return page.getByRole('region', { name: 'OME' });
 }
 
-// The node must answer: a page with only its static parts would pass without these checks.
-// Images do not count, because a logo that does not load shows the initials of its channel.
 let problems: string[] = [];
 
 function isApiCall(request: Request): boolean {

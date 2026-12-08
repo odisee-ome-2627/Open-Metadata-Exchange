@@ -14,22 +14,16 @@ export const routes = {
   devComponents: '/dev/components',
 } as const satisfies Record<string, `/${string}`>;
 
-// The API gives every channel the id 0, and the legacy channel page needs an id in its URL.
-// Remove this when #344 drops the id.
 const CHANNEL_ID = '0';
 
 export function channelPath(slug: string): string {
   return generatePath(routes.channelPage, { name: slug, id: CHANNEL_ID });
 }
 
-// The legacy Search page reads its query from f.search. The new Search page (#346) may use another
-// parameter: change it here only.
 export function searchPath(query: string): string {
   return `${routes.search}?${new URLSearchParams({ 'f.search': query })}`;
 }
 
-// /channels is the old Browse URL. Its links can carry a search query or one channel. Search has no
-// channel filter, so a query wins over the channel.
 export function browseRedirectPath(search: string): string {
   const params = new URLSearchParams(search);
   const query = params.get('f.search');

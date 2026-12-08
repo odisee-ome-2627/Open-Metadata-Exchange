@@ -17,7 +17,6 @@ interface RebuiltPage {
   name: string;
   path: string;
   prepare?: (page: Page) => Promise<unknown>;
-  // Visible only once the state is rendered, so the checks never run on a half-built page
   ready: (page: Page) => Locator;
 }
 
@@ -63,7 +62,6 @@ async function hideLegacyPages(page: Page): Promise<void> {
 
 async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promise<void> {
   const axe = new AxeBuilder({ page }).withTags(AXE_TAGS);
-  // The h1 of a legacy page is hidden with the rest of it
   if (legacy) axe.disableRules(['page-has-heading-one']);
   const { violations } = await axe.analyze();
   const summary = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`);
@@ -73,8 +71,6 @@ async function expectNoAxeViolations(page: Page, { legacy = false } = {}): Promi
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
-  // Never answered: the old pages stay in their loading state and throw nothing, and 'Explore while
-  // loading' depends on it. An prepare route goes first, because a later route wins.
   await page.route('**/api/**', () => {});
 });
 
@@ -86,7 +82,6 @@ for (const width of WIDTHS) {
       test(`the layout around ${path}`, async ({ page }) => {
         await page.goto(path);
         await expect(page.getByRole('main')).toBeVisible();
-        // Without this, the error screen of a broken legacy page would pass as its layout
         await expect(page.locator('.ome-legacy')).toBeAttached();
         await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toHaveCount(0);
         await hideLegacyPages(page);
