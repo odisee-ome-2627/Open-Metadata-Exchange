@@ -23,14 +23,10 @@ export function nodeLibraryOf(summary: Schemas['ExploreSummary']): NodeLibrary {
   return { name: summary.clientInfo.name, channel };
 }
 
-// The channel of this node: subscribing to it or saving from it would only give the library what it
-// shares already
 export function isNodeChannel(slug: string, node: NodeLibrary | undefined): boolean {
   return slug === node?.channel;
 }
 
-// The node always sends the channel section, also without channels. Without it the API changed,
-// which must show as an error and not as a node without channels.
 export function channelsOf(summary: Schemas['ExploreSummary']): Channel[] {
   const section = summary.sections.find(({ type }) => type === CHANNEL_SECTION);
   if (!section) throw new Error(`The Explore answer has no ${CHANNEL_SECTION} section`);
@@ -63,8 +59,6 @@ export function libraryCrumb(channel: Channel | undefined): { label: string; to:
   return { label: channel.library, to: libraryPath(channel.library) };
 }
 
-// The API gives the description of the newsgroup as its name, often followed by the URL of the
-// source. In the name of the card link, a screen reader would read that address too.
 export function displayName({ name, slug }: Pick<Channel, 'name' | 'slug'>): string {
   return name.replace(/\s*https?:\/\/\S+/g, '').trim() || slug;
 }

@@ -20,9 +20,7 @@ interface StateBlockProps {
   title: string;
   titleAs?: TitleElement;
   message?: string;
-  // Above the text, such as a spinner or an icon
   visual?: ReactNode;
-  // Below the text, such as a button. Pass more than one as a fragment: they stack, each on its own line.
   action?: ReactNode;
 }
 

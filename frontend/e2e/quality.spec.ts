@@ -38,7 +38,6 @@ async function pressSave(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
 }
 
-// Below the md breakpoint the select sits in the folded filter panel, which opens first
 async function openMenu(page: Page, label: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const filters = page.getByRole('button', { name: /^Filters/ });

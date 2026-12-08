@@ -34,7 +34,6 @@ function currentOf(to: string, currentPath: string | undefined): 'page' | 'true'
   return currentPath === undefined || currentPath === to ? 'page' : 'true';
 }
 
-// The line under the active tab, measured so it can slide from one tab to the next
 function useActiveLine(list: RefObject<HTMLUListElement | null>, active: string | null) {
   const [line, setLine] = useState<Line | null>(null);
   const [slides, setSlides] = useState(false);
@@ -61,7 +60,6 @@ function useActiveLine(list: RefObject<HTMLUListElement | null>, active: string 
   return { line, slides };
 }
 
-// Tabs that are links, each to a page with its own URL, so the browser history and a bookmark work
 export function TabLinks<Key extends string>({ label, links, active, currentPath, menuBelow }: TabLinksProps<Key>) {
   const listRef = useRef<HTMLUListElement>(null);
   const { line, slides } = useActiveLine(listRef, active);

@@ -103,7 +103,6 @@ function SaveControl({ resource, state, save, resultRef }: SaveControlProps) {
   );
 }
 
-// The API does not say yet whether the library has the resource, so every row starts unsaved (#355)
 export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 'id' | 'title'> }) {
   const { state, save } = useSaveResource(resource);
   const nodeChannel = useIsNodeChannel(resource.channel);
@@ -120,8 +119,6 @@ export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 
     if (done && pressedRef.current) resultRef.current?.focus();
   }, [done]);
 
-  // No Save for the channel of this node. A save that started stays, also when the node library loads late
-  // and names this channel.
   if (nodeChannel && state.kind === 'idle') return null;
   return <SaveControl resource={resource} state={state} save={press} resultRef={resultRef} />;
 }

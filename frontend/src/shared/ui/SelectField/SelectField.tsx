@@ -23,7 +23,6 @@ export interface SelectFieldProps<T extends string> {
   value: T;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
-  // In a toolbar, so the field lines up with the text beside it
   labelBeside?: boolean;
 }
 
@@ -56,7 +55,6 @@ export function SelectField<T extends string>({
       <Select
         labelId={labelId}
         value={value}
-        // An option may have the empty value, such as All subjects, and must show as chosen
         displayEmpty
         renderValue={(picked) => options.find((option) => option.value === picked)?.label ?? picked}
         onChange={(event) => onChange(chosen(event.target.value))}

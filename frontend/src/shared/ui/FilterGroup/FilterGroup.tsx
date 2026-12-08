@@ -8,7 +8,6 @@ import { radius } from '@/shared/theme/tokens';
 import { CheckboxIcon } from './CheckboxIcon';
 import { toggled, withSelected, type FilterOption } from './filterOptions';
 
-// Puts the box on the first line of a label that wraps
 const FIRST_LINE_OFFSET = 2;
 const COUNT_LINE_HEIGHT = 1.7;
 const COUNT_MIN_WIDTH = 28;
@@ -38,7 +37,6 @@ export function FilterGroup({ legend, options, selected, onChange }: FilterGroup
                 onChange={() => onChange(toggled(selected, option.value))}
                 icon={<CheckboxIcon checked={false} />}
                 checkedIcon={<CheckboxIcon checked />}
-                // The ring goes around the whole row instead
                 sx={{
                   padding: 0,
                   marginBlockStart: `${FIRST_LINE_OFFSET}px`,

@@ -47,8 +47,6 @@ export interface RowTitleProps {
   linkState?: LinkProps['state'];
 }
 
-// The main link of a row. It covers the whole row, so a click anywhere opens it, while the keyboard and
-// a screen reader still meet one link with the title as its name.
 export function RowTitle({ to, titleAs, children, linkState }: RowTitleProps) {
   return (
     <Typography variant="h3" component={titleAs} sx={{ overflowWrap: 'anywhere' }}>

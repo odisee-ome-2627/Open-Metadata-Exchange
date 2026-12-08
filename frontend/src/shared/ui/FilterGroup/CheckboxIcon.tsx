@@ -40,7 +40,6 @@ export function CheckboxIcon({ checked }: { checked: boolean }) {
           component="svg"
           viewBox="0 0 20 20"
           aria-hidden
-          // Over the border too, so the viewBox has the size of the whole box and the check sits in its middle
           sx={{ position: 'absolute', inset: -BORDER_WIDTH, inlineSize: BOX_SIZE, blockSize: BOX_SIZE }}
         >
           <Box

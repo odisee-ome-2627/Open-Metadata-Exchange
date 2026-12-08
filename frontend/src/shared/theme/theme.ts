@@ -91,7 +91,6 @@ export function createOmeTheme(): Theme {
             backgroundColor: color.bg,
             // A ring only for the keyboard: a CMS may draw one on every focus, also after a click
             '& :focus:not(:focus-visible)': { outline: 'none' },
-            // Fills a host that stretches its element, such as the OME page of DSpace
             flex: '1 0 auto',
             display: 'flex',
             flexDirection: 'column',
@@ -153,7 +152,6 @@ export function createOmeTheme(): Theme {
               borderColor: color.borderStrong,
               transition: transition(['border-color']),
             },
-            // The gap in the border for a floating label opens and closes with the label, not before it
             '& .MuiOutlinedInput-notchedOutline legend': { transition: transition(['max-width']) },
             '&:hover:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': { borderColor: color.text },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: color.focus, borderWidth: 2 },

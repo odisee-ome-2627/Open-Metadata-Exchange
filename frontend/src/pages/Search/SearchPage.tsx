@@ -51,9 +51,7 @@ function SortSelect({
 function Filters({ search, result, onChange }: SearchControlsProps) {
   return (
     <FilterPanel activeCount={activeFilterCount(search)}>
-      {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
       <Stack spacing={5} useFlexGap sx={panelSx}>
-        {/* On a wide screen the sort sits beside the result count */}
         <Box sx={{ display: { md: 'none' } }}>
           <SortSelect search={search} onChange={onChange} />
         </Box>
@@ -168,7 +166,6 @@ function SearchResults({
           spacing={4}
           sx={{ justifyContent: 'space-between', alignItems: 'center', minBlockSize: targetSize }}
         >
-          {/* Always on the page, so a screen reader reads each new count */}
           <Typography ref={statusRef} role="status" variant="subtitle1" component="p" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>

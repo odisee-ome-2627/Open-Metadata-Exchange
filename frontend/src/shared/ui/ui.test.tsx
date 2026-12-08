@@ -345,7 +345,6 @@ describe('TabLinks', () => {
       </ThemeProvider>
     );
     const { rerender } = render(menu('home'));
-    // jsdom applies no media query, so the button keeps the display: none of a wide screen
     const button = () => screen.getByRole('button', { name: 'Menu', hidden: true });
     expect(button().getAttribute('aria-expanded')).toBe('false');
 

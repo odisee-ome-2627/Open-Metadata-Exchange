@@ -1,7 +1,6 @@
 import { contrastRatio } from './contrast';
 import { color, tile } from './tokens';
 
-// WCAG 2.2: 1.4.3 for text, 1.4.11 for the edge or fill of a control and for an icon
 const TEXT = 4.5;
 const NON_TEXT = 3;
 

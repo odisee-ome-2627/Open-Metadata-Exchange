@@ -28,7 +28,6 @@ export function Collapsible({ id, open, closesBelow, children }: CollapsibleProp
         },
       })}
     >
-      {/* Room for the focus rings, which the clip would cut off at the edges */}
       <Box sx={{ overflow: 'hidden', minBlockSize: 0, margin: -1, padding: 1 }}>{children}</Box>
     </Box>
   );

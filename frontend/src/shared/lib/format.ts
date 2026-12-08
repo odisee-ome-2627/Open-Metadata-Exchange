@@ -23,8 +23,6 @@ export function capitalized(text: string): string {
 
 const SLUG_LENGTH = 60;
 
-// Such as "accessible-web-design-a-checklist" for "Accessible web design: a checklist". A slug longer
-// than SLUG_LENGTH is cut at a whole word.
 export function slugOf(text: string): string {
   const slug = text
     .normalize('NFKD')
