@@ -45,7 +45,8 @@ function useActiveLine(list: RefObject<HTMLUListElement | null>, active: string 
       const link = element.querySelector<HTMLElement>('[aria-current]');
       setLine(link ? { left: link.offsetLeft, width: link.offsetWidth } : null);
     };
-    measure();
+    // A new observer reports the size after the next layout. Measuring here at once would force that layout
+    // during the first render, which makes the longest task on the main thread.
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
