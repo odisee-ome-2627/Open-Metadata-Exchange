@@ -231,19 +231,14 @@ const REBUILT_PAGES: RebuiltPage[] = [
     ready: (page) => page.getByRole('heading', { level: 1, name: 'The library could not be loaded' }),
   },
   {
-    name: 'Accessibility statement',
-    path: '/accessibility',
-    ready: (page) => page.getByRole('heading', { level: 1, name: 'Accessibility statement' }),
-  },
-  {
     name: 'Page not found',
     path: '/does-not-exist',
     ready: (page) => page.getByRole('heading', { level: 1, name: 'Page not found' }),
   },
   {
     name: 'the error screen',
-    path: '/accessibility',
-    prepare: (page) => page.route('**/assets/Accessibility-*.js', (route) => route.abort()),
+    path: '/explore',
+    prepare: (page) => page.route('**/assets/Explore-*.js', (route) => route.abort()),
     ready: (page) => page.getByRole('heading', { level: 1, name: 'This page could not be shown' }),
   },
 ];

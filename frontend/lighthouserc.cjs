@@ -9,7 +9,7 @@ module.exports = {
     collect: {
       startServerCommand: `E2E_RECORDING=${RECORDINGS.join(',')} node e2e/serve.mjs`,
       startServerReadyPattern: 'e2e server on',
-      url: ['/', '/search?q=biology', '/explore', '/accessibility'].map((path) => `http://localhost:4100${path}`),
+      url: ['/', '/search?q=biology', '/explore'].map((path) => `http://localhost:4100${path}`),
       numberOfRuns: 5,
     },
     assert: {

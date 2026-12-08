@@ -452,7 +452,7 @@ test.describe('Layout', () => {
   });
 
   test('the skip link is the first stop and leads to the content', async ({ page }) => {
-    await page.goto('/accessibility');
+    await page.goto('/does-not-exist');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Skip to content' });
@@ -465,9 +465,6 @@ test.describe('Layout', () => {
     await page.goto('/');
     await expect(page).toHaveTitle('Home · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'New in OME' })).toBeVisible();
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
-    await expect(page).toHaveTitle('Accessibility statement · OME');
-    await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
     await (await mainNavigation(page)).getByRole('link', { name: 'Explore' }).click();
     await expect(page).toHaveTitle('Explore · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeFocused();
