@@ -1,4 +1,4 @@
-import { capitalized, counted, pageSuffix, shortDate } from './format';
+import { capitalized, counted, pageSuffix, shortDate, slugOf } from './format';
 
 describe('shortDate', () => {
   test('gives day, short month and year in UTC', () => {
@@ -34,4 +34,19 @@ describe('capitalized', () => {
     expect(capitalized('Python')).toBe('Python');
     expect(capitalized('')).toBe('');
   });
+});
+
+test.each([
+  ['Accessible web design: a checklist', 'accessible-web-design-a-checklist'],
+  ['  Économie & société  ', 'economie-societe'],
+  ['Python 3', 'python-3'],
+  ['!!!', ''],
+])('slugOf turns %s into %s', (text, slug) => {
+  expect(slugOf(text)).toBe(slug);
+});
+
+test('slugOf cuts a long title at a whole word', () => {
+  const slug = slugOf('Introduction to Computer Science and Programming in Python with exercises');
+  expect(slug).toBe('introduction-to-computer-science-and-programming-in-python');
+  expect(slug.length).toBeLessThanOrEqual(60);
 });
