@@ -1,4 +1,5 @@
 import type { Schemas } from '@/api';
+import { libraryPath } from '@/shared/config/routes';
 import { counted, shortDate } from '@/shared/lib';
 import { tile } from '@/shared/theme/tokens';
 
@@ -49,6 +50,13 @@ export function hasLibrary(channel: Channel): boolean {
   return channel.library.trim() !== '';
 }
 
+export function libraryCrumb(channel: Channel | undefined): { label: string; to: string } | null {
+  if (!channel || !hasLibrary(channel)) return null;
+  return { label: channel.library, to: libraryPath(channel.library) };
+}
+
+// The API gives the description of the newsgroup as its name, often followed by the URL of the
+// source. In the name of the card link, a screen reader would read that address too.
 export function displayName({ name, slug }: Pick<Channel, 'name' | 'slug'>): string {
   return name.replace(/\s*https?:\/\/\S+/g, '').trim() || slug;
 }

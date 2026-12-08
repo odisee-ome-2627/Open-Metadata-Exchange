@@ -5,6 +5,7 @@ import {
   channelsOf,
   displayName,
   initials,
+  libraryCrumb,
   nodeLibraryOf,
   resourceCount,
   tileOf,
@@ -105,4 +106,10 @@ test('nodeLibraryOf refuses an answer without a channel for the library', () => 
   expect(() => nodeLibraryOf({ ...answer, clientInfo: { ...answer.clientInfo, slug: ' ' } })).toThrow(
     'names no channel',
   );
+});
+
+test('libraryCrumb leads to the library of a channel, and is left out without one', () => {
+  expect(libraryCrumb(openstax)).toEqual({ label: 'Odisee', to: '/libraries/Odisee' });
+  expect(libraryCrumb({ ...openstax, library: ' ' })).toBeNull();
+  expect(libraryCrumb(undefined)).toBeNull();
 });

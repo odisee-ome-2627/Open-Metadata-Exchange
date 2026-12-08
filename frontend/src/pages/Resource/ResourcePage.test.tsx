@@ -45,7 +45,7 @@ describe('ResourcePage', () => {
     expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
   });
 
-  test('names the resource in the h1, under its channel, with Save', () => {
+  test('names the resource in the h1, under its library and channel, with Save', () => {
     answering({ data: biology });
     renderResource();
 
@@ -53,7 +53,11 @@ describe('ResourcePage', () => {
     expect(screen.getByText('Published 1 Dec 2026')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save to My Library: Biology 2e' })).toBeTruthy();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
-    expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
+    expect(breadcrumb.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/explore',
+      '/libraries/OpenStax',
+      '/channels/ome.openstax',
+    ]);
     expect(breadcrumb.getByText('Biology 2e').getAttribute('aria-current')).toBe('page');
   });
 
@@ -73,7 +77,10 @@ describe('ResourcePage', () => {
       '/search?q=biology&subject=Biology',
     );
     expect(breadcrumb.queryByRole('link', { name: 'Explore' })).toBeNull();
-    expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
+    expect(breadcrumb.getAllByRole('link', { name: 'OpenStax' }).map((link) => link.getAttribute('href'))).toEqual([
+      '/libraries/OpenStax',
+      '/channels/ome.openstax',
+    ]);
   });
 
   test('links to the resource at its source in a new tab, when it has one', () => {

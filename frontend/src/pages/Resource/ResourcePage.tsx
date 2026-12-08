@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, displayName, useChannels, type Channel } from '@/entities/channel';
+import { ChannelLogo, displayName, libraryCrumb, useChannels, type Channel } from '@/entities/channel';
 import { useResourceDetail, type ResourceDetail } from '@/entities/resource';
 import { SaveButton } from '@/features/SaveResource';
 import { channelPath, fromSearchOf, routes } from '@/shared/config/routes';
@@ -121,6 +121,7 @@ export function ResourcePage() {
   const state = resourceStateOf(id, { data, isPending, error });
   const { data: channels } = useChannels();
   const channel = channels?.find((known) => known.slug === slug);
+  const library = libraryCrumb(channel);
   const otherResources = channel
     ? `See the other resources of ${displayName(channel)}`
     : 'See the other resources of this channel';
@@ -153,6 +154,7 @@ export function ResourcePage() {
       <Breadcrumbs
         parents={[
           firstCrumb(locationState),
+          ...(library ? [library] : []),
           { label: channel ? displayName(channel) : UNKNOWN_CHANNEL, to: channelPath(slug) },
         ]}
         current={data?.title ?? 'Resource'}

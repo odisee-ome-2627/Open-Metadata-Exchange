@@ -4,16 +4,17 @@ import Typography from '@mui/material/Typography';
 import { useId, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, ChannelMeta, displayName, hasLibrary, useChannelLookup, type Channel } from '@/entities/channel';
+import {
+  ChannelLogo,
+  ChannelMeta,
+  displayName,
+  libraryCrumb,
+  useChannelLookup,
+  type Channel,
+} from '@/entities/channel';
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
 import { SubscribeButton } from '@/features/SubscribeChannel';
-import {
-  channelPath,
-  channelSearchStateOf,
-  libraryPath,
-  routes,
-  type ChannelSearchState,
-} from '@/shared/config/routes';
+import { channelPath, channelSearchStateOf, routes, type ChannelSearchState } from '@/shared/config/routes';
 import { useDebouncedValue, capitalized } from '@/shared/lib';
 import {
   AppLink,
@@ -164,8 +165,8 @@ function ChannelHeader({ channel }: { channel: Channel }) {
 
 function channelParents(channel: Channel | undefined) {
   const explore = { label: 'Explore', to: routes.explore };
-  if (!channel || !hasLibrary(channel)) return [explore];
-  return [explore, { label: channel.library, to: libraryPath(channel.library) }];
+  const library = libraryCrumb(channel);
+  return library ? [explore, library] : [explore];
 }
 
 export function ChannelPage() {
