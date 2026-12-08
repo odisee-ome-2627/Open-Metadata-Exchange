@@ -223,7 +223,6 @@ export function AllCollections() {
         <Select label="Collection publisher" value={selectedTenants} options={tenants} onChange={setSelectedTenants} />
         <Select label="Subject area" value={selectedSubjects} options={subjects} onChange={setSelectedSubjects} />
         <Select label="Educational level" value={selectedLevels} options={levels} onChange={setSelectedLevels} />
-        {/* <DateRangePicker onChange={setDate} value={date} /> */}
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3 }}>

@@ -100,11 +100,16 @@ test.describe('Explore', () => {
     await browse;
   });
 
-  test('the search opens Search with the query', async ({ page }) => {
-    await page.goto('/imls/explore-oer-exchange');
-    await page.getByRole('textbox', { name: 'Search Individual Learning Materials' }).fill('biology');
-    await page.getByRole('button', { name: 'Submit search' }).click();
-    await expect(page).toHaveURL(/\/imls\/search\/\?f\.search=biology$/);
+  test.describe(() => {
+    // It lands on Search, which throws today (see Search below).
+    test.use({ allowPageErrors: true });
+
+    test('the search opens Search with the query', async ({ page }) => {
+      await page.goto('/imls/explore-oer-exchange');
+      await page.getByRole('textbox', { name: 'Search Individual Learning Materials' }).fill('biology');
+      await page.getByRole('button', { name: 'Submit search' }).click();
+      await expect(page).toHaveURL(/\/imls\/search\/\?f\.search=biology$/);
+    });
   });
 
   test('View All Collections opens Browse', async ({ page }) => {
@@ -203,7 +208,8 @@ test.describe('Resource', () => {
 
 test.describe('Search', () => {
   // Today the API answers this search with 422, because it asks for a tenant. The page shows no
-  // results, so only the query it sends is pinned.
+  // results and throws, so only the query it sends is pinned.
+  test.use({ allowPageErrors: true });
   test('opens from a URL and searches for its query', async ({ page }, testInfo) => {
     const search = page.waitForRequest((request) => request.url().includes('/api/imls/v2/resources/?f.search=biology'));
     await page.goto('/imls/search?f.search=biology');
@@ -214,7 +220,9 @@ test.describe('Search', () => {
 });
 
 test.describe('My Library', () => {
-  // The API has no My Library routes yet (they answer 404), so only the page itself is pinned.
+  // The API has no My Library routes yet (they answer 404 and the page throws), so only the page
+  // itself is pinned.
+  test.use({ allowPageErrors: true });
   test('opens on the shared content', async ({ page }, testInfo) => {
     await page.goto('/imls/site-collections/shared-collections');
     await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeVisible();

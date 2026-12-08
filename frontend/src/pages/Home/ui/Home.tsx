@@ -1,7 +1,6 @@
 /* eslint-disable react/jsx-no-bind */
 
 // @ts-nocheck
-// import DateRangePicker from '@wojtekmaj/react-daterange-picker';
 import { classNames } from 'shared/lib/classNames/classNames';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -54,17 +53,9 @@ function FeatureCard({
   );
 }
 
-const openFreshdesk = () => {
-  (window as any)?.FreshWidget?.show();
-};
-
-type ValuePiece = Date | null;
-type Value = ValuePiece | [ValuePiece, ValuePiece];
-
 export function Home({ className }: HomeProps) {
   const [inputValue, setInputValue] = useState<string>('');
   const [data, setData] = useState<any>();
-  const [date, setDate] = useState<Value>(null); // ([new Date('2000'), new Date()]);
   const [subjects, setSubjects] = useState([]);
   const [levels, setLevels] = useState([]);
   const [tenants, setTenants] = useState([]);
@@ -103,12 +94,8 @@ export function Home({ className }: HomeProps) {
       tenant: selectedTenants.map(({ slug }) => slug),
       'f.search': inputValue,
     };
-    if (date && date[0]) {
-      params['f.date_gte'] = date[0].toISOString().substring(0, 10);
-      params['f.date_lte'] = date[1].toISOString().substring(0, 10);
-    }
     setSearchParams(params);
-  }, [inputValue, JSON.stringify(selectedTenants), JSON.stringify(selectedLevels), JSON.stringify(selectedSubjects), date]);
+  }, [inputValue, JSON.stringify(selectedTenants), JSON.stringify(selectedLevels), JSON.stringify(selectedSubjects)]);
 
   function onSearch(event) {
     event.preventDefault();
@@ -152,7 +139,6 @@ export function Home({ className }: HomeProps) {
         <Select label="Collection publisher" value={selectedTenants} options={tenants} onChange={setSelectedTenants} />
         <Select label="Subject area" value={selectedSubjects} options={subjects} onChange={setSelectedSubjects} />
         <Select label="Educational level" value={selectedLevels} options={levels} onChange={setSelectedLevels} />
-        {/* <DateRangePicker onChange={setDate} value={date} /> */}
       </Box>
 
       <Typography variant="h2" sx={sxStyles.sectionTitle}>
@@ -281,16 +267,6 @@ export function Home({ className }: HomeProps) {
           />
         </Grid>
       </Grid>
-      <Box sx={sxStyles.footerSection}>
-        <Typography variant="h2" component="h2" sx={sxStyles.footerText}>
-          Let us help you out
-        </Typography>
-        {(window as any).FreshWidget && (
-          <Button variant="outlined" sx={sxStyles.footerButton} onClick={openFreshdesk}>
-            Send us a note
-          </Button>
-        )}
-      </Box>
     </div>
   );
 }
