@@ -73,6 +73,18 @@ export function searchPath({
   return search ? `${routes.search}?${search}` : routes.search;
 }
 
+// The state of a link from the results of Search, so the page it opens can lead back to them
+export interface FromSearch {
+  fromSearch: string;
+}
+
+export function fromSearchOf(state: unknown): string | null {
+  if (typeof state !== 'object' || state === null || !('fromSearch' in state)) return null;
+  const { fromSearch } = state;
+  if (typeof fromSearch !== 'string') return null;
+  return fromSearch === routes.search || fromSearch.startsWith(`${routes.search}?`) ? fromSearch : null;
+}
+
 export function searchStateOf(search: string): SearchState {
   const params = new URLSearchParams(search);
   return {

@@ -1,6 +1,7 @@
 import {
   browseRedirectPath,
   channelPath,
+  fromSearchOf,
   oldRoutes,
   newPathForOldRoute,
   oldRoutePaths,
@@ -168,4 +169,18 @@ describe('browseRedirectPath', () => {
 
 test('channelPath links to the legacy channel page with the id 0', () => {
   expect(channelPath('ome.openstax')).toBe('/collection-details/ome.openstax/0/resources');
+});
+
+describe('fromSearchOf', () => {
+  test('gives the results of Search a link came from', () => {
+    expect(fromSearchOf({ fromSearch: '/search?q=python' })).toBe('/search?q=python');
+    expect(fromSearchOf({ fromSearch: '/search' })).toBe('/search');
+  });
+
+  test.each([null, 'text', {}, { fromSearch: 3 }, { fromSearch: '/searching' }, { fromSearch: 'https://example.org' }])(
+    'gives nothing for %j',
+    (state) => {
+      expect(fromSearchOf(state)).toBeNull();
+    },
+  );
 });

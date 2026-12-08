@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
+import type { LinkProps } from 'react-router';
 import { AppLink } from '../AppLink/AppLink';
 import type { CardHeading } from '../Card/Card';
 
@@ -36,13 +37,14 @@ export interface RowTitleProps {
   to: string;
   titleAs: CardHeading;
   children: string;
+  linkState?: LinkProps['state'];
 }
 
 // The one link of a row. Dark as in Figma: the place in the row shows it is a link, hover underlines it.
-export function RowTitle({ to, titleAs, children }: RowTitleProps) {
+export function RowTitle({ to, titleAs, children, linkState }: RowTitleProps) {
   return (
     <Typography variant="h3" component={titleAs} sx={{ overflowWrap: 'anywhere' }}>
-      <AppLink to={to} underline="hover" sx={{ color: 'text.primary' }}>
+      <AppLink to={to} state={linkState} underline="hover" sx={{ color: 'text.primary' }}>
         {children}
       </AppLink>
     </Typography>

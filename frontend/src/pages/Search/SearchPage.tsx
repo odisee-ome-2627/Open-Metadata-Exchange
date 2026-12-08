@@ -110,7 +110,11 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
         {isError && (
           <ErrorState title="The results could not be refreshed" message={loadErrorMessage(error)} onRetry={retry} />
         )}
-        {result.resources.length === 0 ? noResults(result.pageCount) : <ResourceList result={result} />}
+        {result.resources.length === 0 ? (
+          noResults(result.pageCount)
+        ) : (
+          <ResourceList result={result} linkState={{ fromSearch: searchPath(search) }} />
+        )}
         <Pagination
           label="Pages of results"
           page={search.page}

@@ -68,6 +68,23 @@ describe('SearchPage', () => {
     expect(within(first).getAllByRole('link')).toHaveLength(1);
   });
 
+  test('a resource opened from the results remembers them, for its way back', async () => {
+    answering({ data: resultOf([biology]) });
+    const url = '/search?q=python&subject=Biology';
+    const router = createMemoryRouter(
+      [
+        { path: '/search', element: <SearchPage /> },
+        { path: '/channels/:channel/resources/:id', element: <p>Resource</p> },
+      ],
+      { initialEntries: [url] },
+    );
+    render(<RouterProvider router={router} />, { wrapper: AppWrapper });
+
+    await userEvent.click(screen.getByRole('link', { name: 'Biology 2e' }));
+
+    expect(router.state.location.state).toEqual({ fromSearch: url });
+  });
+
   test('each row shows the subjects of its resource and a Save button', () => {
     answering({ data: resultOf([biology]) });
     renderSearch();
