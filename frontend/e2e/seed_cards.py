@@ -21,7 +21,7 @@ CARDS = [
             title="Agile Team Project: course guide",
             description="How the third-year teams plan, build and review their project"
             " in two-week sprints.",
-            authors=["Delrue, Bart"],
+            authors=["Teacher, Ann"],
             subject_tags=["agile", "project management"],
             source_url="https://example.org/odisee/agile-team-project",
             spdx_license_expression="CC-BY-4.0",
