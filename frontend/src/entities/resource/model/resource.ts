@@ -99,6 +99,7 @@ export interface SearchProgress {
   searching: boolean;
 }
 
+// The text of the status line above a list of results: a failed search has its own alert
 export function searchStatus({ query, result, searching }: SearchProgress): string {
   if (searching) return 'Searching…';
   if (!result) return '';

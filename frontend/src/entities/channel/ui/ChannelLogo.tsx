@@ -13,7 +13,7 @@ export interface ChannelLogoProps {
   size?: keyof typeof tileSize;
 }
 
-// Decorative: the name of the channel is next to it
+// Decorative: the row or header next to it names the channel, or the page is about that channel
 export function ChannelLogo({ channel, size = 'sm' }: ChannelLogoProps) {
   // The address that failed, so a new logo from a refetch gets its own try
   const [failedLogo, setFailedLogo] = useState<string | null>(null);

@@ -7,18 +7,19 @@ interface ListState {
   isFetching: boolean;
   isError: boolean;
   error: unknown;
+  // Fetched since the page opened: a list from the cache can be older than the link
+  isFresh: boolean;
 }
 
-// A cached list can be older than the link, so it only says "missing" once it is fresh
 export function lookUpChannel(
   channels: Channel[] | undefined,
   slug: string,
-  { isFetching, isError, error }: ListState,
+  { isFetching, isError, error, isFresh }: ListState,
 ): ChannelLookup {
   const channel = channels?.find((known) => known.slug === slug);
   if (channel) return { kind: 'found', channel };
   if (isFetching) return { kind: 'loading' };
   if (isError) return { kind: 'failed', error };
-  if (!channels) return { kind: 'loading' };
+  if (!channels || !isFresh) return { kind: 'loading' };
   return { kind: 'missing' };
 }

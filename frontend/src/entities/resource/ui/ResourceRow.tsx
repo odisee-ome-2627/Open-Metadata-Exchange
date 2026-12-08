@@ -10,7 +10,6 @@ const MOST_SUBJECTS = 3;
 
 export interface ResourceRowProps {
   resource: Resource;
-  // Left out on the page of the channel itself
   channelName?: string;
   tile: ReactNode;
   titleAs?: CardHeading;

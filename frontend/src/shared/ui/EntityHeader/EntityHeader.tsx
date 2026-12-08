@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
 export interface EntityHeaderProps {
-  // What the page is about, such as "Channel"
+  // The small label above the title, such as "Channel"
   kind: string;
   title: string;
   meta: string;
@@ -12,7 +12,7 @@ export interface EntityHeaderProps {
   action?: ReactNode;
 }
 
-// The header of the page of one channel or library: the title is the h1 of the page
+// Renders the title as the h1, so a page has at most one EntityHeader and no other h1
 export function EntityHeader({ kind, title, meta, tile, action }: EntityHeaderProps) {
   return (
     <Box

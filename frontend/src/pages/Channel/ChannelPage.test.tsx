@@ -21,7 +21,8 @@ vi.mock('@/entities/resource', async (importOriginal) => ({
   useResources: vi.fn(),
 }));
 
-const loaded = { isPending: false, isFetching: false, isError: false, refetch: vi.fn() };
+// Fetched after the page opened, unless a test says otherwise
+const loaded = { isPending: false, isFetching: false, isError: false, dataUpdatedAt: Infinity, refetch: vi.fn() };
 
 function answering(
   channels: Partial<ReturnType<typeof useChannels>>,
@@ -182,6 +183,15 @@ describe('ChannelPage', () => {
     renderChannel();
     expect(screen.getByText('This channel has no resources yet')).toBeTruthy();
     expect(screen.queryByText('Try other words, or another subject.')).toBeNull();
+  });
+
+  test('a cached list from before the page opened is fetched again before the channel counts as missing', () => {
+    const refetch = vi.fn();
+    answering({ data: [oapen], dataUpdatedAt: 0, refetch });
+    renderChannel();
+    expect(refetch).toHaveBeenCalled();
+    expect(screen.queryByText('This channel is not on this node')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Channel' })).toBeTruthy();
   });
 
   test('an older list without the channel waits for its refresh instead of saying the channel is missing', () => {
