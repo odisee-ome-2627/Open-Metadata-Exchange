@@ -77,6 +77,13 @@ export const targetSize = 44;
 
 export const iconSize = { md: 24, lg: 32 } as const;
 
+// The least height of a pill at the default text size: it grows with larger text
+export const pillHeight = { tag: 28, filter: 32, count: 28 } as const;
+
+// How strong the brand colour is in a quiet edge, such as the edge of a filter chip or the hover line of a tab
+export const brandEdgeAlpha = 0.35;
+
+// The tile at the start of a list row, and the large one in the header of a page
 export const tileSize = { sm: 40, lg: 64 } as const;
 
 export const filterWidth = 320;

@@ -5,7 +5,7 @@ import { alpha, type Breakpoint } from '@mui/material/styles';
 import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { focusRing, transition } from '@/shared/theme';
-import { motion } from '@/shared/theme/tokens';
+import { brandEdgeAlpha, motion } from '@/shared/theme/tokens';
 import { Button } from '../Button/Button';
 import { Collapsible } from '../Collapsible/Collapsible';
 
@@ -114,7 +114,7 @@ export function TabLinks<Key extends string>({ label, links, active, currentPath
                 insetInline: 0,
                 insetBlockEnd: 0,
                 blockSize: ACTIVE_LINE,
-                backgroundColor: alpha(theme.palette.ome.brand, 0.35),
+                backgroundColor: alpha(theme.palette.ome.brand, brandEdgeAlpha),
                 transform: 'scaleX(0)',
                 transformOrigin: 'left',
                 transition: transition(['transform'], motion.base),

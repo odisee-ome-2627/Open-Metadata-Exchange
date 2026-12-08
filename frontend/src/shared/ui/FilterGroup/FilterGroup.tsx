@@ -4,9 +4,13 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Typography from '@mui/material/Typography';
 import { focusRing, transition } from '@/shared/theme';
-import { radius } from '@/shared/theme/tokens';
+import { pillHeight, radius } from '@/shared/theme/tokens';
 import { CheckboxIcon } from './CheckboxIcon';
 import { toggled, withSelected, type FilterOption } from './filterOptions';
+
+// Puts the box on the first line of a label that wraps
+const FIRST_LINE_OFFSET = 2;
+const COUNT_LINE_HEIGHT = 1.7;
 
 export interface FilterGroupProps {
   legend: string;
@@ -34,7 +38,11 @@ export function FilterGroup({ legend, options, selected, onChange }: FilterGroup
                 icon={<CheckboxIcon checked={false} />}
                 checkedIcon={<CheckboxIcon checked />}
                 // The ring goes around the whole row instead
-                sx={{ padding: 0, marginBlockStart: '2px', '&.Mui-focusVisible': { outline: 'none' } }}
+                sx={{
+                  padding: 0,
+                  marginBlockStart: `${FIRST_LINE_OFFSET}px`,
+                  '&.Mui-focusVisible': { outline: 'none' },
+                }}
               />
             }
             label={
@@ -46,14 +54,14 @@ export function FilterGroup({ legend, options, selected, onChange }: FilterGroup
                   component="span"
                   sx={(theme) => ({
                     flexShrink: 0,
-                    minInlineSize: 28,
+                    minInlineSize: pillHeight.count,
                     paddingInline: 2,
                     borderRadius: `${radius.full}px`,
                     backgroundColor: theme.palette.ome.surfaceMuted,
                     color: theme.palette.ome.textMuted,
                     textAlign: 'center',
                     ...theme.typography.body2,
-                    lineHeight: '22px',
+                    lineHeight: COUNT_LINE_HEIGHT,
                   })}
                 >
                   {option.count}

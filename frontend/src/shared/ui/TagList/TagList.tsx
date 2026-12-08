@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import { capitalized } from '@/shared/lib';
-import { radius } from '@/shared/theme/tokens';
+import { pillHeight, radius } from '@/shared/theme/tokens';
 
 export function TagList({ labels, label }: { labels: string[]; label: string }) {
   if (labels.length === 0) return null;
@@ -17,7 +17,8 @@ export function TagList({ labels, label }: { labels: string[]; label: string }) 
           component="li"
           label={capitalized(tag)}
           sx={(theme) => ({
-            blockSize: 28,
+            minBlockSize: pillHeight.tag,
+            height: 'auto',
             borderRadius: `${radius.full}px`,
             border: `1px solid ${theme.palette.ome.border}`,
             backgroundColor: theme.palette.ome.surfaceMuted,

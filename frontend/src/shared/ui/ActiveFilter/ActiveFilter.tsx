@@ -2,7 +2,7 @@ import Close from '@mui/icons-material/Close';
 import Chip from '@mui/material/Chip';
 import { alpha } from '@mui/material/styles';
 import { transition } from '@/shared/theme';
-import { radius } from '@/shared/theme/tokens';
+import { brandEdgeAlpha, pillHeight, radius } from '@/shared/theme/tokens';
 
 export interface ActiveFilterProps {
   label: string;
@@ -18,9 +18,10 @@ export function ActiveFilter({ label, onRemove }: ActiveFilterProps) {
       deleteIcon={<Close aria-hidden />}
       aria-label={`Remove filter ${label}`}
       sx={(theme) => ({
-        blockSize: 32,
+        minBlockSize: pillHeight.filter,
+        height: 'auto',
         borderRadius: `${radius.full}px`,
-        border: `1px solid ${alpha(theme.palette.ome.brand, 0.3)}`,
+        border: `1px solid ${alpha(theme.palette.ome.brand, brandEdgeAlpha)}`,
         backgroundColor: theme.palette.ome.brandTint,
         color: theme.palette.ome.textBrand,
         ...theme.typography.body2,

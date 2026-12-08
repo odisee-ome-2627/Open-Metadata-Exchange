@@ -6,6 +6,7 @@ const BOX_SIZE = 20;
 const BORDER_WIDTH = 2;
 const CHECK_PATH = 'M5.5 10l3 3 6-6';
 const CHECK_LENGTH = 13;
+const CHECK_STROKE = 2.4;
 
 const fill = keyframes`
   from { transform: scale(0.7); }
@@ -47,7 +48,7 @@ export function CheckboxIcon({ checked }: { checked: boolean }) {
             d={CHECK_PATH}
             fill="none"
             stroke="currentColor"
-            strokeWidth={2.4}
+            strokeWidth={CHECK_STROKE}
             strokeLinecap="round"
             strokeLinejoin="round"
             sx={(theme) => ({
