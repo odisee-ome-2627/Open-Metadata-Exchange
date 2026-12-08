@@ -19,14 +19,14 @@ export function FilterPanel({ activeCount, children }: FilterPanelProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <Stack spacing={4} useFlexGap>
+    <Stack>
       <Box sx={{ display: { md: 'none' } }}>
         <Button variant="secondary" fullWidth aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
           {filterButtonLabel(activeCount, open)}
         </Button>
       </Box>
       <Collapsible id={id} open={open} closesBelow="md">
-        {children}
+        <Box sx={{ paddingBlockStart: { xs: 4, md: 0 } }}>{children}</Box>
       </Collapsible>
     </Stack>
   );
