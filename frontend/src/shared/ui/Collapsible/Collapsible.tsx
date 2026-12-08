@@ -28,7 +28,14 @@ export function Collapsible({ id, open, closesBelow, children }: CollapsibleProp
         },
       })}
     >
-      <Box sx={{ overflow: 'hidden', minBlockSize: 0, margin: -1, padding: 1 }}>{children}</Box>
+      <Box
+        sx={(theme) => ({
+          minBlockSize: 0,
+          [theme.breakpoints.down(closesBelow)]: { overflow: 'hidden', margin: -1, padding: 1 },
+        })}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }

@@ -35,6 +35,11 @@ test.describe('Navigation', () => {
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/explore');
     await expect(menu.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/my-library/shared');
+    const scrolled = await menu.evaluate((nav) => {
+      nav.scrollTo(10, 10);
+      return { left: nav.scrollLeft, top: nav.scrollTop };
+    });
+    expect(scrolled).toEqual({ left: 0, top: 0 });
   });
 });
 

@@ -160,7 +160,14 @@ export function TabLinks<Key extends string>({ label, links, active, currentPath
   );
 
   return (
-    <Box component="nav" aria-label={label} sx={{ overflowX: 'auto' }}>
+    <Box
+      component="nav"
+      aria-label={label}
+      sx={(theme) => ({
+        overflowX: 'auto',
+        ...(menuBelow && { [theme.breakpoints.down(menuBelow)]: { overflow: 'visible' } }),
+      })}
+    >
       {menuBelow ? (
         <>
           <Box sx={(theme) => ({ display: 'none', [theme.breakpoints.down(menuBelow)]: { display: 'block' } })}>
