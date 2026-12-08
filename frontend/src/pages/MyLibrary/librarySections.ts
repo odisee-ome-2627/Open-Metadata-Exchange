@@ -1,6 +1,5 @@
 import { LIBRARY_SECTIONS, type LibrarySection } from '@/shared/config/routes';
 
-// The sub-pages of the OERX My Library, kept so its links and bookmarks still land somewhere
 const OLD_SECTIONS = new Map<string, LibrarySection>(
   Object.entries({
     main: 'saved',

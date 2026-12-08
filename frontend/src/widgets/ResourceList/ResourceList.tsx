@@ -8,7 +8,6 @@ export interface ResourceListProps {
   result: SearchResult;
   titleAs?: CardHeading;
   withChannel?: boolean;
-  // Off for the resources the library shares itself: it has them already
   withSave?: boolean;
   linkState?: FromSearch;
 }

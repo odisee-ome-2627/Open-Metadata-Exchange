@@ -11,13 +11,11 @@ export interface TabLink<Key extends string> {
 }
 
 export interface TabLinksProps<Key extends string> {
-  // Names the nav, so a page with two of them can tell them apart
   label: string;
   links: readonly TabLink<Key>[];
   active: NoInfer<Key> | null;
 }
 
-// Tabs that are links, each to a page with its own URL, so the browser history and a bookmark work
 export function TabLinks<Key extends string>({ label, links, active }: TabLinksProps<Key>) {
   return (
     <Box component="nav" aria-label={label} sx={{ overflowX: 'auto' }}>

@@ -21,7 +21,6 @@ export type SearchSort = (typeof SEARCH_SORTS)[number];
 export const LIBRARY_SECTIONS = ['saved', 'subscribed', 'shared'] as const;
 export type LibrarySection = (typeof LIBRARY_SECTIONS)[number];
 
-// Saved stays empty until the node keeps a list of what it saved, so My Library opens on Shared
 export const MY_LIBRARY_START: LibrarySection = 'shared';
 
 export function myLibraryPath(section: LibrarySection): string {

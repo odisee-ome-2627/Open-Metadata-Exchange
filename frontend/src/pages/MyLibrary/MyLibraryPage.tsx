@@ -63,8 +63,6 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       />
     );
   }
-  // The search counts only among the newest cards it reads of each channel, so the count comes
-  // from the channel list
   const total = channels?.find(({ slug }) => slug === library.channel)?.numCollections;
   return (
     <Stack spacing={4}>
@@ -79,7 +77,6 @@ function SharedSection({ library }: { library: NodeLibrary }) {
   );
 }
 
-// The node names a channel it does not have: a setup fault, not an empty library
 function MissingChannel({ library }: { library: NodeLibrary }) {
   useEffect(() => {
     console.error(`The channel of ${library.name}, ${library.channel}, is not on this node`);
@@ -146,8 +143,6 @@ function MyLibrarySection({ section }: { section: LibrarySection }) {
       />
       <TabLinks label="My Library" links={links} active={section} />
       <Stack component="section" aria-labelledby={panelId} spacing={4}>
-        {/* Hidden because the active tab above already shows the section name. The heading names the
-          section region for a screen reader. */}
         <Typography variant="h2" id={panelId} sx={visuallyHidden}>
           {sectionLabel(section, library?.name)}
         </Typography>
