@@ -4,7 +4,7 @@ module.exports = {
       startServerCommand: 'node e2e/serve.mjs',
       startServerReadyPattern: 'e2e server on',
       url: ['http://localhost:4100/accessibility'],
-      numberOfRuns: 3,
+      numberOfRuns: 5,
     },
     assert: {
       assertions: {
