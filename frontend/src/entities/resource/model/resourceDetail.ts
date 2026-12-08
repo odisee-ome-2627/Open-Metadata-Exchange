@@ -27,6 +27,11 @@ const CC_LICENCE = /^CC-(BY(?:-NC)?(?:-ND|-SA)?)-(\d\.\d)$/i;
 const CC_ZERO = /^CC0-(\d\.\d)$/i;
 
 // A card names its licence with an SPDX id such as CC-BY-4.0. A reader knows it as CC BY 4.0.
+// The node numbers the cards of a channel, and answers anything else with a 422, not a 404
+export function isResourceId(id: string): boolean {
+  return /^\d+$/.test(id);
+}
+
 export function licenceOf(spdx: string): Licence | null {
   const id = spdx.trim();
   if (!id) return null;

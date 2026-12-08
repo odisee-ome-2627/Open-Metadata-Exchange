@@ -1,5 +1,14 @@
 import { biologyPage } from './fixtures';
-import { licenceOf, resourceDetailOf } from './resourceDetail';
+import { isResourceId, licenceOf, resourceDetailOf } from './resourceDetail';
+
+describe('isResourceId', () => {
+  it('takes the number of a card only', () => {
+    expect(isResourceId('12')).toBe(true);
+    expect(isResourceId('abc')).toBe(false);
+    expect(isResourceId('1x')).toBe(false);
+    expect(isResourceId('')).toBe(false);
+  });
+});
 
 describe('licenceOf', () => {
   test.each([

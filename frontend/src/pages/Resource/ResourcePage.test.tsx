@@ -105,6 +105,19 @@ describe('ResourcePage', () => {
     );
   });
 
+  test('a link with an id that is not a number is not found, without asking the node', () => {
+    answering({ isPending: true });
+    renderResource('/channels/ome.openstax/resources/abc');
+    expect(screen.getByRole('heading', { level: 1, name: 'This resource is not on this node' })).toBeTruthy();
+  });
+
+  test('the licence link shows that it opens a new tab', () => {
+    answering({ data: biology });
+    renderResource();
+    const licence = screen.getByRole('link', { name: 'CC BY 4.0 (new tab)' });
+    expect(licence.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+  });
+
   test('another failure says why and can try again', async () => {
     const refetch = vi.fn();
     answering({ error: new ApiError('offline', { kind: 'network' }), isError: true, refetch });

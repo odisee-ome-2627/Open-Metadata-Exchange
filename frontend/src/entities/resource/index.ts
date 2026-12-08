@@ -9,4 +9,4 @@ export {
   type SubjectOption,
 } from './model/resource';
 export { ResourceRow, type ResourceRowProps } from './ui/ResourceRow';
-export { licenceOf, type Licence, type ResourceDetail } from './model/resourceDetail';
+export { isResourceId, type ResourceDetail } from './model/resourceDetail';

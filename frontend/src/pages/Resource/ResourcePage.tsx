@@ -5,7 +5,7 @@ import { useId } from 'react';
 import { useParams } from 'react-router';
 import { isHttpError, loadErrorMessage } from '@/api';
 import { ChannelLogo, displayName, useChannels, type Channel } from '@/entities/channel';
-import { useResourceDetail, type ResourceDetail } from '@/entities/resource';
+import { isResourceId, useResourceDetail, type ResourceDetail } from '@/entities/resource';
 import { SaveButton } from '@/features/SaveResource';
 import { channelPath, routes } from '@/shared/config/routes';
 import {
@@ -18,6 +18,7 @@ import {
   ErrorState,
   ExternalButtonLink,
   ExternalLink,
+  panelSx,
   type Detail,
 } from '@/shared/ui';
 import { publishedLine, textDetails, updatesText } from './resourceDetails';
@@ -25,14 +26,6 @@ import { publishedLine, textDetails, updatesText } from './resourceDetails';
 const NOT_FOUND = 404;
 // Not a comma: authors come as "Last, First"
 const VALUE_SEPARATOR = ' · ';
-
-const panelSx = {
-  padding: { xs: 4, sm: 5 },
-  border: 1,
-  borderColor: 'divider',
-  borderRadius: 2,
-  backgroundColor: 'background.paper',
-} as const;
 
 function details(resource: ResourceDetail, channelName: string): Detail[] {
   const words = textDetails(resource).map(({ term, values }) => ({ term, value: values.join(VALUE_SEPARATOR) }));
@@ -124,8 +117,7 @@ export function ResourcePage() {
 
   function content() {
     if (resource) return <ResourceView resource={resource} channel={channel} />;
-    if (isPending) return <EntityHeaderSkeleton kind="Resource" />;
-    if (isHttpError(error) && error.status === NOT_FOUND) {
+    if (!isResourceId(id) || (isHttpError(error) && error.status === NOT_FOUND)) {
       return (
         <EmptyState
           titleAs="h1"
@@ -135,6 +127,7 @@ export function ResourcePage() {
         />
       );
     }
+    if (isPending) return <EntityHeaderSkeleton kind="Resource" />;
     return (
       <ErrorState
         titleAs="h1"

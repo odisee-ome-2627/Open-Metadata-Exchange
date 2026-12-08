@@ -10,7 +10,7 @@ interface ExternalLinkProps {
   children: ReactNode;
 }
 
-// A screen reader hears that the link opens a new tab, which the arrow only shows
+// A screen reader hears that the link opens a new tab, which the arrow shows
 function NewTabNote() {
   return (
     <Box component="span" sx={visuallyHidden}>
@@ -25,6 +25,7 @@ export function ExternalLink({ href, children }: ExternalLinkProps) {
   return (
     <Link href={href} target="_blank" rel="noopener">
       {children}
+      <NorthEast aria-hidden fontSize="inherit" sx={{ marginInlineStart: 0.5, verticalAlign: 'middle' }} />
       <NewTabNote />
     </Link>
   );
