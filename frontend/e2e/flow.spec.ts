@@ -97,17 +97,6 @@ test.describe('Explore', () => {
     await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);
   });
-
-  test.describe(() => {
-    test.use({ allowPageErrors: true });
-
-    test('the search opens Search with the query', async ({ page }) => {
-      await page.goto('/explore');
-      await page.getByRole('searchbox', { name: 'Search resources on OME' }).fill('biology');
-      await page.getByRole('button', { name: 'Search', exact: true }).click();
-      await expect(page).toHaveURL(/\/search\?f\.search=biology$/);
-    });
-  });
 });
 
 test.describe('Old Browse URLs', () => {

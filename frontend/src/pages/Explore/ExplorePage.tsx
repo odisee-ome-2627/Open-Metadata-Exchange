@@ -1,12 +1,10 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { ChannelCard, channelCount, useChannels } from '@/entities/channel';
-import { searchPath } from '@/shared/config/routes';
 import { cardMinWidth } from '@/shared/theme/tokens';
-import { EmptyState, ErrorState, LoadingState, PageHeader, SearchField } from '@/shared/ui';
+import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 
 function ChannelList() {
   const { data: channels, isPending, isError, error, refetch } = useChannels();
@@ -56,15 +54,12 @@ function ChannelList() {
 }
 
 export function ExplorePage() {
-  const navigate = useNavigate();
-
   return (
     <Stack spacing={6}>
       <PageHeader
         title="Explore channels"
         description="Every channel on the exchange. A channel is one library's feed of resources."
       />
-      <SearchField label="Search resources on OME" onSearch={(query) => navigate(searchPath(query))} />
       <ChannelList />
     </Stack>
   );

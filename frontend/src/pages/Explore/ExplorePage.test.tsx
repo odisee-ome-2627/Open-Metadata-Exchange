@@ -108,13 +108,4 @@ describe('ExplorePage', () => {
     expect(screen.getByRole('link', { name: 'OpenStax' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
-
-  test('the search opens Search with the query', async () => {
-    answering({ data: [openstax] });
-    const router = renderExplore();
-
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search resources on OME' }), 'biology');
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(router.state.location.pathname + router.state.location.search).toBe('/search?f.search=biology');
-  });
 });
