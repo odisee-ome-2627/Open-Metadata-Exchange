@@ -339,6 +339,46 @@ def test_each_card_carries_its_subjects() -> None:
     assert [item["subjects"] for item in items] == [["Computer Science", "Mathematics"]]
 
 
+def with_extra_card(monkeypatch: pytest.MonkeyPatch, extra: Post) -> None:
+    """Adds one card to the channel ome.empty, next to the cards of CARDS."""
+    last_posts = utils.get_last_n_posts
+
+    def with_extra(slug: str, num: int = 3) -> list[Post]:
+        posts = list(last_posts(slug, num))
+        return [extra, *posts] if slug == "ome.empty" else posts
+
+    monkeypatch.setattr(utils, "get_last_n_posts", with_extra)
+
+
+def test_a_card_this_node_cannot_read_is_found_without_subjects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unreadable = Post(
+        id=9,
+        channels=["ome.empty"],
+        admin_contact="librarian@ome.test",
+        subject="From a newer node",
+        body="",
+        attachments=[
+            Attachment(
+                filename="metadata.json", mime_subtype="json", data=b'{"title": 5}'
+            )
+        ],
+        date=datetime(2026, 12, 4, tzinfo=UTC),
+    )
+    with_extra_card(monkeypatch, unreadable)
+
+    subjects = {item["title"]: item["subjects"] for item in search({})["items"]}
+    assert subjects["From a newer node"] == []
+    assert "From a newer node" not in titles(search({"subject": "Biology"}))
+
+
+def test_the_title_sort_ignores_case(monkeypatch: pytest.MonkeyPatch) -> None:
+    lowercase = a_post("ome.empty", 9, ("algebra notes", "", 4))
+    with_extra_card(monkeypatch, lowercase)
+    assert titles(search({"sort": "title"}))[:2] == ["algebra notes", "Biology 2e"]
+
+
 def test_a_query_finds_a_card_behind_many_newer_cards(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

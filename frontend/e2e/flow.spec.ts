@@ -13,11 +13,15 @@ const SAVED = {
   cms_url: 'https://repo.example.org/items/6bb452d9-d7e5-4f34-a534-630dbb6d4d31',
 };
 
-async function saveAnswering(page: Page, channel: string): Promise<() => unknown> {
+async function saveAnswering(
+  page: Page,
+  channel: string,
+  answer: { status: number; json: unknown } = { status: 200, json: SAVED },
+): Promise<() => unknown> {
   let body: unknown;
   await page.route(`**/api/channel/${channel}/save`, async (route) => {
     body = route.request().postDataJSON();
-    await route.fulfill({ json: SAVED });
+    await route.fulfill(answer);
   });
   return () => body;
 }
@@ -188,6 +192,18 @@ test.describe('Resource', () => {
 });
 
 test.describe('Search', () => {
+  test.describe(() => {
+    test.use({ allowServerErrors: true });
+
+    test('a library that does not answer says so and offers Try again', async ({ page }) => {
+      await saveAnswering(page, 'ome.openstax', { status: 502, json: { detail: 'The CMS is unreachable' } });
+      await page.goto('/search?q=biology');
+      await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+      await expect(page.getByRole('alert')).toHaveText('Your library did not answer. Try again later.');
+      await expect(page.getByRole('button', { name: 'Try again: Biology 2e' })).toBeFocused();
+    });
+  });
+
   test('shows the results for the query of the URL', async ({ page }, testInfo) => {
     await page.goto('/search?q=biology');
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
@@ -195,6 +211,24 @@ test.describe('Search', () => {
     await expect(page.getByRole('link', { name: 'Biology 2e', exact: true })).toHaveAttribute('href', BIOLOGY_RESOURCE);
     await attachScreenshot(page, testInfo);
   });
+
+  test('Save sends the card to the node and moves focus to the link to the saved item', async ({ page }) => {
+    const savedBody = await saveAnswering(page, 'ome.openstax');
+    await page.goto('/search?q=biology');
+    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    const saved = page.getByRole('link', { name: /^Saved/ });
+    await expect(saved).toHaveAttribute('href', SAVED.cms_url);
+    await expect(saved).toBeFocused();
+    expect(savedBody()).toEqual({ id: 1 });
+  });
+
+  test('a resource the library has already counts as saved', async ({ page }) => {
+    await saveAnswering(page, 'ome.openstax', { status: 409, json: { detail: SAVED } });
+    await page.goto('/search?q=biology');
+    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    await expect(page.getByRole('link', { name: /^Saved/ })).toHaveAttribute('href', SAVED.cms_url);
+  });
+
 
   test('a channel narrows the results and Clear filters shows them all again', async ({ page }, testInfo) => {
     await page.goto('/search');

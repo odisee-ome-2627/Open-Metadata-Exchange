@@ -22,10 +22,22 @@ const NO_RESOURCES = {
   },
 };
 
+async function searchThenSave(page: Page, answer: { status: number; json: unknown }): Promise<void> {
+  await page.routeFromHAR(desktopRecording('search-shows-the-results-for-the-query-of-the-url'), { url: RESOURCES_API });
+  await page.route('**/api/channel/*/save', (route) => route.fulfill(answer));
+}
+
+async function pressSave(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+}
+
 interface RebuiltPage {
   name: string;
   path: string;
   prepare?: (page: Page) => Promise<unknown>;
+  // What the reader does to reach the state, after the page is open
+  act?: (page: Page) => Promise<unknown>;
+  // Visible only once the state is rendered, so the checks never run on a half-built page
   ready: (page: Page) => Locator;
 }
 
@@ -59,12 +71,26 @@ const REBUILT_PAGES: RebuiltPage[] = [
             ...NO_RESOURCES,
             resources: {
               ...NO_RESOURCES.resources,
-              pagination: { count: 45, numPages: 2, page: 2, perPage: 30, perPageOptions: [30] },
+              pagination: { count: 145, numPages: 5, page: 2, perPage: 30, perPageOptions: [30] },
             },
           },
         }),
       ),
     ready: (page) => page.getByRole('navigation', { name: 'Pages of results' }),
+  },
+  {
+    name: 'Search after a save',
+    path: '/search?q=biology',
+    prepare: (page) => searchThenSave(page, { status: 200, json: { status: 'saved', cms_id: '1', cms_url: 'https://repo.example.org/items/1' } }),
+    act: pressSave,
+    ready: (page) => page.getByRole('link', { name: /^Saved/ }),
+  },
+  {
+    name: 'Search after a save the node cannot do',
+    path: '/search?q=biology',
+    prepare: (page) => searchThenSave(page, { status: 422, json: { detail: 'This card cannot be read by this node' } }),
+    act: pressSave,
+    ready: (page) => page.getByRole('alert').filter({ hasText: 'cannot read this resource' }),
   },
   { name: 'Search while searching', path: '/search?q=biology', ready: (page) => page.getByRole('status').filter({ hasText: 'Searching…' }) },
   {
@@ -148,10 +174,11 @@ for (const width of WIDTHS) {
       });
     }
 
-    for (const { name, path, prepare, ready } of REBUILT_PAGES) {
+    for (const { name, path, prepare, act, ready } of REBUILT_PAGES) {
       test(name, async ({ page }) => {
         await prepare?.(page);
         await page.goto(path);
+        await act?.(page);
         await expect(ready(page)).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAxeViolations(page);

@@ -105,3 +105,19 @@ def test_each_channel_carries_the_subjects_of_its_newest_cards_most_first(
     monkeypatch.setattr(utils, "subjects_of", lambda post: subjects[post.date])
     (channel,) = utils.get_active_channels()
     assert channel.subjects == ["Physics", "Art", "biology"]
+
+
+def test_the_subjects_of_a_channel_come_from_its_newest_cards_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    use_channels(monkeypatch, {"ome.new": ARTICLE_DATES["ome.new"]})
+    last_posts = utils.get_last_n_posts
+    asked: list[int] = []
+
+    def counting(slug: str, num: int = 3) -> list[Post]:
+        asked.append(num)
+        return last_posts(slug, num)
+
+    monkeypatch.setattr(utils, "get_last_n_posts", counting)
+    utils.get_active_channels()
+    assert asked == [utils.CHANNEL_SUBJECT_DEPTH]
