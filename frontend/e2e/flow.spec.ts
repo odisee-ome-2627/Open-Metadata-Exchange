@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
 import { expectNoPageNotFound } from './expectations';
-import { chooseOption } from './actions';
+import { chooseOption, mainNavigation } from './actions';
 
 // Ids from the cards of seed_cards.py.
 const OPENSTAX_CHANNEL = '/channels/ome.openstax';
@@ -30,7 +30,7 @@ async function saveAnswering(
 test.describe('Navigation', () => {
   test('the menu leads to Home, Explore and My Library', async ({ page }) => {
     await page.goto('/');
-    const menu = page.getByRole('navigation', { name: 'Main' });
+    const menu = await mainNavigation(page);
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     await expect(menu.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/explore');
@@ -230,7 +230,7 @@ test.describe('Search', () => {
     await page.goto('/search?q=biology');
     await page.getByRole('link', { name: 'Biology 2e', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeVisible();
-    const tabs = page.getByRole('navigation', { name: 'Main' });
+    const tabs = await mainNavigation(page);
     await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'true');
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Search results' }).click();
     await expect(page).toHaveURL('/search?q=biology');
@@ -454,11 +454,11 @@ test.describe('Layout', () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility statement' }).click();
     await expect(page).toHaveTitle('Accessibility statement · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeFocused();
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
+    await (await mainNavigation(page)).getByRole('link', { name: 'Explore' }).click();
     await expect(page).toHaveTitle('Explore · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeFocused();
     await expect(page.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page');
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My Library' }).click();
+    await (await mainNavigation(page)).getByRole('link', { name: 'My Library' }).click();
     await expect(page).toHaveTitle('My Library · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeFocused();
   });

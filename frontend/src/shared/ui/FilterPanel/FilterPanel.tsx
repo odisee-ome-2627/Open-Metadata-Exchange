@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '../Button/Button';
+import { Collapsible } from '../Collapsible/Collapsible';
 
 export interface FilterPanelProps {
   activeCount: number;
@@ -24,9 +25,9 @@ export function FilterPanel({ activeCount, children }: FilterPanelProps) {
           {filterButtonLabel(activeCount, open)}
         </Button>
       </Box>
-      <Box id={id} sx={{ display: { xs: open ? 'block' : 'none', md: 'block' } }}>
+      <Collapsible id={id} open={open} closesBelow="md">
         {children}
-      </Box>
+      </Collapsible>
     </Stack>
   );
 }
