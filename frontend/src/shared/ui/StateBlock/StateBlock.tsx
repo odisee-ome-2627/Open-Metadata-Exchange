@@ -82,18 +82,14 @@ export function ErrorState({ title = 'Something went wrong', titleAs, message, o
         message={message}
         action={
           (onRetry || action) && (
-            <Stack
-              direction="row"
-              spacing={3}
-              sx={{ alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}
-            >
+            <>
               {onRetry && (
                 <Button variant="secondary" onClick={onRetry}>
                   Try again
                 </Button>
               )}
               {action}
-            </Stack>
+            </>
           )
         }
       />
