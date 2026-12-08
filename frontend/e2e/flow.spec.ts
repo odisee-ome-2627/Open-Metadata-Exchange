@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { attachScreenshot, expect, test } from './fixtures';
 import { expectNoPageNotFound } from './expectations';
+import { chooseOption } from './actions';
 
 // Ids from the cards of seed_cards.py.
 const OPENSTAX_CHANNEL = '/channels/ome.openstax';
@@ -129,7 +130,7 @@ test.describe('Explore', () => {
       await expect(subject).toBeHidden();
       await page.getByRole('button', { name: 'Filters', exact: true }).click();
     }
-    await subject.selectOption('biology');
+    await chooseOption(subject, 'biology');
     await expect(page).toHaveURL('/explore?subject=biology');
     await expect(page.getByRole('main').getByRole('article')).toHaveCount(1);
   });
@@ -304,7 +305,7 @@ test.describe('Search', () => {
     await mathematics.click();
     await expect(page).toHaveURL('/search?subject=mathematics');
     await expect(page.getByRole('status')).toHaveText('2 resources');
-    await page.getByRole('combobox', { name: 'Sort' }).filter({ visible: true }).selectOption('Title A to Z');
+    await chooseOption(page.getByRole('combobox', { name: 'Sort' }).filter({ visible: true }), 'Title A to Z');
     await expect(page).toHaveURL('/search?subject=mathematics&sort=title');
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
       'Introductory Statistics 2e',

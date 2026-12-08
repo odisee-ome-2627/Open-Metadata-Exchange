@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { chooseOption } from '@/shared/testing/chooseOption';
 import { createOmeTheme } from '@/shared/theme';
 import {
   ActiveFilter,
@@ -177,7 +178,7 @@ describe('ActiveFilter', () => {
 });
 
 describe('SelectField', () => {
-  test('is a select named by its label that gives the chosen value', () => {
+  test('is a select named by its label that gives the chosen value', async () => {
     const onChange = vi.fn();
     renderWithTheme(
       <SelectField
@@ -190,7 +191,7 @@ describe('SelectField', () => {
         onChange={onChange}
       />,
     );
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'b' } });
+    await chooseOption(screen.getByRole('combobox', { name: 'Sort' }), 'B');
     expect(onChange).toHaveBeenCalledWith('b');
   });
 });

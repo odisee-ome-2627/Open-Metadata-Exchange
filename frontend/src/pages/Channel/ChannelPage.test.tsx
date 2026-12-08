@@ -9,6 +9,7 @@ import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
 import { biology, resultOf } from '@/entities/resource/model/fixtures';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
+import { chooseOption } from '@/shared/testing/chooseOption';
 import { ChannelPage } from './ChannelPage';
 
 vi.mock('@/entities/channel/api/useChannels', () => ({ useChannels: vi.fn() }));
@@ -107,10 +108,10 @@ describe('ChannelPage', () => {
     answering({ data: [openstax] });
     const router = renderChannel();
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'Biology');
+    await chooseOption(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'Biology');
     expect(at(router)).toBe('/channels/ome.openstax?subject=Biology');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'All subjects');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort', hidden: true }), 'Oldest first');
+    await chooseOption(screen.getByRole('combobox', { name: 'Subject', hidden: true }), 'All subjects');
+    await chooseOption(screen.getByRole('combobox', { name: 'Sort', hidden: true }), 'Oldest first');
     expect(at(router)).toBe('/channels/ome.openstax?sort=oldest');
   });
 

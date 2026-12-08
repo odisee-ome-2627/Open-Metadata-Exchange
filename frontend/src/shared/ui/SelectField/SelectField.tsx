@@ -1,9 +1,11 @@
-import NativeSelect from '@mui/material/NativeSelect';
+import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
+import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { oneLineFieldSx } from '../fieldSx';
+import { menuProps } from '../menuProps';
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -22,27 +24,30 @@ export interface SelectFieldProps<T extends string> {
   onChange: (value: T) => void;
 }
 
+// A listbox and not a native select: the browser draws the menu of a native one, so it cannot open under the
+// field with the motion of the other menus
 export function SelectField<T extends string>({ label, value, options, onChange }: SelectFieldProps<T>) {
-  const id = useId();
+  const labelId = useId();
   const chosen = (picked: string) => options.find((option) => option.value === picked)?.value ?? value;
 
   return (
     <Stack spacing={1}>
-      <Typography component="label" htmlFor={id} variant="overline">
+      <Typography id={labelId} variant="overline">
         {label}
       </Typography>
-      <NativeSelect
-        id={id}
+      <Select
+        labelId={labelId}
         value={value}
         onChange={(event) => onChange(chosen(event.target.value))}
         input={<OutlinedInput sx={oneLineFieldSx} />}
+        MenuProps={menuProps}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <MenuItem key={option.value} value={option.value}>
             {option.label}
-          </option>
+          </MenuItem>
         ))}
-      </NativeSelect>
+      </Select>
     </Stack>
   );
 }

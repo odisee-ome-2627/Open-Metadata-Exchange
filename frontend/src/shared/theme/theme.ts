@@ -157,6 +157,21 @@ export function createOmeTheme(): Theme {
           },
         },
       },
+      MuiMenuItem: {
+        styleOverrides: {
+          root: {
+            minHeight: targetSize,
+            transition: transition(['background-color', 'color']),
+            '&:hover': { backgroundColor: color.surfaceMuted },
+            '&.Mui-focusVisible': { ...focusRing, outlineOffset: -2, backgroundColor: color.surfaceMuted },
+            '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+              backgroundColor: color.brandTint,
+              color: color.textBrand,
+              fontWeight: 600,
+            },
+          },
+        },
+      },
       MuiPaper: {
         defaultProps: { elevation: 0 },
         styleOverrides: { outlined: { borderColor: color.border, borderRadius: radius.lg } },

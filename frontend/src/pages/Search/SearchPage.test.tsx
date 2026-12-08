@@ -8,6 +8,7 @@ import { useResources } from '@/entities/resource';
 import { biology, python, resultOf } from '@/entities/resource/model/fixtures';
 import { channelPath, type SearchState } from '@/shared/config/routes';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
+import { chooseOption } from '@/shared/testing/chooseOption';
 import { SearchPage } from './SearchPage';
 
 vi.mock('@/entities/resource', async (importOriginal) => ({
@@ -190,7 +191,7 @@ describe('SearchPage', () => {
     const [desktopSort] = screen.getAllByRole('combobox', { name: 'Sort', hidden: true });
     if (!desktopSort) throw new Error('Expected a sort');
 
-    await userEvent.selectOptions(desktopSort, 'Title A to Z');
+    await chooseOption(desktopSort, 'Title A to Z');
 
     expect(at(router)).toBe('/search?q=python&sort=title');
   });
