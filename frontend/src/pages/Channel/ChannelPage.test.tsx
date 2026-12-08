@@ -43,7 +43,9 @@ describe('ChannelPage', () => {
     renderChannel();
 
     expect(screen.getByRole('heading', { level: 1, name: 'OpenStax' })).toBeTruthy();
-    expect(screen.getByText('by OpenStax · 2 resources · updated 1 Dec 2026')).toBeTruthy();
+    expect(screen.getByText('2 resources · updated 1 Dec 2026', { exact: false })).toBeTruthy();
+    const header = screen.getByRole('heading', { level: 1, name: 'OpenStax' }).parentElement;
+    expect(header?.textContent).toContain('by OpenStax · 2 resources · updated 1 Dec 2026');
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');

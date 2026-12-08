@@ -39,13 +39,20 @@ export function channelCount(count: number): string {
   return counted(count, 'channel', 'channels');
 }
 
-export function channelMeta(channel: Channel, { withLibrary }: { withLibrary: boolean }): string {
+// The API dates a channel without resources a year back, so that date is left out
+export function channelMeta(channel: Channel): string {
   const parts = [resourceCount(channel.numCollections)];
   if (channel.numCollections > 0) parts.push(`updated ${shortDate(channel.lastModified)}`);
-  if (withLibrary) parts.unshift(`by ${channel.library}`);
   return parts.join(' · ');
 }
 
+// findLibrary knows no library for a blank name, so a link to it would lead to the missing page
+export function hasLibrary(channel: Channel): boolean {
+  return channel.library.trim() !== '';
+}
+
+// The API gives the description of the newsgroup as its name, often followed by the URL of the
+// source. In the name of the card link, a screen reader would read that address too.
 export function displayName({ name, slug }: Pick<Channel, 'name' | 'slug'>): string {
   return name.replace(/\s*https?:\/\/\S+/g, '').trim() || slug;
 }

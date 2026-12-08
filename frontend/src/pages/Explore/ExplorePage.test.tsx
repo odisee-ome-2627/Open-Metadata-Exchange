@@ -38,6 +38,19 @@ function renderExplore(url = '/explore') {
 }
 
 describe('ExplorePage', () => {
+  test('the library of a channel links to the library page', () => {
+    answering({ data: [oapen] });
+    renderExplore();
+    expect(screen.getByRole('link', { name: 'OAPEN' }).getAttribute('href')).toBe('/libraries/OAPEN');
+  });
+
+  test('a channel with a blank library names no library', () => {
+    answering({ data: [{ ...oapen, library: ' ' }] });
+    renderExplore();
+    expect(screen.getByRole('article').textContent).toContain('No resources yet');
+    expect(screen.getByRole('article').textContent).not.toContain('by ');
+  });
+
   test('lists every channel with its library, its counter and a Subscribe button', () => {
     answering({ data: [openstax, oapen] });
     renderExplore();
@@ -49,13 +62,13 @@ describe('ExplorePage', () => {
       'OAPEN Library',
       'OpenStax',
     ]);
-    expect(
-      within(rows[1] as HTMLElement)
-        .getByRole('link')
-        .getAttribute('href'),
-    ).toBe('/channels/ome.openstax');
-    expect(screen.getByText('by OpenStax · 2 resources · updated 1 Dec 2026')).toBeTruthy();
-    expect(screen.getByText('by OAPEN · No resources yet')).toBeTruthy();
+    const [oapenRow, openstaxRow] = rows;
+    if (!oapenRow || !openstaxRow) throw new Error('Expected two rows');
+    expect(within(openstaxRow).getByRole('heading', { level: 2 }).querySelector('a')?.getAttribute('href')).toBe(
+      '/channels/ome.openstax',
+    );
+    expect(openstaxRow.textContent).toContain('by OpenStax · 2 resources · updated 1 Dec 2026');
+    expect(oapenRow.textContent).toContain('by OAPEN · No resources yet');
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
   });
 
@@ -167,7 +180,7 @@ describe('ExplorePage', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('The list could not be refreshed');
     expect(screen.getByRole('alert').textContent).toContain('The node had a problem');
-    expect(screen.getByRole('link', { name: 'OpenStax' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'OpenStax' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });

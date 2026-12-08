@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { useId, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { ChannelLogo, channelMeta, displayName, useChannelLookup, type Channel } from '@/entities/channel';
+import { ChannelLogo, ChannelMeta, displayName, hasLibrary, useChannelLookup, type Channel } from '@/entities/channel';
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
 import { SubscribeButton } from '@/features/SubscribeChannel';
 import {
@@ -155,7 +155,7 @@ function ChannelHeader({ channel }: { channel: Channel }) {
     <EntityHeader
       kind="Channel"
       title={displayName(channel)}
-      meta={channelMeta(channel, { withLibrary: true })}
+      meta={<ChannelMeta channel={channel} withLibrary />}
       tile={<ChannelLogo channel={channel} size="lg" />}
       action={<SubscribeButton channel={channel} />}
     />
@@ -164,8 +164,7 @@ function ChannelHeader({ channel }: { channel: Channel }) {
 
 function channelParents(channel: Channel | undefined) {
   const explore = { label: 'Explore', to: routes.explore };
-  // findLibrary knows no library for a blank name, so a link would lead to the missing page
-  if (!channel?.library.trim()) return [explore];
+  if (!channel || !hasLibrary(channel)) return [explore];
   return [explore, { label: channel.library, to: libraryPath(channel.library) }];
 }
 

@@ -99,9 +99,13 @@ test.describe('Explore', () => {
     await expect(page.getByText('4 channels')).toBeVisible();
     const channels = page.getByRole('main').getByRole('article');
     await expect(channels).toHaveCount(4);
-    await expect(channels.getByRole('link')).toHaveCount(4);
+    await expect(channels.getByRole('heading').getByRole('link')).toHaveCount(4);
     await expect(channels.getByRole('button', { name: /^Subscribe to / })).toHaveCount(4);
-    await expect(page.getByText('by OAPEN Library · No resources yet')).toBeVisible();
+    await expect(page.getByText('· No resources yet')).toBeVisible();
+    await expect(channels.getByRole('link', { name: 'OAPEN Library', exact: true })).toHaveAttribute(
+      'href',
+      '/libraries/OAPEN%20Library',
+    );
     await expect(page.getByRole('link', { name: 'Metadata from OpenStax open textbooks' })).toHaveAttribute(
       'href',
       OPENSTAX_CHANNEL,
