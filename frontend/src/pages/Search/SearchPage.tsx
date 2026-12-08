@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { searchStatus, useResources, type SearchResult } from '@/entities/resource';
-import { searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
+import { routes, searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
 import { filterWidth, iconSize, targetSize } from '@/shared/theme/tokens';
 import {
   ActiveFilter,
@@ -91,7 +91,25 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
         />
       );
     }
-    return <EmptyState title="No resources found" message="Try other words, or clear the filters." />;
+    const filtered = active.length > 0;
+    return (
+      <EmptyState
+        title="No resources found"
+        message={
+          filtered ? 'Try other words, or search without the filters.' : 'Try other words, or explore the channels.'
+        }
+        action={
+          <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
+            {filtered && (
+              <Button variant="secondary" onClick={() => change(withoutFilters(search))}>
+                Search without filters
+              </Button>
+            )}
+            <AppLink to={routes.explore}>Explore channels</AppLink>
+          </Stack>
+        }
+      />
+    );
   }
 
   function content() {

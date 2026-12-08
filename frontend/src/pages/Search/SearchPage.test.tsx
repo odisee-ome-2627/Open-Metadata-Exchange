@@ -238,6 +238,18 @@ describe('SearchPage', () => {
     renderSearch();
     expect(screen.getByRole('status').textContent).toBe('0 resources for “python”');
     expect(screen.getByText('No resources found')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Explore channels' }).getAttribute('href')).toBe('/explore');
+    expect(screen.queryByRole('button', { name: 'Search without filters' })).toBeNull();
+  });
+
+  test('with filters and no results, a button searches again without the filters', async () => {
+    answering({ data: resultOf([]) });
+    const router = renderSearch('/search?q=python&channel=ome.openstax&sort=oldest');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Search without filters' }));
+
+    expect(at(router)).toBe('/search?q=python&sort=oldest');
+    expect(document.activeElement).toBe(screen.getByRole('status'));
   });
 
   test('shows that it is searching', () => {
