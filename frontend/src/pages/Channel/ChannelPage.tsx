@@ -203,7 +203,7 @@ export function ChannelPage() {
     <Stack spacing={5}>
       <Breadcrumbs
         parents={[{ label: 'Explore', to: routes.explore }]}
-        current={channel ? displayName(channel) : slug}
+        current={channel ? displayName(channel) : 'Channel'}
       />
       {channel && <ChannelHeader channel={channel} />}
       {lookup.kind === 'loading' && <ChannelHeaderSkeleton />}

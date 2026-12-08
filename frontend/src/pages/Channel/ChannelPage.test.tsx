@@ -147,10 +147,12 @@ describe('ChannelPage', () => {
     expect(screen.queryByRole('region', { name: 'Resources' })).toBeNull();
   });
 
-  test('while the channel loads the page keeps its h1, the resources load too and the breadcrumb names the slug', () => {
+  test('while the channel loads the page keeps its h1, the resources load too and the breadcrumb says Channel, not the slug', () => {
     answering({ isPending: true }, { isPending: true });
     renderChannel();
-    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('ome.openstax')).toBeTruthy();
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByText('Channel').getAttribute('aria-current')).toBe('page');
+    expect(breadcrumb.queryByText('ome.openstax')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Channel' })).toBeTruthy();
     expect(screen.getByText('Loading the resources…')).toBeTruthy();
   });
