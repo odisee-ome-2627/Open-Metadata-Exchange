@@ -83,14 +83,14 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
     return {
       hint: filtered ? 'Try other words, or search without the filters.' : 'Try other words, or explore the channels.',
       action: (
-        <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
+        <>
           {filtered && (
             <Button variant="secondary" onClick={() => change(withoutFilters(search))}>
               Search without filters
             </Button>
           )}
           <AppLink to={routes.explore}>Explore channels</AppLink>
-        </Stack>
+        </>
       ),
     };
   }
