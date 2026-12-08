@@ -44,8 +44,11 @@ describe('ChannelPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'OpenStax' })).toBeTruthy();
     expect(screen.getByText('2 resources · updated 1 Dec 2026', { exact: false })).toBeTruthy();
-    const header = screen.getByRole('heading', { level: 1, name: 'OpenStax' }).parentElement;
-    expect(header?.textContent).toContain('by OpenStax · 2 resources · updated 1 Dec 2026');
+    const libraryLinks = screen
+      .getAllByRole('link', { name: 'OpenStax' })
+      .filter((link) => !link.closest('nav'))
+      .map((link) => link.getAttribute('href'));
+    expect(libraryLinks).toEqual(['/libraries/OpenStax']);
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');
@@ -69,6 +72,7 @@ describe('ChannelPage', () => {
     const resources = within(screen.getByRole('region', { name: 'Resources' }));
     expect(resources.getByRole('heading', { level: 3, name: 'Biology 2e' })).toBeTruthy();
     expect(resources.getByRole('status').textContent).toBe('1 resource for “cells”');
+    expect(screen.getByRole('button', { name: 'Filters (1)', hidden: true })).toBeTruthy();
   });
 
   test('a row leaves out the channel, as every row has the same one', () => {

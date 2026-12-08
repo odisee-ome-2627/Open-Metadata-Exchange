@@ -113,8 +113,10 @@ describe('MyLibraryPage', () => {
       typeof useChannels
     >);
     renderLibrary('/my-library/shared');
-    const message = screen.getByText(/What Odisee publishes in OpenStax/);
-    expect(message.nextElementSibling).toBeNull();
+    const shared = within(screen.getByRole('region', { name: 'Shared by Odisee' }));
+    expect(shared.getByText('Your library shares nothing yet')).toBeTruthy();
+    expect(shared.queryAllByRole('link')).toHaveLength(0);
+    expect(shared.queryAllByRole('button')).toHaveLength(0);
   });
 
   test('Shared says when the library shares nothing yet', () => {

@@ -338,6 +338,16 @@ test.describe('My Library', () => {
     await attachScreenshot(page, testInfo);
   });
 
+  test('Shared and the library page of this node lead to each other', async ({ page }) => {
+    await page.goto('/my-library/shared');
+    await page.getByRole('link', { name: /^See the library page of / }).click();
+    await expect(page).toHaveURL(/\/libraries\//);
+    await expect(page.getByText('This is the library of this node.')).toBeVisible();
+    await page.getByRole('link', { name: 'See what it shares in My Library' }).click();
+    await expect(page).toHaveURL('/my-library/shared');
+    await expect(page.getByRole('main').getByRole('article').first()).toBeVisible();
+  });
+
   test('an old sub-page moves to its section', async ({ page }) => {
     await page.goto('/my-library/subscribed-updates');
     await expect(page).toHaveURL('/my-library/subscribed');

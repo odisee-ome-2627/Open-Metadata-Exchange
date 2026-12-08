@@ -47,8 +47,9 @@ describe('ExplorePage', () => {
   test('a channel with a blank library names no library', () => {
     answering({ data: [{ ...oapen, library: ' ' }] });
     renderExplore();
-    expect(screen.getByRole('article').textContent).toContain('No resources yet');
-    expect(screen.getByRole('article').textContent).not.toContain('by ');
+    const row = within(screen.getByRole('article'));
+    expect(row.getByText('No resources yet')).toBeTruthy();
+    expect(row.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/channels/ome.oapen_books']);
   });
 
   test('lists every channel with its library, its counter and a Subscribe button', () => {
@@ -104,6 +105,7 @@ describe('ExplorePage', () => {
 
     expect(router.state.location.search).toBe('?library=OAPEN&subject=Mathematics&sort=name');
     expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Filters (2)', hidden: true })).toBeTruthy();
   });
 
   test('without a match it says so and clears the filters', async () => {
