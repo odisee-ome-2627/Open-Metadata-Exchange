@@ -38,6 +38,14 @@ async function pressSave(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
 }
 
+// Below the md breakpoint the select sits in the folded filter panel, which opens first
+async function openMenu(page: Page, label: string): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const filters = page.getByRole('button', { name: /^Filters/ });
+  if (await filters.isVisible()) await filters.click();
+  await page.getByRole('combobox', { name: label }).filter({ visible: true }).click();
+}
+
 interface RebuiltPage {
   name: string;
   path: string;
@@ -65,6 +73,13 @@ const REBUILT_PAGES: RebuiltPage[] = [
     path: '/search?q=biology',
     prepare: (page) => page.routeFromHAR(desktopRecording('search-shows-the-results-for-the-query-of-the-url'), { url: RESOURCES_API }),
     ready: (page) => page.getByRole('main').getByRole('article').first(),
+  },
+  {
+    name: 'Search with the sort menu open, on the chosen option',
+    path: '/search?q=biology&sort=oldest',
+    prepare: (page) => page.routeFromHAR(desktopRecording('search-shows-the-results-for-the-query-of-the-url'), { url: RESOURCES_API }),
+    act: (page) => openMenu(page, 'Sort'),
+    ready: (page) => page.getByRole('option', { name: 'Oldest first', selected: true }),
   },
   {
     name: 'Search with a filter and more than one page',
@@ -116,6 +131,14 @@ const REBUILT_PAGES: RebuiltPage[] = [
     prepare: (page) =>
       page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node-with-subscribe-on-all-but-its-own'), { url: EXPLORE_API }),
     ready: (page) => page.getByRole('main').getByRole('listitem').getByRole('link').first(),
+  },
+  {
+    name: 'Explore with the library menu open',
+    path: '/explore',
+    prepare: (page) =>
+      page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node-with-subscribe-on-all-but-its-own'), { url: EXPLORE_API }),
+    act: (page) => openMenu(page, 'Library'),
+    ready: (page) => page.getByRole('option', { name: 'All libraries', selected: true }),
   },
   { name: 'Explore while loading', path: '/explore', ready: (page) => page.getByRole('status') },
   {
