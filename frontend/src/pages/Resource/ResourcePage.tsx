@@ -24,7 +24,8 @@ import {
 import { publishedLine, textDetails, updatesText } from './resourceDetails';
 import { resourceStateOf } from './resourceState';
 
-// Not the slug as if it were a name, when the channel list failed
+// A slug is no display name, so this stands in while the channel list loads, fails or does
+// not know the slug
 const UNKNOWN_CHANNEL = 'Channel';
 // Not a comma: authors come as "Last, First"
 const VALUE_SEPARATOR = ' · ';

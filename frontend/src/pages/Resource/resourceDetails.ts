@@ -10,7 +10,7 @@ function laterUpdate({ published, updated }: Dates): string | null {
   return updated;
 }
 
-// "Published 21 Nov 2026 · updated 23 Nov 2026", without the update when it is the same day
+// Such as "Published 21 Nov 2026 · updated 23 Nov 2026"
 export function publishedLine({ published, updated }: Dates): string {
   const parts: string[] = [];
   if (published) parts.push(`Published ${shortDate(published)}`);
@@ -19,7 +19,8 @@ export function publishedLine({ published, updated }: Dates): string {
   return parts.join(' · ');
 }
 
-// Without a history from the node, the dates are all there is: they must not deny an update
+// Null when the node sends a history, so the page lists it. Without one, the text comes from the
+// dates alone, and it must not say "No updates" when the update falls on a later day.
 export function updatesText({ history, published, updated }: Pick<ResourceDetail, 'history'> & Dates): string | null {
   if (history.length > 0) return null;
   const later = laterUpdate({ published, updated });
@@ -33,7 +34,6 @@ export interface TextDetail {
   values: string[];
 }
 
-// The facts that are lists of words, without the empty ones: a card often leaves some out
 export function textDetails(resource: ResourceDetail): TextDetail[] {
   const details: TextDetail[] = [
     { term: resource.authors.length === 1 ? 'Author' : 'Authors', values: resource.authors },

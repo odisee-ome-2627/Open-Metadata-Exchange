@@ -20,7 +20,6 @@ export interface ResourceDetail {
   published: string | null;
   updated: string | null;
   licence: Licence | null;
-  // The page of the resource at its source
   sourceUrl: WebAddress | null;
   history: string[];
   // The logo of its channel, for when the channel list is not there
@@ -30,7 +29,8 @@ export interface ResourceDetail {
 const CC_LICENCE = /^CC-(BY(?:-NC)?(?:-ND|-SA)?)-(\d\.\d)$/i;
 const CC_ZERO = /^CC0-(\d\.\d)$/i;
 
-// The node numbers the cards of a channel, and answers anything else with a 422, not a 404
+// The node numbers the cards of a channel and answers any other id with a 422, not a 404, so
+// the page checks the id itself to show "not found"
 export function isResourceId(id: string): boolean {
   return /^\d+$/.test(id);
 }

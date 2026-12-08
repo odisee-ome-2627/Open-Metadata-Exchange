@@ -7,7 +7,6 @@ export interface Detail {
   value: ReactNode;
 }
 
-// The facts about one thing, as a description list: a term with its value on each row
 export function DetailList({ details }: { details: Detail[] }) {
   return (
     <Box
