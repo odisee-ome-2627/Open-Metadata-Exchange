@@ -119,6 +119,7 @@ test.describe('Explore', () => {
     await expect(page).toHaveURL('/explore?filter=openstax');
     await page.getByRole('searchbox', { name: 'Filter channels' }).fill('');
     await expect(page).toHaveURL('/explore');
+    await expect(page.getByText('4 channels')).toBeVisible();
     const subject = page.getByRole('combobox', { name: 'Subject' });
     if (testInfo.project.name === 'phone') {
       await expect(subject).toBeHidden();
