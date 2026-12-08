@@ -16,7 +16,7 @@ sequenceDiagram
 	participant FastAPI-Server
 	participant InterNetNews
 
-	Browser->>FE2-on-NodeServer: GET localhost:4000/imls
+	Browser->>FE2-on-NodeServer: GET localhost:4000/
 	FE2-on-NodeServer->>Browser: index.html from React app
 	Browser->>FE2-on-NodeServer: API calls (it's proxied in DEV mode)
 	FE2-on-NodeServer->>FastAPI-Server: Forwarded API calls
@@ -43,16 +43,16 @@ open http://localhost:5001
   * <https://www.eyrie.org/~eagle/software/inn/docs-2.7>
   * <https://github.com/cclauss/apt-get-inn2-docker>
 * [FastAPI](https://fastapi.tiangolo.com/)-Server middle tier that connects the INN to the frontend.
-* [FE2](./fe2/README.md) user interface that connects to the FastAPI-Server.
+* [Frontend](./frontend) user interface that connects to the FastAPI-Server.
 
-### FE2 NodeServer
+### Frontend
 
 ```bash
-cd fe2
+cd frontend
 npm ci
 npm run start
-# Wait for `webpack x.y.z compiled successfully`
-open http://localhost:4000/imls
+# Wait for `VITE v… ready`
+open http://localhost:4000/
 ```
 
 ## Additional bits

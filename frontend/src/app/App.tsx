@@ -1,30 +1,26 @@
-import React, { Suspense } from 'react';
-import './styles/index.scss';
-import { classNames } from 'shared/lib/classNames/classNames';
-import { AppRouter } from 'app/providers/router';
-import { Sidebar } from 'widgets/Sidebar';
-import { SkipLink, MAIN_CONTENT_ID } from 'shared/ui/SkipLink/SkipLink';
-import useAsideNav from 'hooks/nav';
+import ScopedCssBaseline from '@mui/material/ScopedCssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
+import { useState } from 'react';
+import { RouterProvider } from 'react-router';
+import { ApiProvider } from '@/api';
+import { createOmeTheme } from '@/shared/theme';
+import { createAppRouter } from './router';
 
-function App() {
-  const renderAsideNav = useAsideNav();
-  return (
-    <div className={classNames('app', {}, [])}>
-      <Suspense fallback="">
-        <div className="content-page">
-          {window.location.href.includes('/imls') && renderAsideNav(
-            <>
-              <SkipLink />
-              <Sidebar />
-            </>,
-          )}
-          <main id={MAIN_CONTENT_ID} tabIndex={-1} className="main-content">
-            <AppRouter />
-          </main>
-        </div>
-      </Suspense>
-    </div>
-  );
+export interface AppProps {
+  basePath: string;
+  apiUrl: string;
 }
 
-export default App;
+export function App({ basePath, apiUrl }: AppProps) {
+  const [router] = useState(() => createAppRouter(basePath));
+  const [theme] = useState(createOmeTheme);
+  return (
+    <ThemeProvider theme={theme}>
+      <ScopedCssBaseline>
+        <ApiProvider apiUrl={apiUrl}>
+          <RouterProvider router={router} />
+        </ApiProvider>
+      </ScopedCssBaseline>
+    </ThemeProvider>
+  );
+}

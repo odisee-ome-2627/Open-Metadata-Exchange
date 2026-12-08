@@ -1,0 +1,102 @@
+import axios, { AxiosError, type AxiosInstance, type AxiosResponse } from 'axios';
+
+const TIMEOUT_MS = 15_000;
+const FIRST_ERROR_STATUS = 400;
+
+// http: the server answered with an error status. bad-response: it answered, but not with JSON,
+// such as the HTML page of a CMS. unknown: anything else, such as a bug in the request code.
+// Only an error with an answer has a status and a body.
+type ApiErrorInit =
+  | { kind: 'http' | 'bad-response'; status: number; body: unknown; cause?: unknown }
+  | { kind: 'network' | 'timeout' | 'cancelled' | 'unknown'; cause?: unknown };
+
+export type ApiErrorKind = ApiErrorInit['kind'];
+
+// Every failed API call rejects with this error, so a page can tell why without knowing axios.
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status: number | null;
+  readonly body: unknown;
+
+  constructor(message: string, init: ApiErrorInit) {
+    super(message, { cause: init.cause });
+    this.name = 'ApiError';
+    this.kind = init.kind;
+    this.status = 'status' in init ? init.status : null;
+    this.body = 'body' in init ? init.body : null;
+  }
+}
+
+export function isHttpError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
+  return error instanceof ApiError && error.kind === 'http';
+}
+
+function describeRequest(config: { method?: string; url?: string } | undefined): string {
+  const method = config?.method?.toUpperCase() ?? 'GET';
+  return `${method} ${config?.url ?? ''}`.trim();
+}
+
+function fromAxiosError(error: AxiosError): ApiError {
+  const request = describeRequest(error.config);
+  if (error.response) {
+    const { status, data } = error.response;
+    // A 2xx only gets here when its JSON could not be parsed
+    if (status < FIRST_ERROR_STATUS) {
+      return new ApiError(`${request}: the answer is not JSON`, {
+        kind: 'bad-response',
+        status,
+        body: data,
+        cause: error,
+      });
+    }
+    return new ApiError(`${request}: the server answered ${status}`, {
+      kind: 'http',
+      status,
+      body: data,
+      cause: error,
+    });
+  }
+  if (error.code === AxiosError.ECONNABORTED || error.code === AxiosError.ETIMEDOUT) {
+    return new ApiError(`${request}: the server did not answer in time`, { kind: 'timeout', cause: error });
+  }
+  if (error.code === AxiosError.ERR_NETWORK) {
+    return new ApiError(`${request}: the server could not be reached`, { kind: 'network', cause: error });
+  }
+  return new ApiError(`${request}: ${error.message}`, { kind: 'unknown', cause: error });
+}
+
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (axios.isCancel(error)) return new ApiError('The request was cancelled', { kind: 'cancelled', cause: error });
+  if (axios.isAxiosError(error)) return fromAxiosError(error);
+  const message = error instanceof Error ? error.message : 'The request failed';
+  return new ApiError(message, { kind: 'unknown', cause: error });
+}
+
+function isJson(response: AxiosResponse): boolean {
+  const type = response.headers['content-type'];
+  return typeof type === 'string' && type.includes('json');
+}
+
+function rejectNonJson(response: AxiosResponse): AxiosResponse {
+  if (response.status === 204 || isJson(response)) return response;
+  throw new ApiError(`${describeRequest(response.config)}: the answer is not JSON`, {
+    kind: 'bad-response',
+    status: response.status,
+    body: response.data,
+  });
+}
+
+// The one HTTP client of the new app. Only the query hooks use it, never a component.
+// The tenant comes from the hostname of the node (#298), so no tenant header is sent.
+export function createApiClient(baseURL: string): AxiosInstance {
+  const client = axios.create({
+    baseURL,
+    timeout: TIMEOUT_MS,
+    responseType: 'json',
+    // Without this axios hands over the raw text when an answer is not valid JSON
+    transitional: { silentJSONParsing: false },
+  });
+  client.interceptors.response.use(rejectNonJson, (error: unknown) => Promise.reject(toApiError(error)));
+  return client;
+}

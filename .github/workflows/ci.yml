@@ -123,6 +123,7 @@ jobs:
       - run: cd frontend && npm run  # To see available commands
       - run: cd frontend && npm run lint:scss
       - run: cd frontend && npm run lint:ts
+      - run: cd frontend && npm run format:check
       - run: cd frontend && npm run typecheck
       - run: cd frontend && npm run unit
       - run: cd frontend && npm audit --audit-level=high

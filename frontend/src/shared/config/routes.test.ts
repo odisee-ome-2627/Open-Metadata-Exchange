@@ -1,0 +1,90 @@
+import { oldRoutes, newPathForOldRoute, oldRoutePaths, resourcePathFromDetailUrl } from './routes';
+
+describe('newPathForOldRoute', () => {
+  test.each([
+    ['/imls', '/'],
+    ['/imls/', '/'],
+    ['/imls/explore-oer-exchange', '/explore'],
+    ['/imls/explore-oer-exchange/', '/explore'],
+    ['/imls/browse', '/channels'],
+    ['/imls/browse/', '/channels'],
+    ['/imls/collection-details/ome.openstax/1/resources', '/collection-details/ome.openstax/1/resources'],
+    ['/imls/search', '/search'],
+    ['/imls/asset/ome.openstax/materials/1', '/channels/ome.openstax/resources/1'],
+    ['/imls/microsite/ome.odisee', '/libraries/ome.odisee'],
+    ['/imls/site-collections', '/my-library'],
+    ['/imls/site-collections/', '/my-library'],
+    ['/imls/site-collections/shared-collections', '/my-library/shared-collections'],
+    ['/imls/microsite/My%20Library', '/libraries/My%20Library'],
+    ['/imls/asset/ome.odisee/materials/a%2Fb', '/channels/ome.odisee/resources/a%2Fb'],
+  ])('%s moves to %s', (oldPath, newPath) => {
+    expect(newPathForOldRoute(oldPath)).toBe(newPath);
+  });
+
+  // When the app is mounted under /imls, the router sees the old paths without the prefix.
+  test.each([
+    ['/explore-oer-exchange', '/explore'],
+    ['/browse', '/channels'],
+    ['/asset/ome.openstax/materials/1', '/channels/ome.openstax/resources/1'],
+    ['/site-collections/shared-collections', '/my-library/shared-collections'],
+  ])('%s without the prefix moves to %s', (oldPath, newPath) => {
+    expect(newPathForOldRoute(oldPath)).toBe(newPath);
+  });
+
+  test('a path that cannot be decoded is not an old route', () => {
+    expect(newPathForOldRoute('/imls/microsite/%E0%A4%A')).toBeNull();
+  });
+
+  test.each(['/', '/search', '/explore', '/collection-details/ome.openstax/1/resources', '/imlsx', '/unknown'])(
+    '%s is not an old route',
+    (path) => {
+      expect(newPathForOldRoute(path)).toBeNull();
+    },
+  );
+});
+
+describe('resourcePathFromDetailUrl', () => {
+  test('turns the detailURL of the API into the page of the resource', () => {
+    expect(resourcePathFromDetailUrl('http://node/api/imls/v2/resources/ome.openstax/materials/1')).toBe(
+      '/channels/ome.openstax/resources/1',
+    );
+    expect(resourcePathFromDetailUrl('/api/imls/v2/resources/ome.odisee/materials/12/')).toBe(
+      '/channels/ome.odisee/resources/12',
+    );
+  });
+
+  test('ignores a query or a hash', () => {
+    expect(resourcePathFromDetailUrl('/api/imls/v2/resources/ome.odisee/materials/12?x=1')).toBe(
+      '/channels/ome.odisee/resources/12',
+    );
+  });
+
+  test('no detailURL or another shape gives null', () => {
+    expect(resourcePathFromDetailUrl(null)).toBeNull();
+    expect(resourcePathFromDetailUrl(undefined)).toBeNull();
+    expect(resourcePathFromDetailUrl('/api/imls/v2/collections/ome.odisee/1')).toBeNull();
+    expect(resourcePathFromDetailUrl('')).toBeNull();
+  });
+});
+
+describe('oldRoutePaths', () => {
+  test('leaves the routes that still exist to the pages', () => {
+    expect(oldRoutePaths).toEqual([
+      'imls/*',
+      'explore-oer-exchange/*',
+      'browse/*',
+      'asset/*',
+      'microsite/*',
+      'site-collections/*',
+    ]);
+  });
+});
+
+describe('oldRoutes', () => {
+  test.each(oldRoutes.map((route) => [route.prefix, route]))(
+    '%s: its pattern starts with its prefix',
+    (prefix, route) => {
+      expect(route.pattern.source.startsWith(`^\\/${prefix}`)).toBe(true);
+    },
+  );
+});

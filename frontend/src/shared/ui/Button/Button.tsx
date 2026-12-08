@@ -1,35 +1,17 @@
-/* eslint-disable react/jsx-props-no-spreading */
-/* eslint-disable no-unused-vars */
-import { classNames } from 'shared/lib/classNames/classNames';
-import { ButtonHTMLAttributes, FC, memo } from 'react';
-import cls from './Button.module.scss';
+import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
 
-export enum ThemeButton {
-    CLEAR = 'clear',
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+
+export interface ButtonProps extends Omit<MuiButtonProps, 'variant' | 'color'> {
+  variant?: ButtonVariant;
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>{
-    className?: string;
-    theme?: ThemeButton;
+const muiVariant: Record<ButtonVariant, MuiButtonProps['variant']> = {
+  primary: 'contained',
+  secondary: 'outlined',
+  ghost: 'text',
+};
+
+export function Button({ variant = 'primary', ...props }: ButtonProps) {
+  return <MuiButton variant={muiVariant[variant]} color="primary" {...props} />;
 }
-
-export const Button: FC<ButtonProps> = memo((props) => {
-  const {
-    className,
-    children,
-    theme,
-    title,
-    ...otherProps
-  } = props;
-
-  return (
-    <button
-      type="button"
-      className={classNames(cls.Button, { [cls[theme]]: true }, [className])}
-      {...otherProps}
-    >
-      {title}
-      {children}
-    </button>
-  );
-});

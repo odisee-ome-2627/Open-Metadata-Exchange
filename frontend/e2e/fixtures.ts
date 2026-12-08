@@ -78,19 +78,23 @@ function collectPageErrors(page: Page): string[] {
   return errors;
 }
 
-export const test = base.extend<{ allowPageErrors: boolean }>({
-  // Only for tests that land on a page that throws today, see test.use in flow.spec.ts.
+export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean }>({
+  // For tests whose page throws: broken today, fed an empty API answer, or without its code.
   allowPageErrors: [false, { option: true }],
-  page: async ({ page, allowPageErrors }, use, testInfo) => {
+  // Off for tests that answer the API themselves and need no recording.
+  playRecordedApi: [true, { option: true }],
+  page: async ({ page, allowPageErrors, playRecordedApi }, use, testInfo) => {
     await page.route((url) => !isLocal(url), (route) => route.abort());
     const pageErrors = collectPageErrors(page);
     const unrecorded = RECORD ? [] : await collectUnrecordedRequests(page);
-    await page.routeFromHAR(harFile(testInfo), {
-      url: '**/api/**',
-      update: RECORD,
-      updateContent: 'embed',
-      notFound: 'fallback',
-    });
+    if (playRecordedApi) {
+      await page.routeFromHAR(harFile(testInfo), {
+        url: '**/api/**',
+        update: RECORD,
+        updateContent: 'embed',
+        notFound: 'fallback',
+      });
+    }
     const serverErrors = collectServerErrors(page);
     trackApiRequests(page);
     await use(page);

@@ -1,28 +1,9 @@
-/* eslint-disable react/jsx-props-no-spreading */
+import MuiLink, { type LinkProps as MuiLinkProps } from '@mui/material/Link';
+import { Link as RouterLink, type LinkProps as RouterLinkProps } from 'react-router';
 
-import { Link, LinkProps } from 'react-router-dom';
-import { FC, memo } from 'react';
+export type AppLinkProps = Omit<MuiLinkProps, 'href' | 'component'> & Pick<RouterLinkProps, 'to' | 'replace' | 'state'>;
 
-interface AppLinkProps extends LinkProps {
-  className?: string;
-  text: string;
+// A link to a page of the app: the router's link with the look of the theme.
+export function AppLink(props: AppLinkProps) {
+  return <MuiLink component={RouterLink} {...props} />;
 }
-
-export const AppLink: FC<AppLinkProps> = memo((props) => {
-  const {
-    to,
-    text,
-    ...otherProps
-  } = props;
-
-  return (
-    <Link
-      to={to}
-      {...otherProps}
-    >
-      <span>
-        {text}
-      </span>
-    </Link>
-  );
-});
