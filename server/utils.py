@@ -49,18 +49,24 @@ def get_channels() -> Iterable[tuple[str, str, OMEPlugin]]:
             yield slug, description, plugin
 
 
-def get_channels_on_this_node() -> Iterable[tuple[str, str, OMEPlugin]]:
-    """The channels of the plugins that exist as a group on INN.
+OME_GROUP_PREFIX = "ome."
 
-    A group that is missing on this node is skipped, so one missing group does not
-    break Explore and Browse for all the others.
+
+def get_channels_on_this_node() -> Iterable[tuple[str, str, OMEPlugin | None]]:
+    """The `ome.*` groups that INN carries, with the plugin that declares each.
+
+    The channels come from INN, not from the loaded plugins (ADR 0012 §2), so the
+    channel of another library shows once its group exists on this node. It has no
+    plugin here: its description is its newsgroup name and the plugin is None,
+    until ADR 0012 §3 decides how its name and logo arrive (#310). A plugin group
+    that is missing on this node is not listed, so it does not break Explore and
+    Browse for all the others.
     """
-    on_inn = {channel.name for channel in channels_on_inn()}
-    for slug, description, plugin in get_channels():
-        if slug in on_inn:
-            yield slug, description, plugin
-        else:
-            print(f"Skipping {slug}: no such group on this node", flush=True)
+    known = {slug: (description, p) for slug, description, p in get_channels()}
+    for channel in channels_on_inn():
+        if channel.name.startswith(OME_GROUP_PREFIX):
+            description, plugin = known.get(channel.name, (channel.name, None))
+            yield channel.name, description, plugin
 
 
 def get_channels_filters() -> Iterable[FilterItem]:
@@ -71,7 +77,7 @@ def get_channels_filters() -> Iterable[FilterItem]:
             isSelected=False,
             numResources=channel_summary(slug).estimated_total_articles,
             level=0,
-            icons=[plugin.logo],
+            icons=[plugin.logo] if plugin else [],
         )
 
 
@@ -94,7 +100,7 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
             name=description,
             slug=slug,
             educationLevels=[],
-            logo=plugin.logo,
+            logo=plugin.logo if plugin else None,
             numCollections=summary.estimated_total_articles,
             lastModified=latest_post.date
             if latest_post
