@@ -49,7 +49,6 @@ export function oneOf<T extends string>(options: readonly T[], value: string | n
   return options.find((option) => option === value) ?? fallback;
 }
 
-// Only what differs from a new search goes into the URL
 function searchParamsOf({
   query = '',
   channels = [],
@@ -73,7 +72,6 @@ export function searchPath(state: Partial<SearchState> = {}): string {
   return withSearch(routes.search, searchParamsOf(state));
 }
 
-// The search inside one channel: the channel is in the path
 export type ChannelSearchState = Omit<SearchState, 'channels'>;
 
 export function channelPath(slug: string, state: Partial<ChannelSearchState> = {}): string {
@@ -195,6 +193,5 @@ export function newPathForOldRoute(pathname: string): string | null {
 
 export function channelSearchStateOf(search: string): ChannelSearchState {
   const { query, subjects, sort, page } = searchStateOf(search);
-  // The channel page has one subject select: a second subject would filter without showing
   return { query, subjects: subjects.slice(0, 1), sort, page };
 }

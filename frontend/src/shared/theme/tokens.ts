@@ -75,7 +75,6 @@ export const targetSize = 44;
 
 export const iconSize = { md: 24, lg: 32 } as const;
 
-// The tile at the start of a list row, and the large one in the header of a page
 export const tileSize = { sm: 40, lg: 64 } as const;
 
 export const filterWidth = 260;

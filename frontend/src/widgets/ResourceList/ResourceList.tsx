@@ -7,7 +7,6 @@ import { RowList, type CardHeading } from '@/shared/ui';
 export interface ResourceListProps {
   result: SearchResult;
   titleAs?: CardHeading;
-  // Off on the page of one channel, where every row has the same channel
   withChannel?: boolean;
   linkState?: FromSearch;
 }

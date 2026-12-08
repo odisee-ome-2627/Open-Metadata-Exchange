@@ -48,7 +48,6 @@ export function LoadingState({ title = 'Loading…' }: LoadingStateProps) {
 
 export interface EmptyStateProps {
   title: string;
-  // h1 when the empty state takes the place of a whole page
   titleAs?: TitleElement;
   message?: string;
   action?: ReactNode;

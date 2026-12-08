@@ -21,7 +21,6 @@ vi.mock('@/entities/resource', async (importOriginal) => ({
   useResources: vi.fn(),
 }));
 
-// Fetched after the page opened, unless a test says otherwise
 const loaded = { isPending: false, isFetching: false, isError: false, dataUpdatedAt: Infinity, refetch: vi.fn() };
 
 function answering(

@@ -4,7 +4,6 @@ import Typography from '@mui/material/Typography';
 import { AppLink } from '../AppLink/AppLink';
 
 export interface BreadcrumbsProps {
-  // From the top down, without the current page
   parents: { label: string; to: string }[];
   current: string;
 }

@@ -13,8 +13,6 @@ export interface FilterFieldProps {
   onChange: (value: string) => void;
 }
 
-// Calls onChange on every key, unlike SearchField, which waits for the Search button. A caller
-// that asks the node with the value must debounce it first, with useDebouncedValue.
 export function FilterField({ label, value, placeholder, onChange }: FilterFieldProps) {
   const id = useId();
   return (

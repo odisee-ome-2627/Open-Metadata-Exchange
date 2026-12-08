@@ -7,7 +7,6 @@ interface ListState {
   isFetching: boolean;
   isError: boolean;
   error: unknown;
-  // Fetched since the page opened: a list from the cache can be older than the link
   isFresh: boolean;
 }
 

@@ -25,7 +25,6 @@ export interface SearchResult {
   subjects: SubjectOption[];
 }
 
-// A Record, so a new sort cannot go without a label
 const SORT_LABELS: Record<SearchSort, string> = {
   newest: 'Newest first',
   oldest: 'Oldest first',
@@ -99,7 +98,6 @@ export interface SearchProgress {
   searching: boolean;
 }
 
-// The text of the status line above a list of results: a failed search has its own alert
 export function searchStatus({ query, result, searching }: SearchProgress): string {
   if (searching) return 'Searching…';
   if (!result) return '';

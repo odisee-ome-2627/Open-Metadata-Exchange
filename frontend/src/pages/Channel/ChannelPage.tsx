@@ -147,7 +147,6 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
   );
 }
 
-// The page keeps its h1 while the name of the channel is on its way
 function ChannelHeaderSkeleton() {
   return (
     <div>

@@ -6,13 +6,10 @@ export interface NoResourcesProps {
   pageCount: number;
   pathOf: (page: number) => string;
   title?: string;
-  // What to try instead, when the search itself found nothing
   hint?: string;
-  // A way out, such as a link to other resources
   action?: ReactNode;
 }
 
-// A link or bookmark can point past the last page, after cards are gone
 export function NoResources({ page, pageCount, pathOf, title = 'No resources found', hint, action }: NoResourcesProps) {
   if (page > pageCount) {
     return (
