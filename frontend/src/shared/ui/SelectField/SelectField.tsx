@@ -17,7 +17,6 @@ export interface SelectFieldProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-// A native select: the phone shows its own picker, and every screen reader knows it
 export function SelectField<T extends string>({ label, value, options, onChange }: SelectFieldProps<T>) {
   const id = useId();
   const chosen = (picked: string) => options.find((option) => option.value === picked)?.value ?? value;

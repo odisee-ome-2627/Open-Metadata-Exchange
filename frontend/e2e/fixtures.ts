@@ -108,7 +108,6 @@ export const test = base.extend<{
   recordingOf: string | null;
 }>({
   allowPageErrors: [false, { option: true }],
-  // For a test that answers with a server error on purpose, to see how the page copes
   allowServerErrors: [false, { option: true }],
   playRecordedApi: [true, { option: true }],
   recordingOf: [null, { option: true }],

@@ -11,7 +11,6 @@ export interface TaskLinkProps {
   to: string;
 }
 
-// A whole row that is one link, for a list in RowList
 export function TaskLink({ title, description, to }: TaskLinkProps) {
   return (
     <Box

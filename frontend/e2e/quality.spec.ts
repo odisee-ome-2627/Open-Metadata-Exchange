@@ -35,9 +35,7 @@ interface RebuiltPage {
   name: string;
   path: string;
   prepare?: (page: Page) => Promise<unknown>;
-  // What the reader does to reach the state, after the page is open
   act?: (page: Page) => Promise<unknown>;
-  // Visible only once the state is rendered, so the checks never run on a half-built page
   ready: (page: Page) => Locator;
 }
 

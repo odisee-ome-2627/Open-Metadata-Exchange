@@ -8,7 +8,6 @@ import { ChannelLogo } from './ChannelLogo';
 export interface ChannelRowProps {
   channel: Channel;
   titleAs?: CardHeading;
-  // A list of the channels of more than one library names the library of each
   withLibrary?: boolean;
   action?: ReactNode;
 }

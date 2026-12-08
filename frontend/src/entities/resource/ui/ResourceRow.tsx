@@ -30,7 +30,6 @@ export function ResourceRow({ resource, channelName, tile, titleAs = 'h2', actio
         <Typography
           variant="body1"
           sx={{
-            // A phone leaves the abstract out, so more rows fit on the screen
             display: { xs: 'none', sm: '-webkit-box' },
             WebkitBoxOrient: 'vertical',
             WebkitLineClamp: ABSTRACT_LINES,

@@ -6,7 +6,6 @@ export interface GetStartedTask {
   to: string;
 }
 
-// Sub-paths of the legacy My Library routes in routeConfig.tsx: rename them together
 export const getStarted: GetStartedTask[] = [
   {
     title: 'Search for resources',

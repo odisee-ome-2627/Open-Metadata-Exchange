@@ -87,8 +87,6 @@ def get_latest_articles(num: int) -> list[Post]:
     return newest_first[:num]
 
 
-# The subjects of a channel come from this many of its newest cards: each card is one
-# NNTP call on every Explore load
 CHANNEL_SUBJECT_DEPTH = 10
 
 
@@ -396,7 +394,6 @@ def sorted_posts(posts: list[Post], sort: SearchSort) -> list[Post]:
 
 
 def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[FilterItem]:
-    """Every subject of the posts, with how many posts have it, most first."""
     counts = subject_counts(posts)
     return [
         FilterItem(
@@ -412,14 +409,6 @@ def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[Filt
 
 
 def search_resources(params: SearchParams) -> ChannelResourcesResponse:
-    """The cards of every channel that match the query and the subjects.
-
-    Each filter counts its options before that filter narrows the cards down, so a
-    reader sees what another option would give. Every search reads the same cards,
-    so the subject counts do not change with the page or the sort. Without a query
-    or subjects every card matches. The counts and the pages hold only the cards
-    that were read, so a reader can page through every card a count promises.
-    """
     plugin = site_plugin
     subjects = params.subject
     selected_channels = params.channel
@@ -506,13 +495,10 @@ def card_of(post: Post) -> EducationResource:
 
 
 def subjects_of(post: Post) -> list[str]:
-    """The subjects of the card, none for a card this version cannot read."""
     try:
         # A tag twice on one card would count the card twice for that subject
         return list(dict.fromkeys(card_of(post).subject_tags))
     except ValidationError:
-        # The card drops out of every subject filter, so log it: otherwise nothing
-        # says why
         print(f"Unreadable metadata.json in {post.channels[0]}/{post.id}", flush=True)
         return []
 

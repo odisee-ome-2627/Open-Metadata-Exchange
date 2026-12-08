@@ -8,7 +8,6 @@ import { toggled, withSelected, type FilterOption } from './filterOptions';
 export interface FilterGroupProps {
   legend: string;
   options: FilterOption[];
-  // From the URL, so a box changes at once and not only when the new results come
   selected: string[];
   onChange: (selected: string[]) => void;
 }

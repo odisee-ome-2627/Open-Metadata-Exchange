@@ -3,7 +3,6 @@ import type { SearchResult } from '@/entities/resource';
 import { SEARCH_SORTS, type SearchSort, type SearchState } from '@/shared/config/routes';
 import type { FilterOption, SelectOption } from '@/shared/ui';
 
-// A Record, so a new sort cannot go without a label
 const SORT_LABELS: Record<SearchSort, string> = {
   newest: 'Newest first',
   oldest: 'Oldest first',
@@ -30,7 +29,6 @@ export function subjectOptions(result: SearchResult | undefined): FilterOption[]
 export interface ActiveFilterItem {
   key: string;
   label: string;
-  // The search without this filter
   without: SearchState;
 }
 

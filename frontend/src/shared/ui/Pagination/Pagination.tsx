@@ -8,10 +8,7 @@ export interface PaginationProps {
   page: number;
   pageCount: number;
   pathOf: (page: number) => string;
-  // What the pages hold, so a page with two lists can tell them apart
   label: string;
-  // The link that was used can disappear on the new page, such as Next on the last one,
-  // so the page moves focus to what changed
   onNavigate: () => void;
 }
 
@@ -30,7 +27,6 @@ const linkSx = {
 } as const;
 
 export function Pagination({ page, pageCount, pathOf, label, onNavigate }: PaginationProps) {
-  // Past the last page, the page offers a way back itself
   if (pageCount <= 1 || page > pageCount) return null;
   const items = pageItems(page, pageCount);
   return (

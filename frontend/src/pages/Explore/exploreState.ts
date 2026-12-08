@@ -8,7 +8,6 @@ export const CHANNELS_PER_PAGE = 10;
 export const EXPLORE_SORTS = ['updated', 'name', 'resources'] as const;
 export type ExploreSort = (typeof EXPLORE_SORTS)[number];
 
-// A Record, so a new sort cannot go without a label
 const SORT_LABELS: Record<ExploreSort, string> = {
   updated: 'Recently updated',
   name: 'Name A to Z',
@@ -20,7 +19,6 @@ export const sortOptions: SelectOption<ExploreSort>[] = EXPLORE_SORTS.map((value
   label: SORT_LABELS[value],
 }));
 
-// The empty value of the Library and Subject selects
 export const ALL = '';
 
 export interface ExploreState {
@@ -54,7 +52,6 @@ export function explorePath({ text, library, subject, sort, page }: ExploreState
   return search ? `${routes.explore}?${search}` : routes.explore;
 }
 
-// The selects behind the filter button on a phone. The text field stays in view and the sort is no filter.
 export function activeFilterCount({ library, subject }: ExploreState): number {
   return [library, subject].filter((value) => value !== ALL).length;
 }
@@ -85,7 +82,6 @@ export function pageCountOf(count: number): number {
   return Math.max(FIRST_PAGE, Math.ceil(count / CHANNELS_PER_PAGE));
 }
 
-// A page past the last, such as after a filter left fewer channels, shows the last page
 export function onPage<T>(items: T[], page: number): { items: T[]; page: number } {
   const shownPage = Math.min(page, pageCountOf(items.length));
   const first = (shownPage - 1) * CHANNELS_PER_PAGE;
@@ -106,7 +102,6 @@ export function subjectOptions(channels: Channel[]): SelectOption<string>[] {
   return [{ value: ALL, label: 'All subjects' }, ...subjects.map((subject) => ({ value: subject, label: subject }))];
 }
 
-// A value from a link that no channel has still shows in its select, so the select tells the truth
 export function withValue(options: SelectOption<string>[], value: string): SelectOption<string>[] {
   if (options.some((option) => option.value === value)) return options;
   return [...options, { value, label: value }];

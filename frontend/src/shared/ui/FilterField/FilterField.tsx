@@ -13,7 +13,6 @@ export interface FilterFieldProps {
   onChange: (value: string) => void;
 }
 
-// Narrows a list down while you type, unlike SearchField, which asks the node
 export function FilterField({ label, value, placeholder, onChange }: FilterFieldProps) {
   const id = useId();
   return (

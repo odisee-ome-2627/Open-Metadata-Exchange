@@ -44,9 +44,7 @@ function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
 function Filters({ search, result, onChange }: SearchControlsProps) {
   return (
     <FilterPanel activeCount={search.channels.length + search.subjects.length}>
-      {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
       <Stack spacing={5} useFlexGap>
-        {/* On a wide screen the sort is above the results */}
         <Box sx={{ display: { md: 'none' } }}>
           <SortSelect search={search} onChange={onChange} />
         </Box>
@@ -76,7 +74,6 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
 
   const focusStatus = () => statusRef.current?.focus();
 
-  // The chip or button goes away, so focus moves to the result count it changes
   function change(next: SearchState) {
     onChange(next);
     focusStatus();
@@ -147,9 +144,7 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
   return (
     <Stack spacing={5}>
       <Stack direction="row" spacing={4} sx={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        {/* As high as the chips beside it, so the results do not move when the chips come */}
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 3, minBlockSize: targetSize }}>
-          {/* Always on the page, so a screen reader reads each new count */}
           <Typography ref={statusRef} role="status" variant="body1" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>

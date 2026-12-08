@@ -46,7 +46,6 @@ export function withPage(params: URLSearchParams, page: number): URLSearchParams
   return params;
 }
 
-// A page that is not a whole number from 1 up, such as from a typed URL, is the first page
 export function pageOf(params: URLSearchParams): number {
   const page = Number(params.get(PAGE));
   return Number.isInteger(page) && page > FIRST_PAGE ? page : FIRST_PAGE;
@@ -56,7 +55,6 @@ export function oneOf<T extends string>(options: readonly T[], value: string | n
   return options.find((option) => option === value) ?? fallback;
 }
 
-// Only what differs from a new search goes into the URL
 export function searchPath({
   query = '',
   channels = [],
@@ -73,7 +71,6 @@ export function searchPath({
   return search ? `${routes.search}?${search}` : routes.search;
 }
 
-// The state of a link from the results of Search, so the page it opens can lead back to them
 export interface FromSearch {
   fromSearch: string;
 }

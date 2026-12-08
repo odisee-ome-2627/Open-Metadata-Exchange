@@ -8,7 +8,6 @@ import type { CardHeading } from '../Card/Card';
 
 export interface ListRowProps {
   tile: ReactNode;
-  // Beside the text on a wide screen, under it on a phone
   action?: ReactNode;
   children: ReactNode;
 }
@@ -40,7 +39,6 @@ export interface RowTitleProps {
   linkState?: LinkProps['state'];
 }
 
-// The main link of a row. Dark as in Figma: the place in the row shows it is a link, hover underlines it.
 export function RowTitle({ to, titleAs, children, linkState }: RowTitleProps) {
   return (
     <Typography variant="h3" component={titleAs} sx={{ overflowWrap: 'anywhere' }}>

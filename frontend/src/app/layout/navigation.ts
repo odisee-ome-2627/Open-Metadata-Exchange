@@ -21,7 +21,6 @@ const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
   { pattern: routes.channelPage, title: 'Channel', tab: 'explore' },
   { pattern: routes.resource, title: 'Resource', tab: 'explore' },
   { pattern: routes.library, title: 'Library', tab: 'explore' },
-  // The search field is on Home, so its results are under Home too
   { pattern: routes.search, title: 'Search', tab: 'home' },
   { pattern: `${routes.myLibrary}/*`, title: 'My Library', tab: 'myLibrary' },
   { pattern: routes.accessibility, title: 'Accessibility statement', tab: null },
@@ -36,7 +35,6 @@ export function pageFor(pathname: string): PageInfo {
   return { path: pathname, title: 'Page not found', tab: null };
 }
 
-// A page opened from the results of Search stays under the tab of Search
 export function activeTab(page: PageInfo, locationState: unknown): TabKey | null {
   return fromSearchOf(locationState) ? 'home' : page.tab;
 }

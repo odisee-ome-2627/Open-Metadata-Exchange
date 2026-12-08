@@ -23,7 +23,6 @@ CARDS = {
     "ome.oapen_books": [("Think Python", "How to think like a computer scientist.", 2)],
     "ome.empty": [],
 }
-# Title -> the subjects in its metadata.json, a card without one has none
 SUBJECTS = {
     "Biology 2e": ["Biology"],
     "Introduction to Python": ["Computer Science"],
@@ -340,7 +339,6 @@ def test_each_card_carries_its_subjects() -> None:
 
 
 def with_extra_card(monkeypatch: pytest.MonkeyPatch, extra: Post) -> None:
-    """Adds one card to the channel ome.empty, next to the cards of CARDS."""
     last_posts = utils.get_last_n_posts
 
     def with_extra(slug: str, num: int = 3) -> list[Post]:

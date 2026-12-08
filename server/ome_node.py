@@ -189,7 +189,6 @@ def get_post(channel: str, message_id: int) -> Post:
 
 
 def is_missing(error: nntp.NNTPTemporaryError) -> bool:
-    """Whether INN says the group or the article is not there, not that it fails."""
     return error.code in {NO_SUCH_ARTICLE, NO_SUCH_GROUP}
 
 

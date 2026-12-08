@@ -28,7 +28,6 @@ export function channelCount(count: number): string {
   return counted(count, 'channel', 'channels');
 }
 
-// The API dates a channel without resources a year back, so that date is left out
 export function channelMeta(channel: Channel, { withLibrary }: { withLibrary: boolean }): string {
   const parts = [resourceCount(channel.numCollections)];
   if (channel.numCollections > 0) parts.push(`updated ${shortDate(channel.lastModified)}`);

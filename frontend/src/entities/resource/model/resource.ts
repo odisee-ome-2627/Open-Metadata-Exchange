@@ -48,7 +48,6 @@ export function searchRequest(
 
 type ApiFilter = Schemas['Filter'];
 
-// Without its filters the answer comes from the channel route of the API, not from a search
 function filterOf(filters: ApiFilter[], keyword: string): ApiFilter {
   const found = filters.find((filter) => filter.keyword === keyword);
   if (!found) throw new Error(`The search answer has no ${keyword} filter`);

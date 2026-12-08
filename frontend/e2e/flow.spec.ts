@@ -106,7 +106,6 @@ test.describe('Explore', () => {
       'href',
       '/collection-details/ome.openstax/0/resources',
     );
-    // The recording answers the Odisee logo with a 404, so its card shows the initials
     const odisee = channels.filter({ hasText: 'Metadata from a DSpace repository' });
     await expect(odisee.getByText('OD', { exact: true })).toBeVisible();
     await attachScreenshot(page, testInfo);

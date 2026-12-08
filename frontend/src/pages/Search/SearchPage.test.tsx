@@ -187,7 +187,6 @@ describe('SearchPage', () => {
   test('the sort puts its choice in the URL and goes back to the first page', async () => {
     answering({ data: resultOf([biology]) });
     const router = renderSearch('/search?q=python&page=2');
-    // Both sorts are in the DOM: the first is the one above the results on a wide screen
     const [desktopSort] = screen.getAllByRole('combobox', { name: 'Sort', hidden: true });
     if (!desktopSort) throw new Error('Expected a sort');
 

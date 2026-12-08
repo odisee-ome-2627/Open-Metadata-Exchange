@@ -10,11 +10,9 @@ const BUTTON_WIDTH = 104;
 export interface LoadingRowsProps {
   title: string;
   rows: number;
-  // The lines of text of one row below its title, as in the rows that come
   lines: number;
 }
 
-// Rows of the same size as the ones that come, so the page does not jump when they arrive
 export function LoadingRows({ title, rows, lines }: LoadingRowsProps) {
   const rowKeys = Array.from({ length: rows }, (_, index) => index);
   const lineKeys = Array.from({ length: lines }, (_, index) => index);

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { displayName, type Channel } from '@/entities/channel';
 import { Button } from '@/shared/ui';
 
-// The node cannot subscribe yet (#356): the button says so instead of doing nothing
 export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | 'slug'> }) {
   const [asked, setAsked] = useState(false);
   return (

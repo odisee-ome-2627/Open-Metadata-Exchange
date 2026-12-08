@@ -209,7 +209,6 @@ class ChannelSummaryData(BaseModel):
     slug: str
     educationLevels: list[str]
     logo: str | None
-    # The site_name of the plugin: one library can share more than one channel
     library: str
     subjects: list[str] = Field(
         default=[],
@@ -373,8 +372,6 @@ NEWSGROUP_NAME_MAX_LENGTH = 497
 
 
 class SearchParams(BaseModel):
-    """The query of the resources route: one channel with tenant, else a search."""
-
     tenant: str | None = Field(
         None, pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH
     )

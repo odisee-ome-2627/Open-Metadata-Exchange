@@ -82,7 +82,6 @@ function SaveControl({ resource, state, save, resultRef }: SaveControlProps) {
           onClick={saving ? undefined : save}
           // Not disabled: a disabled button drops the keyboard focus while it saves
           aria-disabled={saving}
-          // The visible text first, then the title: the rows hold many buttons with the same text
           aria-label={`${buttonText(state)}: ${resource.title}`}
         >
           {buttonText(state)}
@@ -103,7 +102,6 @@ function SaveControl({ resource, state, save, resultRef }: SaveControlProps) {
   );
 }
 
-// Whether the library has the resource already comes with #355: until then every row starts at Save
 export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 'id' | 'title'> }) {
   const { state, save } = useSaveResource(resource);
   const resultRef = useRef<HTMLElement>(null);
@@ -115,9 +113,6 @@ export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 
     save();
   }
 
-  // The button goes away once saving is done, so focus moves to what took its place, and a
-  // screen reader reads it. Only after a press: a row that is saved from the start leaves the
-  // focus where it is. The Saved result gets no live region per row, as a list of them would talk over each other.
   useEffect(() => {
     if (done && pressedRef.current) resultRef.current?.focus();
   }, [done]);

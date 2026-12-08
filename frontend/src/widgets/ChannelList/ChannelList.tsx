@@ -29,7 +29,6 @@ export function ChannelRows({ channels, titleAs, withLibrary }: ChannelRowsProps
 }
 
 export interface ChannelsLoaderProps {
-  // As many as the page shows, so it does not jump when they come
   loadingRows: number;
   children: (channels: Channel[]) => ReactNode;
 }
