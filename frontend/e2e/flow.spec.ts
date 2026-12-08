@@ -230,7 +230,7 @@ test.describe('Search', () => {
     await page.getByRole('link', { name: 'Biology 2e', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeVisible();
     const tabs = page.getByRole('navigation', { name: 'Main' });
-    await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'true');
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Search results' }).click();
     await expect(page).toHaveURL('/search?q=biology');
     await expect(page.getByRole('link', { name: 'Biology 2e', exact: true })).toBeVisible();
