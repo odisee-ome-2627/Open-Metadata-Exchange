@@ -33,6 +33,14 @@ test('a resource of the channel this node shares in has no Save', () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
+test('a save that started stays when the node library then names its channel', () => {
+  vi.mocked(useNodeLibrary).mockReturnValue({
+    data: { name: 'OpenStax College', channel: biology.channel },
+  } as ReturnType<typeof useNodeLibrary>);
+  inState({ kind: 'saving' });
+  expect(screen.getByRole('button', { name: 'Saving…: Biology 2e' })).toBeTruthy();
+});
+
 test('Save is named with the title of its resource and saves it', async () => {
   const save = inState({ kind: 'idle' });
   await userEvent.click(screen.getByRole('button', { name: 'Save to My Library: Biology 2e' }));

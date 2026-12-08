@@ -119,6 +119,7 @@ export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 
     if (done && pressedRef.current) resultRef.current?.focus();
   }, [done]);
 
-  if (nodeChannel) return null;
+  // Once a save started it stays, also when the node library arrives late and names this channel
+  if (nodeChannel && state.kind === 'idle') return null;
   return <SaveControl resource={resource} state={state} save={press} resultRef={resultRef} />;
 }
