@@ -176,7 +176,7 @@ export function ChannelPage() {
   const navigate = useNavigate();
   const state = channelSearchStateOf(search);
   const { data: channels, isFetching, isError, error, refetch } = useChannels();
-  const lookup = lookUpChannel(channels, slug, { isFetching, isError });
+  const lookup = lookUpChannel(channels, slug, { isFetching, isError, error });
   const channel = lookup.kind === 'found' ? lookup.channel : undefined;
   const onChange: ChannelResourcesProps['onChange'] = (change, options) =>
     navigate(channelPath(slug, { ...state, page: 1, ...change }), options);
@@ -204,7 +204,7 @@ export function ChannelPage() {
         <ErrorState
           titleAs="h1"
           title="The channel could not be loaded"
-          message={loadErrorMessage(error)}
+          message={loadErrorMessage(lookup.error)}
           onRetry={() => void refetch()}
         />
       )}

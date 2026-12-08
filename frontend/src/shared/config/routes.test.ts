@@ -178,6 +178,15 @@ test('channelPath links to the channel page with the search inside it', () => {
   );
 });
 
+test('channelSearchStateOf keeps one subject, as the channel page can show only one', () => {
+  expect(channelSearchStateOf('?subject=Biology&subject=Algebra').subjects).toEqual(['Biology']);
+});
+
+test('channelPath leaves out channels, also from a whole search state', () => {
+  const search: SearchState = { query: '', channels: ['ome.other'], subjects: [], sort: 'newest', page: 1 };
+  expect(channelPath('ome.openstax', search)).toBe('/channels/ome.openstax');
+});
+
 test('channelSearchStateOf reads a search without channels: the channel is in the path', () => {
   expect(channelSearchStateOf('?q=cells&channel=ome.other&subject=Biology&page=2')).toEqual({
     query: 'cells',

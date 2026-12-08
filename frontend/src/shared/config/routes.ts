@@ -77,7 +77,7 @@ export function searchPath(state: Partial<SearchState> = {}): string {
 export type ChannelSearchState = Omit<SearchState, 'channels'>;
 
 export function channelPath(slug: string, state: Partial<ChannelSearchState> = {}): string {
-  return withSearch(generatePath(routes.channel, { channel: slug }), searchParamsOf(state));
+  return withSearch(generatePath(routes.channel, { channel: slug }), searchParamsOf({ ...state, channels: [] }));
 }
 
 export interface FromSearch {
@@ -195,5 +195,6 @@ export function newPathForOldRoute(pathname: string): string | null {
 
 export function channelSearchStateOf(search: string): ChannelSearchState {
   const { query, subjects, sort, page } = searchStateOf(search);
-  return { query, subjects, sort, page };
+  // The channel page has one subject select: a second subject would filter without showing
+  return { query, subjects: subjects.slice(0, 1), sort, page };
 }
