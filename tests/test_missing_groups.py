@@ -37,6 +37,14 @@ def test_an_article_keeps_its_own_date() -> None:
     assert post.date == datetime(2026, 11, 21, 19, tzinfo=UTC)
 
 
+def test_an_article_with_a_latin_1_header_the_node_does_not_use_is_read() -> None:
+    organization = b"Universit\xe9".decode("utf-8", "surrogateescape")
+    post = ome_node.from_post(
+        an_article({"Subject": "Card 7", "Organization": organization})
+    )
+    assert post.subject == "Card 7"
+
+
 @pytest.fixture
 def only_the_first_group_on_inn(monkeypatch: pytest.MonkeyPatch) -> str:
     """INN has the group of the first plugin only. The others raise 411 like INN."""
