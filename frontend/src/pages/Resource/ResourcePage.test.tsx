@@ -46,6 +46,12 @@ describe('ResourcePage', () => {
     expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
   });
 
+  test('a card posted to more groups keeps the channel of the URL in its link with the title', () => {
+    answering({ data: { ...biology, channel: 'ome.other' } });
+    const router = renderResource('/channels/ome.openstax/resources/1');
+    expect(router.state.location.pathname).toBe('/channels/ome.openstax/resources/biology-2e-1');
+  });
+
   test('an old link with the number alone moves to the link with the title, and keeps its way back', () => {
     answering({ data: biology });
     const state = { fromSearch: '/search?q=biology' };

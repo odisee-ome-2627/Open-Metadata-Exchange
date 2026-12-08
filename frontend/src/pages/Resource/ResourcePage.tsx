@@ -150,7 +150,8 @@ export function ResourcePage() {
     );
   }
 
-  const canonical = data && resourcePath(data);
+  // From the channel of the URL: INN numbers a card in each of its groups, so the number belongs to this channel
+  const canonical = data && resourcePath({ channel: slug, id: data.id, title: data.title });
   if (canonical && canonical !== pathname) {
     return <Navigate to={{ pathname: canonical, search }} state={locationState} replace />;
   }
