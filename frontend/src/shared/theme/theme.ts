@@ -82,6 +82,8 @@ export function createOmeTheme(): Theme {
           root: {
             color: color.text,
             backgroundColor: color.bg,
+            // A ring only for the keyboard: a CMS may draw one on every focus, also after a click
+            '& :focus:not(:focus-visible)': { outline: 'none' },
             // Fills a host that stretches its element, such as the OME page of DSpace
             flex: '1 0 auto',
             display: 'flex',
