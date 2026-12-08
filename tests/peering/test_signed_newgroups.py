@@ -25,24 +25,17 @@ from tools.ome_control.control import (
     signed_article,
 )
 
-from .nodes import INN_BIN, NODES, PeeringNodes, wait_for
+from .nodes import INN_BIN, PeeringNodes, wait_for
 
 pytestmark = [pytest.mark.peering, pytest.mark.thread_unsafe, pytest.mark.iterations(1)]
 
 HERE = Path(__file__).parent
 WAIT = 30  # seconds for a control message to reach node-b and be done
-SYSLOG = "/var/log/news/syslog"
-LISTENER = "/usr/local/bin/syslog_to_file.py"  # In the test containers only
 
 
 @pytest.fixture(scope="module")
 def nodes(peering_nodes: PeeringNodes) -> PeeringNodes:
-    """The peering nodes, with INN's syslog kept in a file (the image has no syslog)."""
-    for node in NODES:
-        peering_nodes.compose(
-            "cp", str(HERE / "syslog_to_file.py"), f"{node}:{LISTENER}"
-        )
-        peering_nodes.compose("exec", "-d", "-u", "root", node, "python3", LISTENER)
+    """The peering nodes, under the short name these tests use."""
     return peering_nodes
 
 
@@ -66,6 +59,11 @@ def inject(nodes: PeeringNodes, node: str, article: str) -> None:
 
 def read(nodes: PeeringNodes, node: str, path: str) -> str:
     return nodes.exec(node, "cat", path, check=False).stdout
+
+
+def log_of(nodes: PeeringNodes, node: str) -> str:
+    """What INN logged on the node: the image sends its syslog to the container logs."""
+    return nodes.compose("logs", "--no-color", "--no-log-prefix", node).stdout
 
 
 def has_group(nodes: PeeringNodes, node: str, group: str) -> bool:
@@ -98,7 +96,7 @@ def refused(nodes: PeeringNodes, node: str, article: str) -> bool:
     wanted = message_id(article)
     return any(
         "pgpverify failed" in line and wanted in line
-        for line in read(nodes, node, SYSLOG).splitlines()
+        for line in log_of(nodes, node).splitlines()
     )
 
 
@@ -114,7 +112,7 @@ def group_of(library: str) -> str:
 
 def why(nodes: PeeringNodes) -> str:
     """What INN logged on node-b, for a failing assert."""
-    return f"===== node-b: syslog =====\n{read(nodes, 'node-b', SYSLOG)[-3000:]}"
+    return f"===== node-b: logs =====\n{log_of(nodes, 'node-b')[-3000:]}"
 
 
 def test_a_signed_newgroup_reaches_every_node(
@@ -211,7 +209,7 @@ def test_a_signed_rmgroup_removes_nothing(
     done = f"control_rmgroup, {group} "
     assert until(lambda: any(
         done in line and ", mail, " in line
-        for line in read(nodes, "node-b", SYSLOG).splitlines()
+        for line in log_of(nodes, "node-b").splitlines()
     )), why(nodes)  # fmt: skip
     time.sleep(5)  # Give a wrong rule time to act
     assert has_group(nodes, "node-b", group)
@@ -222,11 +220,13 @@ def logged(nodes: PeeringNodes, node: str, kind: str, group: str) -> list[str]:
     """controlchan's lines about a control message for group, such as
     "control_newgroup, ome.odisee.x ..., verify-ome.odisee, ..."."""
     wanted = f"control_{kind}, {group} "
-    return [line for line in read(nodes, node, SYSLOG).splitlines() if wanted in line]
+    return [line for line in log_of(nodes, node).splitlines() if wanted in line]
 
 
 def innfeed_starts(nodes: PeeringNodes, node: str) -> int:
-    return read(nodes, node, SYSLOG).count("]: ME starting at ")  # innfeed[pid]: ...
+    """How often innfeed started, without the starts by the periodic flush (#308)."""
+    log = log_of(nodes, node)
+    return log.count("]: ME starting at ") - log.count("innd: innfeed! flush")
 
 
 def test_resend_brings_a_missed_group(
@@ -284,7 +284,7 @@ def test_a_signed_checkgroups_changes_nothing(
     inject(nodes, "node-a", signed_article(odisee, control))
     assert until(lambda: any(
         "control_checkgroups, ^ome\\.odisee\\." in line and ", mail, " in line
-        for line in read(nodes, "node-b", SYSLOG).splitlines()
+        for line in log_of(nodes, "node-b").splitlines()
     )), why(nodes)  # fmt: skip
     time.sleep(5)  # Give a wrong rule time to act
     assert has_group(nodes, "node-b", kept), why(nodes)
