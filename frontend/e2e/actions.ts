@@ -1,9 +1,11 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function mainNavigation(page: Page): Promise<Locator> {
+  const navigation = page.getByRole('navigation', { name: 'Main' });
+  await expect(navigation).toBeAttached();
   const menuButton = page.getByRole('button', { name: 'Menu' });
   if (await menuButton.isVisible()) await menuButton.click();
-  return page.getByRole('navigation', { name: 'Main' });
+  return navigation;
 }
 
 export async function chooseOption(select: Locator, option: string): Promise<void> {
