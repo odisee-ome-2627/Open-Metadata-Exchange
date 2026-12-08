@@ -12,9 +12,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
+from psycopg_pool import AsyncConnectionPool
 from pydantic import ValidationError
 
-from server import db, ome_node
+from server import card_mapping, db, ome_node
 from server.helpers import MocAPI
 from server.plugins.ome_plugin import (
     CardAlreadySavedError,
@@ -22,6 +23,8 @@ from server.plugins.ome_plugin import (
     ItemNotFoundError,
     NotAnItemLinkError,
     OMEPlugin,
+    SavedItem,
+    can_map,
     can_save,
 )
 from server.schemas import (
@@ -67,6 +70,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await app.state.db.close()
+        # No closed pool left behind for the routes (node_db) of a next start.
+        app.state.db = None
 
 
 app = FastAPI(lifespan=lifespan)
@@ -153,12 +158,33 @@ async def get_channel_cards(
     return ome_node.channel_cards(name, start, end)
 
 
+def node_db(request: Request) -> AsyncConnectionPool | None:
+    """The pool of the node database, or None when the node runs without one."""
+    return getattr(request.app.state, "db", None)
+
+
 @app.post("/api/publish_url")
-async def create_post(meta: MiniMetadata) -> bool:
+async def create_post(
+    meta: MiniMetadata,
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> bool:
+    """Publish an item of this library's CMS to the network.
+
+    With a database, the node remembers which CMS item the new article belongs to
+    (#228). Publishing the same item again refers to its newest article, so the
+    new one lands in the same thread.
+    """
     plugin = ome_node.plugin
-    # Both calls block (HTTP to the CMS, NNTP to INN): keep them off the event loop.
+    mapped = pool is not None and can_map(plugin)
+    # The calls block (HTTP to the CMS, NNTP to INN): keep them off the event loop.
+    # Ask the CMS everything before posting, so a failure leaves no article behind.
     try:
         metadata = await asyncio.to_thread(plugin.make_metadata_card_from_url, meta.url)
+        item = (
+            await asyncio.to_thread(plugin.cms_item_from_url, meta.url)
+            if mapped
+            else None
+        )
     except ItemNotFoundError as error:
         raise HTTPException(404, detail=str(error)) from error
     except NotAnItemLinkError as error:
@@ -182,9 +208,18 @@ async def create_post(meta: MiniMetadata) -> bool:
         ],  # add the other generic metadata here
         date=datetime.now(tz=UTC),
     )
-    sent = await asyncio.to_thread(ome_node.create_post, post)
+    references = ""
+    if item is not None and pool is not None:
+        async with pool.connection() as conn:
+            if earlier := await card_mapping.by_cms_id(conn, item.cms_id):
+                references = earlier.message_id
+    sent = await asyncio.to_thread(ome_node.create_post, post, references)
     print(f"Sent: {sent}")
     # pynntp returns the Message-ID (or True); a failed post raises instead.
+    if item is not None and pool is not None and isinstance(sent, str):
+        channel = next(iter(plugin.newsgroups), "")
+        async with pool.connection() as conn:
+            await card_mapping.remember(conn, sent, item, channel, "published")
     return bool(sent)
 
 
@@ -250,14 +285,16 @@ async def save_card(
     name: str,
     card: CardRef,
     plugin: Annotated[OMEPlugin, Depends(current_plugin)],
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
 ) -> SaveResponse:
     """Save a card from the network into this library's CMS.
 
     The NNTP client and the plugin are synchronous, so both run in a thread:
     saving may take seconds, and the event loop keeps serving other requests.
-    When the CMS already has the card, the plugin raises CardAlreadySavedError and
-    the route answers 409 with the existing item. #228 adds a check in the node's
-    own mapping table before the plugin is called.
+    The route answers 409 with the existing item when the node's mapping table
+    knows the card (saved before, or published by this node, #228), or when the
+    plugin finds it in the CMS and raises CardAlreadySavedError. The table also
+    knows an item that still waits in the review workflow of the CMS.
     """
     if not can_save(plugin):
         raise HTTPException(501, detail="This plugin cannot save cards")
@@ -271,6 +308,13 @@ async def save_card(
         raise HTTPException(
             422, detail="This card cannot be read by this node"
         ) from error
+    # A post without a Message-ID cannot be in the table.
+    if pool is not None and post.message_id:
+        async with pool.connection() as conn:
+            known = await card_mapping.by_message_id(conn, post.message_id)
+        if known is not None:
+            existing = SavedItem(cms_id=known.cms_id, cms_url=known.cms_url)
+            raise HTTPException(409, detail=existing.model_dump())
     try:
         card = card_of(post)
     except ValidationError as error:
@@ -283,6 +327,9 @@ async def save_card(
         raise HTTPException(409, detail=error.existing.model_dump()) from error
     except CMSUnreachableError as error:
         raise HTTPException(502, detail="The CMS is unreachable") from error
+    if pool is not None and post.message_id:
+        async with pool.connection() as conn:
+            await card_mapping.remember(conn, post.message_id, saved, name, "saved")
     return SaveResponse(**saved.model_dump())
 
 

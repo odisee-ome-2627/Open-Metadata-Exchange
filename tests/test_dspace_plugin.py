@@ -21,6 +21,7 @@ from server.plugins.ome_plugin import (
     ItemNotFoundError,
     NotAnItemLinkError,
     OMEPlugin,
+    SavedItem,
 )
 
 DSPACE_DIR = Path(__file__).parent.parent / "server" / "plugins" / "dspace"
@@ -194,11 +195,22 @@ class FakeDSpace:
         root = ET.fromstring(GET_RECORD_XML)  # noqa: S314 - fixed test XML
         return root.find(".//oai:record", oai_pmh.OAI_NS)
 
-    def rest_get(self, url: str, **_kwargs: object) -> httpx2.Response:
+    def rest_get(self, url: str, **kwargs: object) -> httpx2.Response:
         request = httpx2.Request("GET", url)
         if url.endswith("/api"):
             self.root_calls += 1
             return httpx2.Response(200, json={"dspaceUI": UI_URL}, request=request)
+        if url.endswith("/api/pid/find"):
+            # The real DSpace redirects to /api/core/items/<uuid>: the client follows.
+            params = kwargs["params"]
+            assert isinstance(params, dict)
+            pid = params["id"]
+            self.rest_urls.append(f"{url}?id={pid}")
+            handle = pid.removeprefix("hdl:")
+            found = [uuid for uuid, known in self.items.items() if known == handle]
+            if not found:
+                return httpx2.Response(404, json={}, request=request)
+            return httpx2.Response(200, json={"uuid": found[0]}, request=request)
         self.rest_urls.append(url)
         uuid = url.rsplit("/", 1)[-1]
         if uuid not in self.items:
@@ -328,6 +340,74 @@ def test_a_failed_ask_for_the_website_is_not_kept(
             dspace_plugin.ui_url("http://dspace:8080/server")
     assert dspace_plugin.ui_url("http://dspace:8080/server") == UI_URL
     assert dspace.root_calls == calls + 1
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"{UI_URL}/handle/123456789/3",
+        "https://hdl.handle.net/123456789/3",
+        f"{UI_URL}/items/{ITEM_UUID}",
+        f"{UI_URL}/items/{ITEM_UUID.upper()}",
+    ],
+)
+@pytest.mark.usefixtures("dspace")
+def test_cms_item_is_the_uuid_and_its_item_page(url: str) -> None:
+    """The CMS ID is the UUID, never the handle (ADR 0011 §4, #228)."""
+    assert DSpacePlugin().cms_item_from_url(url) == SavedItem(
+        cms_id=ITEM_UUID, cms_url=f"{UI_URL}/items/{ITEM_UUID}"
+    )
+
+
+def test_cms_item_of_a_handle_link_asks_the_rest_api(dspace: FakeDSpace) -> None:
+    dspace.rest_urls.clear()  # CI repeats the body with the same fixture
+    DSpacePlugin().cms_item_from_url(f"{UI_URL}/handle/123456789/3")
+    assert dspace.rest_urls == [
+        "http://dspace:8080/server/api/pid/find?id=hdl:123456789/3"
+    ]
+
+
+def test_cms_item_of_an_items_link_needs_no_extra_call(dspace: FakeDSpace) -> None:
+    DSpacePlugin().cms_item_from_url(f"{UI_URL}/items/{ITEM_UUID}")
+    assert dspace.rest_urls == []
+
+
+def test_cms_item_of_an_unknown_handle(dspace: FakeDSpace) -> None:
+    dspace.rest_urls.clear()  # CI repeats the body with the same fixture
+    with pytest.raises(ItemNotFoundError, match="123456789/99"):
+        DSpacePlugin().cms_item_from_url(f"{UI_URL}/handle/123456789/99")
+    assert dspace.rest_urls == [
+        "http://dspace:8080/server/api/pid/find?id=hdl:123456789/99"
+    ]
+
+
+@pytest.mark.usefixtures("dspace")
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://dspace.other-library.test/handle/123456789/3",
+        "https://dspace.other-library.test/items/" + ITEM_UUID,
+    ],
+)
+def test_cms_item_of_another_dspace_is_refused(url: str) -> None:
+    with pytest.raises(NotAnItemLinkError):
+        DSpacePlugin().cms_item_from_url(url)
+
+
+@pytest.mark.usefixtures("dspace")
+@pytest.mark.parametrize(
+    "get",
+    [
+        pytest.param(dspace_down, id="no answer"),
+        *(pytest.param(dspace_answers(s), id=str(s)) for s in (502, 503, 504)),
+    ],
+)
+def test_cms_item_with_dspace_down_is_unreachable(
+    monkeypatch: pytest.MonkeyPatch, get: Callable[..., httpx2.Response]
+) -> None:
+    monkeypatch.setattr(httpx2, "get", get)
+    with pytest.raises(CMSUnreachableError):
+        DSpacePlugin().uuid_of_handle("http://dspace:8080/server", "123456789/3")
 
 
 @pytest.mark.usefixtures("dspace")
