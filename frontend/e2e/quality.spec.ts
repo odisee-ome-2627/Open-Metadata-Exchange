@@ -19,6 +19,20 @@ const NO_RESOURCES = {
   },
 };
 
+// The Explore answer of the recording, and a search of the library channel without resources
+async function sharedAnswering(page: Page, channelItems: unknown[]): Promise<void> {
+  await page.routeFromHAR(desktopRecording('my-library-shared-lists-the-resources-of-the-channel-of-this-library'), {
+    url: '**/api/**',
+  });
+  const filters = [
+    { name: 'Channel', keyword: 'channel', items: channelItems },
+    { name: 'Subject', keyword: 'subject', items: [] },
+  ];
+  await page.route(RESOURCES_API, (route) =>
+    route.fulfill({ json: { resources: { ...NO_RESOURCES.resources, filters } } }),
+  );
+}
+
 async function searchThenSave(page: Page, answer: { status: number; json: unknown }): Promise<void> {
   await page.routeFromHAR(desktopRecording('search-shows-the-results-for-the-query-of-the-url'), { url: RESOURCES_API });
   await page.route('**/api/channel/*/save', (route) => route.fulfill(answer));
@@ -180,6 +194,24 @@ const REBUILT_PAGES: RebuiltPage[] = [
     path: '/my-library/shared',
     prepare: (page) => page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} })),
     ready: (page) => page.getByRole('alert').filter({ hasText: 'What your library shares could not be loaded' }),
+  },
+  {
+    name: 'My Library, Shared with nothing yet',
+    path: '/my-library/shared',
+    prepare: (page) =>
+      sharedAnswering(page, [{ slug: 'ome.odisee', name: 'Odisee', numResources: 0 }]),
+    ready: (page) => page.getByText('Your library shares nothing yet'),
+  },
+  {
+    name: 'My Library, Shared when the node lacks the channel of the library',
+    path: '/my-library/shared',
+    prepare: (page) => sharedAnswering(page, []),
+    ready: (page) => page.getByRole('alert').filter({ hasText: 'The channel of your library is not on this node' }),
+  },
+  {
+    name: 'My Library, a section it does not have',
+    path: '/my-library/settings',
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'My Library has no such page' }),
   },
   {
     name: 'Accessibility statement',
