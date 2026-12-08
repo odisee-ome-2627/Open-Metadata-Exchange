@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setOldPagesApiUrl } from '@/api';
 import { App } from './App';
@@ -45,10 +45,14 @@ export function mountOme(container: HTMLElement, options: MountOptions = {}): ()
   const layout = layoutFrom(options);
   setOldPagesApiUrl(apiUrl);
   const root = createRoot(container);
-  root.render(
-    <StrictMode>
-      <App basePath={basePath} apiUrl={apiUrl} layout={layout} nonce={nonce} />
-    </StrictMode>,
-  );
+  // A transition lets React split the first render into short tasks, so the main thread stays free
+  // for a tap and the page stays under the total blocking time budget of Lighthouse
+  startTransition(() => {
+    root.render(
+      <StrictMode>
+        <App basePath={basePath} apiUrl={apiUrl} layout={layout} nonce={nonce} />
+      </StrictMode>,
+    );
+  });
   return () => root.unmount();
 }
