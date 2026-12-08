@@ -29,6 +29,8 @@ export function pxToRem(px: number): string {
   return `${px / rootFontSize}rem`;
 }
 
+const belowMd = `@media (max-width:${breakpoint.md - 0.05}px)`;
+
 function typeStyle(style: TypeStyle) {
   return {
     fontSize: pxToRem(style.size),
@@ -36,6 +38,7 @@ function typeStyle(style: TypeStyle) {
     lineHeight: style.lineHeight,
     letterSpacing: style.letterSpacing === 0 ? 'normal' : pxToRem(style.letterSpacing),
     textTransform: style.uppercase ? ('uppercase' as const) : ('none' as const),
+    ...(style.compactSize && { [belowMd]: { fontSize: pxToRem(style.compactSize) } }),
   };
 }
 

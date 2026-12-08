@@ -41,12 +41,14 @@ export interface TypeStyle {
   lineHeight: number;
   letterSpacing: number;
   uppercase?: boolean;
+  // The size below the md breakpoint, so a long title on a tablet or phone takes fewer lines
+  compactSize?: number;
 }
 
 // Sizes in px as in Figma, the theme turns them into rem.
 export const type = {
-  pageTitle: { size: 28, weight: 700, lineHeight: 1.25, letterSpacing: -0.2 },
-  sectionTitle: { size: 20, weight: 600, lineHeight: 1.3, letterSpacing: 0 },
+  pageTitle: { size: 28, compactSize: 24, weight: 700, lineHeight: 1.25, letterSpacing: -0.2 },
+  sectionTitle: { size: 20, compactSize: 18, weight: 600, lineHeight: 1.3, letterSpacing: 0 },
   cardTitle: { size: 16, weight: 600, lineHeight: 1.4, letterSpacing: 0 },
   body: { size: 15, weight: 400, lineHeight: 1.5, letterSpacing: 0 },
   bodyStrong: { size: 15, weight: 600, lineHeight: 1.5, letterSpacing: 0 },
