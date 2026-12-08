@@ -8,11 +8,17 @@ export const CHANNELS_PER_PAGE = 10;
 export const EXPLORE_SORTS = ['updated', 'name', 'resources'] as const;
 export type ExploreSort = (typeof EXPLORE_SORTS)[number];
 
-export const sortOptions: SelectOption<ExploreSort>[] = [
-  { value: 'updated', label: 'Recently updated' },
-  { value: 'name', label: 'Name A to Z' },
-  { value: 'resources', label: 'Most resources' },
-];
+// A Record, so a new sort cannot go without a label
+const SORT_LABELS: Record<ExploreSort, string> = {
+  updated: 'Recently updated',
+  name: 'Name A to Z',
+  resources: 'Most resources',
+};
+
+export const sortOptions: SelectOption<ExploreSort>[] = EXPLORE_SORTS.map((value) => ({
+  value,
+  label: SORT_LABELS[value],
+}));
 
 // The empty value of the Library and Subject selects
 export const ALL = '';

@@ -379,6 +379,35 @@ def test_the_title_sort_ignores_case(monkeypatch: pytest.MonkeyPatch) -> None:
     assert titles(search({"sort": "title"}))[:2] == ["algebra notes", "Biology 2e"]
 
 
+def test_a_subject_twice_on_one_card_counts_the_card_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    card = EducationResource(
+        title="Twice", description="", subject_tags=["Biology", "Biology"]
+    )
+    twice = Post(
+        id=9,
+        channels=["ome.empty"],
+        admin_contact="librarian@ome.test",
+        subject="Twice",
+        body="",
+        attachments=[
+            Attachment(
+                filename="metadata.json",
+                mime_subtype="json",
+                data=card.model_dump_json().encode(),
+            )
+        ],
+        date=datetime(2026, 12, 4, tzinfo=UTC),
+    )
+    with_extra_card(monkeypatch, twice)
+    resources = search({})
+    assert subject_counts(resources)["Biology"] == 2
+    assert next(i for i in resources["items"] if i["title"] == "Twice")["subjects"] == [
+        "Biology"
+    ]
+
+
 def test_a_query_finds_a_card_behind_many_newer_cards(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

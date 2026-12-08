@@ -1,13 +1,19 @@
 import { displayName } from '@/entities/channel';
 import type { SearchResult } from '@/entities/resource';
-import type { SearchSort, SearchState } from '@/shared/config/routes';
+import { SEARCH_SORTS, type SearchSort, type SearchState } from '@/shared/config/routes';
 import type { FilterOption, SelectOption } from '@/shared/ui';
 
-export const sortOptions: SelectOption<SearchSort>[] = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'title', label: 'Title A to Z' },
-];
+// A Record, so a new sort cannot go without a label
+const SORT_LABELS: Record<SearchSort, string> = {
+  newest: 'Newest first',
+  oldest: 'Oldest first',
+  title: 'Title A to Z',
+};
+
+export const sortOptions: SelectOption<SearchSort>[] = SEARCH_SORTS.map((value) => ({
+  value,
+  label: SORT_LABELS[value],
+}));
 
 export function channelOptions(result: SearchResult | undefined): FilterOption[] {
   return (result?.channels ?? []).map((channel) => ({

@@ -1,6 +1,6 @@
 import { generatePath } from 'react-router';
-import type { Schemas } from '@/api';
-import { routes, type SearchState } from '@/shared/config/routes';
+import type { paths, Schemas } from '@/api';
+import { routes, type SearchSort, type SearchState } from '@/shared/config/routes';
 import { counted, pageSuffix } from '@/shared/lib';
 
 export type Resource = Schemas['ResourceDetailData'];
@@ -26,6 +26,12 @@ export interface SearchResult {
 }
 
 const SEARCH_URL = '/api/imls/v2/resources/';
+
+// Fails the typecheck when the sorts of the app and of the API drift apart
+type ApiSearchSort = NonNullable<NonNullable<paths['/api/imls/v2/resources/']['get']['parameters']['query']>['sort']>;
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const sortsMatch: Same<SearchSort, ApiSearchSort> = true;
+void sortsMatch;
 const CHANNEL_FILTER = 'channel';
 const SUBJECT_FILTER = 'subject';
 

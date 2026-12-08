@@ -211,7 +211,13 @@ class ChannelSummaryData(BaseModel):
     logo: str | None
     # The site_name of the plugin: one library can share more than one channel
     library: str
-    subjects: list[str] = []
+    subjects: list[str] = Field(
+        default=[],
+        description=(
+            "The subjects of the newest cards of the channel only, the most common "
+            "first: older cards are not read."
+        ),
+    )
     numCollections: int
     lastModified: datetime
 
@@ -357,6 +363,7 @@ class ChannelResourcesResponse(BaseModel):
 
 
 DEFAULT_PER_PAGE = 30
+SearchSort = Literal["newest", "oldest", "title"]
 
 
 # Dot-separated components of letters, digits, "+", "-" and "_" (RFC 5536 3.1.4)
@@ -376,4 +383,4 @@ class SearchParams(BaseModel):
     subject: list[str] = []
     per_page: int = Field(DEFAULT_PER_PAGE, ge=1, le=100)
     page: int = Field(1, ge=1)
-    sort: Literal["newest", "oldest", "title"] = "newest"
+    sort: SearchSort = "newest"

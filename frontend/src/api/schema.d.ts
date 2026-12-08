@@ -327,6 +327,7 @@ export interface components {
             library: string;
             /**
              * Subjects
+             * @description The subjects of the newest cards of the channel only, the most common first: older cards are not read.
              * @default []
              */
             subjects: string[];

@@ -31,6 +31,7 @@ from server.schemas import (
     ResponseCode,
     ResponseCodeExtended,
     SearchParams,
+    SearchSort,
     SortOption,
     UserInfo,
 )
@@ -379,7 +380,7 @@ def matches(post: Post, words: list[str]) -> bool:
     return all(word in text for word in words)
 
 
-SORTS = {
+SORTS: dict[SearchSort, SortOption] = {
     "newest": SortOption(name="Newest first", slug="newest"),
     "oldest": SortOption(name="Oldest first", slug="oldest"),
     "title": SortOption(name="Title A to Z", slug="title"),
@@ -387,7 +388,7 @@ SORTS = {
 SUBJECT_FILTER = "subject"
 
 
-def sorted_posts(posts: list[Post], sort: str) -> list[Post]:
+def sorted_posts(posts: list[Post], sort: SearchSort) -> list[Post]:
     if sort == "title":
         return sorted(posts, key=lambda post: post.subject.casefold())
     return sorted(posts, key=attrgetter("date"), reverse=sort == "newest")
@@ -506,7 +507,8 @@ def card_of(post: Post) -> EducationResource:
 def subjects_of(post: Post) -> list[str]:
     """The subjects of the card, none for a card this version cannot read."""
     try:
-        return card_of(post).subject_tags
+        # A tag twice on one card would count the card twice for that subject
+        return list(dict.fromkeys(card_of(post).subject_tags))
     except ValidationError:
         # Without this line a card from a newer node drops out of every subject filter
         # and nothing says why
@@ -515,7 +517,7 @@ def subjects_of(post: Post) -> list[str]:
 
 
 def has_any_subject(post: Post, subjects: list[str]) -> bool:
-    return not subjects or any(subject in subjects_of(post) for subject in subjects)
+    return not subjects or not set(subjects).isdisjoint(subjects_of(post))
 
 
 def post_to_page(post: Post) -> ResourcePageResponse:
