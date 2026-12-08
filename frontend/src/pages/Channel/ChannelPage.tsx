@@ -164,7 +164,7 @@ function ChannelHeader({ channel }: { channel: Channel }) {
 
 function channelParents(channel: Channel | undefined) {
   const explore = { label: 'Explore', to: routes.explore };
-  if (!channel) return [explore];
+  if (!channel?.library.trim()) return [explore];
   return [explore, { label: channel.library, to: libraryPath(channel.library) }];
 }
 

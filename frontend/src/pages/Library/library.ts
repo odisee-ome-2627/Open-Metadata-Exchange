@@ -2,7 +2,7 @@ import { channelCount, resourceCount, type Channel } from '@/entities/channel';
 
 export interface Library {
   name: string;
-  channels: Channel[];
+  channels: readonly [Channel, ...Channel[]];
 }
 
 export type LibraryMatch =
@@ -18,12 +18,13 @@ function sameName(a: string, b: string): boolean {
 }
 
 export function findLibrary(channels: Channel[], segment: string): LibraryMatch | null {
-  const own = channels.filter((channel) => channel.library === segment);
-  if (own.length > 0) return { kind: 'found', library: { name: segment, channels: own.sort(byName) } };
-  const library = channels.find((channel) => sameName(channel.library, segment))?.library;
+  if (!segment.trim()) return null;
+  const [first, ...rest] = channels.filter((channel) => channel.library === segment).sort(byName);
+  if (first) return { kind: 'found', library: { name: segment, channels: [first, ...rest] } };
+  const library = channels.find((channel) => channel.library.trim() && sameName(channel.library, segment))?.library;
   if (library) return { kind: 'moved', name: library };
   const channel = channels.find(({ slug }) => sameName(slug, segment));
-  if (channel) return { kind: 'moved', name: channel.library };
+  if (channel?.library.trim()) return { kind: 'moved', name: channel.library };
   return null;
 }
 

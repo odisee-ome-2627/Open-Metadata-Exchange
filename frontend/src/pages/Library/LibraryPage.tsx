@@ -11,14 +11,13 @@ import { findLibrary, libraryMeta, type Library } from './library';
 
 function LibraryView({ library }: { library: Library }) {
   const headingId = useId();
-  const [first] = library.channels;
   return (
     <>
       <EntityHeader
         kind="Library"
         title={library.name}
         meta={libraryMeta(library)}
-        tile={<ChannelLogo channel={{ slug: library.name, logo: first?.logo ?? null }} size="lg" />}
+        tile={<ChannelLogo channel={library.channels[0]} size="lg" />}
       />
       <Stack component="section" spacing={4} aria-labelledby={headingId}>
         <Typography variant="h2" id={headingId}>

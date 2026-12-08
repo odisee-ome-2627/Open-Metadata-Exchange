@@ -1,6 +1,6 @@
 import type { Channel } from './channel';
 
-export type ListLookup<Found> =
+export type ListLookup<Found extends object> =
   { kind: 'found'; found: Found } | { kind: 'loading' } | { kind: 'failed'; error: unknown } | { kind: 'missing' };
 
 export interface ListState {
@@ -10,7 +10,8 @@ export interface ListState {
   isFresh: boolean;
 }
 
-export function lookUpInList<Found>(
+// Found is an object, so a find that forgets ?? null and gives undefined does not compile
+export function lookUpInList<Found extends object>(
   channels: Channel[] | undefined,
   find: (channels: Channel[]) => Found | null,
   { isFetching, isError, error, isFresh }: ListState,

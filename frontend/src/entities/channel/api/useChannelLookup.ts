@@ -5,7 +5,7 @@ import { useChannels } from './useChannels';
 
 // For a page whose URL names something in the channel list: it is only missing once a list
 // fetched after the page opened does not have it
-export function useChannelLookup<Found>(find: (channels: Channel[]) => Found | null) {
+export function useChannelLookup<Found extends object>(find: (channels: Channel[]) => Found | null) {
   const { data: channels, dataUpdatedAt, isFetching, isError, error, refetch } = useChannels();
   const [openedAt] = useState(Date.now);
   const isFresh = dataUpdatedAt >= openedAt;

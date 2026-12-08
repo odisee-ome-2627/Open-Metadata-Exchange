@@ -23,6 +23,20 @@ describe('findLibrary', () => {
     expect(findLibrary(channels, 'Nobody')).toBeNull();
   });
 
+  test('knows no library for a blank name, also when a channel has a blank library', () => {
+    const blank = { ...oapen, slug: 'ome.blank', library: '' };
+    expect(findLibrary([blank, ...channels], ' ')).toBeNull();
+    expect(findLibrary([blank], 'ome.blank')).toBeNull();
+  });
+
+  test('every move leads to a library it then finds', () => {
+    for (const segment of ['ome.openstax', 'openstax', 'OpenStax ', 'oapen', 'OME.OAPEN_BOOKS']) {
+      const match = findLibrary(channels, segment);
+      expect(match?.kind).toBe('moved');
+      if (match?.kind === 'moved') expect(findLibrary(channels, match.name)?.kind).toBe('found');
+    }
+  });
+
   test('moves a name that differs only in case or spaces to the name of the node', () => {
     expect(findLibrary(channels, 'openstax')).toEqual({ kind: 'moved', name: 'OpenStax' });
     expect(findLibrary(channels, 'OpenStax ')).toEqual({ kind: 'moved', name: 'OpenStax' });
