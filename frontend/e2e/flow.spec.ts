@@ -123,7 +123,7 @@ test.describe('Explore', () => {
     const subject = page.getByRole('combobox', { name: 'Subject' });
     if (testInfo.project.name === 'phone') {
       await expect(subject).toBeHidden();
-      await page.getByRole('button', { name: 'Library, subject and sort' }).click();
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
     }
     await subject.selectOption('biology');
     await expect(page).toHaveURL('/explore?subject=biology');
@@ -234,7 +234,7 @@ test.describe('Search', () => {
     await page.goto('/search');
     await expect(page.getByRole('status')).toHaveText('6 resources');
     const openstax = page.getByRole('checkbox', { name: 'Metadata from OpenStax open textbooks 2' });
-    const filters = page.getByRole('button', { name: 'Filters and sort' });
+    const filters = page.getByRole('button', { name: 'Filters', exact: true });
     if (testInfo.project.name === 'phone') {
       await expect(openstax).toBeHidden();
       await filters.click();
@@ -255,7 +255,7 @@ test.describe('Search', () => {
   test('a subject narrows the results and the sort orders them', async ({ page }, testInfo) => {
     await page.goto('/search');
     await expect(page.getByRole('status')).toHaveText('6 resources');
-    if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Filters and sort' }).click();
+    if (testInfo.project.name === 'phone') await page.getByRole('button', { name: 'Filters', exact: true }).click();
     const mathematics = page.getByRole('checkbox', { name: 'mathematics 2' });
     await mathematics.click();
     await expect(page).toHaveURL('/search?subject=mathematics');

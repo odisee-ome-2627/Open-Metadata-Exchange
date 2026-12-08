@@ -129,7 +129,7 @@ describe('SearchPage', () => {
     expect(channel.getByRole('checkbox', { name: 'ome.oapen_books 1' })).toHaveProperty('checked', true);
     expect(channel.getByRole('checkbox', { name: 'OpenStax 1' })).toHaveProperty('checked', false);
     expect(filterGroup('Subject area').getByRole('checkbox', { name: 'Biology 1' })).toHaveProperty('checked', true);
-    expect(screen.getByRole('button', { name: 'Filters and sort (2)', hidden: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Filters (2)', hidden: true })).toBeTruthy();
   });
 
   test('a checkbox adds its filter to the URL, keeps the query and goes back to the first page', async () => {
@@ -201,7 +201,7 @@ describe('SearchPage', () => {
   test('on a phone the filters and sort open behind a button that says if it is open', async () => {
     answering({ data: resultOf([biology]) });
     renderSearch();
-    const toggle = screen.getByRole('button', { name: 'Filters and sort', hidden: true });
+    const toggle = screen.getByRole('button', { name: 'Filters', hidden: true });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
     if (!panel) throw new Error('The button controls no panel');
@@ -210,7 +210,7 @@ describe('SearchPage', () => {
     await userEvent.click(toggle);
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.textContent).toBe('Hide filters and sort');
+    expect(toggle.textContent).toBe('Hide filters');
   });
 
   test('says when nothing matches', () => {

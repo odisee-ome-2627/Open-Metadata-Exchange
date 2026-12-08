@@ -54,6 +54,11 @@ export function explorePath({ text, library, subject, sort, page }: ExploreState
   return search ? `${routes.explore}?${search}` : routes.explore;
 }
 
+// The selects behind the filter button on a phone. The text field stays in view and the sort is no filter.
+export function activeFilterCount({ library, subject }: ExploreState): number {
+  return [library, subject].filter((value) => value !== ALL).length;
+}
+
 function matchesText(channel: Channel, text: string): boolean {
   const words = text.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const haystack = `${displayName(channel)} ${channel.library}`.toLocaleLowerCase();

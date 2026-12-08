@@ -9,6 +9,7 @@ import { Button, EmptyState, FilterField, FilterPanel, PageHeader, Pagination, S
 import { ChannelRows, ChannelsLoader } from '@/widgets/ChannelList';
 import {
   ALL,
+  activeFilterCount,
   CHANNELS_PER_PAGE,
   explorePath,
   exploreStateOf,
@@ -46,7 +47,7 @@ function ExploreFilters({ channels, state, onChange }: ExploreProps) {
         // While typing, Back goes to the page before Explore and not to each letter
         onChange={(text) => onChange({ text }, { replace: true })}
       />
-      <FilterPanel label="Library, subject and sort">
+      <FilterPanel activeCount={activeFilterCount(state)}>
         <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' } }}>
           <SelectField
             label="Library"

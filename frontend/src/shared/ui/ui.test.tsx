@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   FilterGroup,
+  FilterPanel,
   LoadingState,
   PageHeader,
   Pagination,
@@ -205,5 +206,30 @@ describe('FilterGroup', () => {
     const group = within(screen.getByRole('group', { name: 'Channel' }));
     fireEvent.click(group.getByRole('checkbox', { name: 'OpenStax 2' }));
     expect(onChange).toHaveBeenCalledWith(['ome.openstax']);
+  });
+});
+
+describe('FilterPanel', () => {
+  test('names its button on a phone Filters, with the number of filters set', () => {
+    renderWithTheme(
+      <FilterPanel activeCount={2}>
+        <p>The filters</p>
+      </FilterPanel>,
+    );
+    const toggle = screen.getByRole('button', { name: 'Filters (2)', hidden: true });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe('Hide filters');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('leaves the number out when no filter is set', () => {
+    renderWithTheme(
+      <FilterPanel activeCount={0}>
+        <p>The filters</p>
+      </FilterPanel>,
+    );
+    expect(screen.getByRole('button', { name: 'Filters', hidden: true })).toBeTruthy();
   });
 });

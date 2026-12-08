@@ -1,6 +1,7 @@
 import type { Channel } from '@/entities/channel';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
 import {
+  activeFilterCount,
   CHANNELS_PER_PAGE,
   explorePath,
   exploreStateOf,
@@ -129,5 +130,14 @@ describe('select options', () => {
     const options = libraryOptions(channels);
     expect(withValue(options, 'Gone').at(-1)).toEqual({ value: 'Gone', label: 'Gone' });
     expect(withValue(options, 'MIT')).toBe(options);
+  });
+});
+
+describe('activeFilterCount', () => {
+  test('counts the library and the subject, not the text or the sort', () => {
+    expect(activeFilterCount(EVERYTHING)).toBe(0);
+    expect(activeFilterCount({ ...EVERYTHING, text: 'open', sort: 'name' })).toBe(0);
+    expect(activeFilterCount({ ...EVERYTHING, library: 'OpenStax' })).toBe(1);
+    expect(activeFilterCount({ ...EVERYTHING, library: 'OpenStax', subject: 'Biology' })).toBe(2);
   });
 });

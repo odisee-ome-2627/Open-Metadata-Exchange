@@ -42,9 +42,8 @@ function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
 }
 
 function Filters({ search, result, onChange }: SearchControlsProps) {
-  const filterCount = search.channels.length + search.subjects.length;
   return (
-    <FilterPanel label={filterCount ? `Filters and sort (${filterCount})` : 'Filters and sort'}>
+    <FilterPanel activeCount={search.channels.length + search.subjects.length}>
       {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
       <Stack spacing={5} useFlexGap>
         {/* On a wide screen the sort is above the results */}
