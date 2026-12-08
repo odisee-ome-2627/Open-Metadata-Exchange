@@ -64,5 +64,12 @@ Record when a test needs an answer the recordings do not have, or when the API c
 3. Check the new HAR files before committing. No entry may have `"status": -1`: that request
    got no answer and would hang on playback.
 
+4. Play the new recordings back once, without `E2E_API_URL`, and check that every test passes.
+   A recording that misses a request only fails here:
+
+   ```sh
+   npm run e2e
+   ```
+
 Saving needs a CMS behind the node, so the Save test answers the save route itself with the
 example `SaveResponse` of the API.

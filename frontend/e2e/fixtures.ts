@@ -14,23 +14,39 @@ function isLocal(url: URL): boolean {
   return url.hostname === 'localhost';
 }
 
-const openApiRequests = new WeakMap<Page, Set<Request>>();
+// A page can still start an API request after the last one was answered, so a recording waits
+// until no new request came for this long.
+const RECORDING_QUIET_MS = 1_000;
+
+type ApiRequests = { open: Set<Request>; lastStartedAt: number };
+
+const apiRequests = new WeakMap<Page, ApiRequests>();
 
 // Waiting for an idle network does not work: Explore and the channel page request a default
 // thumbnail under /static/ that the build does not have, again after every error. So only /api/
 // requests are tracked.
 function trackApiRequests(page: Page): void {
-  const open = new Set<Request>();
-  openApiRequests.set(page, open);
+  const requests: ApiRequests = { open: new Set(), lastStartedAt: Date.now() };
+  apiRequests.set(page, requests);
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/')) open.add(request);
+    if (!new URL(request.url()).pathname.startsWith('/api/')) return;
+    requests.open.add(request);
+    requests.lastStartedAt = Date.now();
   });
-  page.on('requestfinished', (request) => open.delete(request));
-  page.on('requestfailed', (request) => open.delete(request));
+  page.on('requestfinished', (request) => requests.open.delete(request));
+  page.on('requestfailed', (request) => requests.open.delete(request));
 }
 
 async function waitForApiAnswers(page: Page): Promise<void> {
-  await expect.poll(() => openApiRequests.get(page)?.size).toBe(0);
+  await expect.poll(() => apiRequests.get(page)?.open.size).toBe(0);
+}
+
+async function waitForQuietApi(page: Page): Promise<void> {
+  await expect.poll(() => {
+    const requests = apiRequests.get(page);
+    if (!requests || requests.open.size > 0) return false;
+    return Date.now() - requests.lastStartedAt >= RECORDING_QUIET_MS;
+  }).toBe(true);
 }
 
 // A server error fails the test. A failed recording still writes its HAR file, so record again.
@@ -69,8 +85,9 @@ export const test = base.extend({
     const serverErrors = collectServerErrors(page);
     trackApiRequests(page);
     await use(page);
-    // A request still open when the test ends is saved without an answer and would hang on playback.
-    if (RECORD) await waitForApiAnswers(page);
+    // A request still open when the test ends is saved without an answer and would hang on
+    // playback, and a request the page has not started yet is missing from the recording.
+    if (RECORD) await waitForQuietApi(page);
     expect(serverErrors, 'API answers with a server error').toEqual([]);
     expect(unrecorded, 'API requests without a recorded answer').toEqual([]);
   },
