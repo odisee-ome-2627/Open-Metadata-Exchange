@@ -4,7 +4,15 @@ import { visuallyHidden } from '@mui/utils';
 import { useEffect, useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
-import { displayName, resourceCount, useChannels, useNodeLibrary, type NodeLibrary } from '@/entities/channel';
+import {
+  displayName,
+  hasLibrary,
+  resourceCount,
+  useChannels,
+  useNodeLibrary,
+  type Channel,
+  type NodeLibrary,
+} from '@/entities/channel';
 import { useResources } from '@/entities/resource';
 import {
   channelPath,
@@ -56,15 +64,19 @@ function SharedSection({ library }: { library: NodeLibrary }) {
   const searched = result.channels.find(({ slug }) => slug === library.channel);
   if (!searched) return <MissingChannel library={library} />;
   const channelName = displayName(searched);
+  const nodeChannel = channels?.find(({ slug }) => slug === library.channel);
   if (result.resources.length === 0) {
     return (
       <EmptyState
         title="Your library shares nothing yet"
         message={`What ${library.name} publishes in ${channelName} shows here.`}
+        action={<LibraryPageLink channel={nodeChannel} />}
       />
     );
   }
-  const total = channels?.find(({ slug }) => slug === library.channel)?.numCollections;
+  // The search counts only among the newest cards it reads of each channel, so the count comes
+  // from the channel list
+  const total = nodeChannel?.numCollections;
   return (
     <Stack spacing={4}>
       {total !== undefined && (
@@ -74,10 +86,18 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       )}
       <ResourceList result={result} titleAs="h3" withChannel={false} withSave={false} />
       <AppLink to={channelPath(library.channel)}>See every resource in {channelName}</AppLink>
+      <LibraryPageLink channel={nodeChannel} />
     </Stack>
   );
 }
 
+// From the library on the channel, as findLibrary looks a library up by that name and not by the node name
+function LibraryPageLink({ channel }: { channel: Channel | undefined }) {
+  if (!channel || !hasLibrary(channel)) return null;
+  return <AppLink to={libraryPath(channel.library)}>See the library page of {channel.library}</AppLink>;
+}
+
+// The node names a channel it does not have: a setup fault, not an empty library
 function MissingChannel({ library }: { library: NodeLibrary }) {
   useEffect(() => {
     console.error(`The channel of ${library.name}, ${library.channel}, is not on this node`);
@@ -108,12 +128,7 @@ function SharedSectionLoader() {
   const { data: library, isPending, error, refetch } = useNodeLibrary();
   if (isPending) return <SharedLoading />;
   if (!library) return <SharedError error={error} onRetry={() => void refetch()} />;
-  return (
-    <Stack spacing={4}>
-      <SharedSection library={library} />
-      <AppLink to={libraryPath(library.name)}>See the library page of {library.name}</AppLink>
-    </Stack>
-  );
+  return <SharedSection library={library} />;
 }
 
 function SectionContent({ section }: { section: LibrarySection }) {

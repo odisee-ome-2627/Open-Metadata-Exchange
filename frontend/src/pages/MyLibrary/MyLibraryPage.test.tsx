@@ -91,16 +91,27 @@ describe('MyLibraryPage', () => {
     expect(shared.getByRole('link', { name: 'See every resource in OpenStax' }).getAttribute('href')).toBe(
       '/channels/ome.openstax',
     );
-    expect(shared.getByRole('link', { name: 'See the library page of Odisee' }).getAttribute('href')).toBe(
-      '/libraries/Odisee',
+    // By the library on the channel, not by the name of the node
+    expect(shared.getByRole('link', { name: 'See the library page of OpenStax' }).getAttribute('href')).toBe(
+      '/libraries/OpenStax',
     );
+  });
+
+  test('Shared has no link to a library page when the channel names no library', () => {
+    answering();
+    vi.mocked(useChannels).mockReturnValue({
+      ...loaded,
+      data: [{ ...openstax, library: ' ' }],
+    } as unknown as ReturnType<typeof useChannels>);
+    renderLibrary('/my-library/shared');
+    expect(screen.queryByRole('link', { name: /^See the library page/ })).toBeNull();
   });
 
   test('Shared says when the library shares nothing yet', () => {
     answering({ data: odisee }, { data: resultOf([]) });
     renderLibrary('/my-library/shared');
     expect(screen.getByText('Your library shares nothing yet')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'See the library page of Odisee' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the library page of OpenStax' })).toBeTruthy();
   });
 
   test('Shared leaves the count out without the channel list, instead of the count of the newest cards', () => {
@@ -120,6 +131,7 @@ describe('MyLibraryPage', () => {
     renderLibrary('/my-library/shared');
     expect(screen.getByText('The channel of your library is not on this node')).toBeTruthy();
     expect(screen.queryByText('Your library shares nothing yet')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^See the library page/ })).toBeNull();
     expect(consoleError).toHaveBeenCalledWith('The channel of Odisee, ome.odisee, is not on this node');
     consoleError.mockRestore();
   });
