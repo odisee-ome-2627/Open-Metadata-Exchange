@@ -30,10 +30,17 @@ interface SearchControlsProps {
   onChange: (next: SearchState) => void;
 }
 
-function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
+const SORT_WIDTH = 240;
+
+function SortSelect({
+  search,
+  onChange,
+  labelBeside,
+}: Omit<SearchControlsProps, 'result'> & { labelBeside?: boolean }) {
   return (
     <SelectField
       label="Sort"
+      labelBeside={labelBeside}
       value={search.sort}
       options={sortOptions}
       onChange={(sort) => onChange({ ...search, sort, page: 1 })}
@@ -159,14 +166,14 @@ function SearchResults({
         <Stack
           direction="row"
           spacing={4}
-          sx={{ justifyContent: 'space-between', alignItems: 'flex-end', minBlockSize: targetSize }}
+          sx={{ justifyContent: 'space-between', alignItems: 'center', minBlockSize: targetSize }}
         >
           {/* Always on the page, so a screen reader reads each new count */}
           <Typography ref={statusRef} role="status" variant="subtitle1" component="p" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>
-          <Box sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0, minInlineSize: 200 }}>
-            <SortSelect search={search} onChange={onChange} />
+          <Box sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0, minInlineSize: SORT_WIDTH }}>
+            <SortSelect search={search} onChange={onChange} labelBeside />
           </Box>
         </Stack>
         {active.length > 0 && (

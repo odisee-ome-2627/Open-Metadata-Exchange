@@ -23,17 +23,34 @@ export interface SelectFieldProps<T extends string> {
   value: T;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
+  // In a toolbar, so the field lines up with the text beside it
+  labelBeside?: boolean;
 }
 
 // A listbox and not a native select: the browser draws the menu of a native one, so it cannot open under the
 // field with the motion of the other menus
-export function SelectField<T extends string>({ label, value, options, onChange }: SelectFieldProps<T>) {
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  labelBeside = false,
+}: SelectFieldProps<T>) {
   const labelId = useId();
   const chosen = (picked: string) => options.find((option) => option.value === picked)?.value ?? value;
 
   return (
-    <Stack spacing={1}>
-      <Typography id={labelId} variant="overline">
+    <Stack
+      direction={labelBeside ? 'row' : 'column'}
+      spacing={labelBeside ? 3 : 1}
+      sx={{ alignItems: labelBeside ? 'center' : 'stretch' }}
+    >
+      <Typography
+        id={labelId}
+        variant={labelBeside ? 'body2' : 'overline'}
+        color={labelBeside ? 'text.secondary' : 'text.primary'}
+        sx={{ flexShrink: 0 }}
+      >
         {label}
       </Typography>
       <Select
