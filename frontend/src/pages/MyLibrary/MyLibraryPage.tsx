@@ -70,7 +70,7 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       <EmptyState
         title="Your library shares nothing yet"
         message={`What ${library.name} publishes in ${channelName} shows here.`}
-        action={<LibraryPageLink channel={nodeChannel} />}
+        action={libraryPageLink(nodeChannel)}
       />
     );
   }
@@ -86,14 +86,14 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       )}
       <ResourceList result={result} titleAs="h3" withChannel={false} withSave={false} />
       <AppLink to={channelPath(library.channel)}>See every resource in {channelName}</AppLink>
-      <LibraryPageLink channel={nodeChannel} />
+      {libraryPageLink(nodeChannel)}
     </Stack>
   );
 }
 
 // From the library on the channel, as findLibrary looks a library up by that name and not by the node name
-function LibraryPageLink({ channel }: { channel: Channel | undefined }) {
-  if (!channel || !hasLibrary(channel)) return null;
+function libraryPageLink(channel: Channel | undefined) {
+  if (!channel || !hasLibrary(channel)) return undefined;
   return <AppLink to={libraryPath(channel.library)}>See the library page of {channel.library}</AppLink>;
 }
 

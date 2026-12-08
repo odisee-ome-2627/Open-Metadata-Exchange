@@ -107,6 +107,16 @@ describe('MyLibraryPage', () => {
     expect(screen.queryByRole('link', { name: /^See the library page/ })).toBeNull();
   });
 
+  test('an empty Shared without a library on its channel shows no action below its message', () => {
+    answering({ data: odisee }, { data: resultOf([]) });
+    vi.mocked(useChannels).mockReturnValue({ ...loaded, data: [{ ...openstax, library: '' }] } as unknown as ReturnType<
+      typeof useChannels
+    >);
+    renderLibrary('/my-library/shared');
+    const message = screen.getByText(/What Odisee publishes in OpenStax/);
+    expect(message.nextElementSibling).toBeNull();
+  });
+
   test('Shared says when the library shares nothing yet', () => {
     answering({ data: odisee }, { data: resultOf([]) });
     renderLibrary('/my-library/shared');
