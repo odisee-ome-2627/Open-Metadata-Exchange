@@ -84,5 +84,11 @@ export const textMeasure = 640;
 export const motion = {
   fast: 120,
   base: 200,
+  slow: 280,
+  // Decelerates: for what enters or follows the pointer
   easing: 'cubic-bezier(0.2, 0, 0, 1)',
+  // Accelerates: for what leaves
+  exitEasing: 'cubic-bezier(0.3, 0, 1, 1)',
+  // A pressed button shrinks this much, so a click is felt without moving the layout
+  pressScale: 0.97,
 } as const;

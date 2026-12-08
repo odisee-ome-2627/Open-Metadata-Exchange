@@ -52,6 +52,10 @@ const typography: TypographyVariantsOptions = {
   button: typeStyle(type.button),
 };
 
+export function transition(properties: readonly string[], duration: number = motion.fast): string {
+  return properties.map((property) => `${property} ${duration}ms ${motion.easing}`).join(', ');
+}
+
 export const focusRing = {
   outline: `2px solid ${color.focus}`,
   outlineOffset: 2,
@@ -104,7 +108,19 @@ export function createOmeTheme(): Theme {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { minHeight: targetSize, borderRadius: radius.md, paddingInline: space[4] },
+          root: {
+            minHeight: targetSize,
+            borderRadius: radius.md,
+            paddingInline: space[4],
+            transition: transition(['background-color', 'border-color', 'color', 'box-shadow', 'transform']),
+            // A CMS such as DSpace underlines every hovered link, also one that looks like a button
+            '&:hover': { textDecoration: 'none' },
+            '&:active': { transform: `scale(${motion.pressScale})` },
+          },
+          contained: {
+            '&:hover': { backgroundColor: color.brandStrong, boxShadow: shadow.md },
+            '&:active': { boxShadow: shadow.sm },
+          },
           outlined: {
             color: color.text,
             borderColor: color.borderStrong,
@@ -130,7 +146,13 @@ export function createOmeTheme(): Theme {
             minHeight: targetSize,
             backgroundColor: color.surface,
             borderRadius: radius.md,
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: color.borderStrong },
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: color.borderStrong,
+              transition: transition(['border-color']),
+            },
+            // The gap in the border for a floating label opens and closes with the label, not before it
+            '& .MuiOutlinedInput-notchedOutline legend': { transition: transition(['max-width']) },
+            '&:hover:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': { borderColor: color.text },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: color.focus, borderWidth: 2 },
           },
         },
