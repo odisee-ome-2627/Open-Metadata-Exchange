@@ -35,7 +35,7 @@ async function searchThenSave(page: Page, answer: { status: number; json: unknow
 }
 
 async function pressSave(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+  await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
 }
 
 interface RebuiltPage {

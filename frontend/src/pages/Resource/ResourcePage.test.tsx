@@ -51,7 +51,7 @@ describe('ResourcePage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Biology 2e' })).toBeTruthy();
     expect(screen.getByText('Published 1 Dec 2026')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save: Biology 2e' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save to My Library: Biology 2e' })).toBeTruthy();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/channels/ome.openstax');
     expect(breadcrumb.getByText('Biology 2e').getAttribute('aria-current')).toBe('page');

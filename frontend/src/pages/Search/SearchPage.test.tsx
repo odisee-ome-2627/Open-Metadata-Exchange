@@ -94,7 +94,7 @@ describe('SearchPage', () => {
     renderSearch();
     const row = within(screen.getByRole('article'));
     expect(within(row.getByRole('list', { name: 'Subjects' })).getByText('Biology')).toBeTruthy();
-    expect(row.getByRole('button', { name: 'Save: Biology 2e' })).toBeTruthy();
+    expect(row.getByRole('button', { name: 'Save to My Library: Biology 2e' })).toBeTruthy();
   });
 
   test('reads the query of an old f.search link', () => {

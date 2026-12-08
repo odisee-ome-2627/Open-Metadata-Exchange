@@ -19,7 +19,7 @@ function inState(state: SaveState, save = vi.fn()) {
 
 test('Save is named with the title of its resource and saves it', async () => {
   const save = inState({ kind: 'idle' });
-  await userEvent.click(screen.getByRole('button', { name: 'Save: Biology 2e' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save to My Library: Biology 2e' }));
   expect(save).toHaveBeenCalledOnce();
 });
 

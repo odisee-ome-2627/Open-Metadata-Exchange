@@ -26,7 +26,7 @@ const savedSx = {
 function buttonText(state: SaveState): string {
   if (state.kind === 'saving') return 'Saving…';
   if (state.kind === 'failed') return 'Try again';
-  return 'Save';
+  return 'Save to My Library';
 }
 
 interface SavedProps {

@@ -183,7 +183,7 @@ test.describe('Channel', () => {
   test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
     const savedBody = await saveAnswering(page, 'ome.openstax');
     await page.goto(OPENSTAX_CHANNEL);
-    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
     await expect(page.getByRole('link', { name: /^Saved/ })).toHaveAttribute('href', SAVED.cms_url);
     expect(savedBody()).toEqual({ id: 1 });
   });
@@ -222,7 +222,7 @@ test.describe('Resource', () => {
   test('Save sends the card to the save route and shows it is saved', async ({ page }) => {
     const savedBody = await saveAnswering(page, 'ome.openstax');
     await page.goto(BIOLOGY_RESOURCE);
-    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
     const saved = page.getByRole('link', { name: /^Saved/ });
     await expect(saved).toHaveAttribute('href', SAVED.cms_url);
     await expect(saved).toBeFocused();
@@ -257,7 +257,7 @@ test.describe('Search', () => {
     test('a library that does not answer says so and offers Try again', async ({ page }) => {
       await saveAnswering(page, 'ome.openstax', { status: 502, json: { detail: 'The CMS is unreachable' } });
       await page.goto('/search?q=biology');
-      await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+      await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
       await expect(page.getByRole('alert')).toHaveText('Your library did not answer. Try again later.');
       await expect(page.getByRole('button', { name: 'Try again: Biology 2e' })).toBeFocused();
     });
@@ -274,7 +274,7 @@ test.describe('Search', () => {
   test('Save sends the card to the node and moves focus to the link to the saved item', async ({ page }) => {
     const savedBody = await saveAnswering(page, 'ome.openstax');
     await page.goto('/search?q=biology');
-    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
     const saved = page.getByRole('link', { name: /^Saved/ });
     await expect(saved).toHaveAttribute('href', SAVED.cms_url);
     await expect(saved).toBeFocused();
@@ -284,7 +284,7 @@ test.describe('Search', () => {
   test('a resource the library has already counts as saved', async ({ page }) => {
     await saveAnswering(page, 'ome.openstax', { status: 409, json: { detail: SAVED } });
     await page.goto('/search?q=biology');
-    await page.getByRole('button', { name: 'Save: Biology 2e' }).click();
+    await page.getByRole('button', { name: 'Save to My Library: Biology 2e' }).click();
     await expect(page.getByRole('link', { name: /^Saved/ })).toHaveAttribute('href', SAVED.cms_url);
   });
 
