@@ -1,24 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient, type Schemas } from '@/api';
-import { channelsOf, nodeLibraryOf } from '../model/channel';
+import { channelsOf, nodeLibraryOf, type Channel, type NodeLibrary } from '../model/channel';
 
-// One request for both hooks: they read different parts of the same answer
-function useExploreSummary<Result>(select: (summary: Schemas['ExploreSummary']) => Result) {
+interface ExploreParts {
+  channels: Channel[];
+  library: NodeLibrary;
+}
+
+// One request for both hooks. The answer is checked in queryFn, not in select: an error thrown in
+// select never reaches the query cache, so it would show but never be logged.
+function useExploreSummary<Result>(select: (parts: ExploreParts) => Result) {
   const client = useApiClient();
   return useQuery({
     queryKey: ['explore-summary'],
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<ExploreParts> => {
       const { data } = await client.get<Schemas['ExploreSummary']>('/api/imls/v2/explore-oer-exchange/', { signal });
-      return data;
+      return { channels: channelsOf(data), library: nodeLibraryOf(data) };
     },
     select,
   });
 }
 
 export function useChannels() {
-  return useExploreSummary(channelsOf);
+  return useExploreSummary(({ channels }) => channels);
 }
 
 export function useNodeLibrary() {
-  return useExploreSummary(nodeLibraryOf);
+  return useExploreSummary(({ library }) => library);
 }

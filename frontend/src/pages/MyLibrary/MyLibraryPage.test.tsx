@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
 import type * as ChannelModule from '@/entities/channel';
-import { useChannels, useNodeLibrary } from '@/entities/channel';
+import { resourceCount, useChannels, useNodeLibrary } from '@/entities/channel';
 import { openstax } from '@/entities/channel/model/fixtures';
 import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
@@ -85,7 +85,7 @@ describe('MyLibraryPage', () => {
       10,
     );
     const shared = within(screen.getByRole('region', { name: 'Shared by Odisee' }));
-    expect(shared.getByText('12 resources shared in OpenStax')).toBeTruthy();
+    expect(shared.getByText(`${resourceCount(openstax.numCollections)} shared in OpenStax`)).toBeTruthy();
     expect(shared.getByRole('heading', { level: 3, name: 'Biology 2e' })).toBeTruthy();
     expect(shared.queryByRole('button', { name: /^Save/ })).toBeNull();
     expect(shared.getByRole('link', { name: 'See every resource in OpenStax' }).getAttribute('href')).toBe(
@@ -97,6 +97,27 @@ describe('MyLibraryPage', () => {
     answering({ data: odisee }, { data: resultOf([]) });
     renderLibrary('/my-library/shared');
     expect(screen.getByText('Your library shares nothing yet')).toBeTruthy();
+  });
+
+  test('Shared leaves the count out without the channel list, instead of the count of the newest cards', () => {
+    answering();
+    vi.mocked(useChannels).mockReturnValue({ ...loaded, data: undefined, isError: true } as unknown as ReturnType<
+      typeof useChannels
+    >);
+    renderLibrary('/my-library/shared');
+    const shared = within(screen.getByRole('region', { name: 'Shared by Odisee' }));
+    expect(shared.queryByText(/shared in/)).toBeNull();
+    expect(shared.getByRole('link', { name: 'See every resource in OpenStax' })).toBeTruthy();
+  });
+
+  test('Shared says when this node does not have the channel of the library, instead of an empty library', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    answering({ data: { name: 'Odisee', channel: 'ome.odisee' } }, { data: resultOf([]) });
+    renderLibrary('/my-library/shared');
+    expect(screen.getByText('The channel of your library is not on this node')).toBeTruthy();
+    expect(screen.queryByText('Your library shares nothing yet')).toBeNull();
+    expect(consoleError).toHaveBeenCalledWith('The channel of Odisee, ome.odisee, is not on this node');
+    consoleError.mockRestore();
   });
 
   test('Shared that could not be loaded says why and can try again', async () => {

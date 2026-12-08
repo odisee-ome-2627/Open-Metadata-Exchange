@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { displayName, resourceCount, useChannels, useNodeLibrary, type NodeLibrary } from '@/entities/channel';
@@ -42,11 +42,12 @@ function SharedSection({ library }: { library: NodeLibrary }) {
     refetch,
   } = useResources({ query: '', channels: [library.channel], subjects: [], sort: 'newest', page: 1 }, SHARED_ROWS);
   const { data: channels } = useChannels();
-  const channel = channels?.find(({ slug }) => slug === library.channel);
-  const channelName = channel ? displayName(channel) : library.channel;
 
   if (isPending) return <SharedLoading />;
   if (!result) return <SharedError error={error} onRetry={() => void refetch()} />;
+  const searched = result.channels.find(({ slug }) => slug === library.channel);
+  if (!searched) return <MissingChannel library={library} />;
+  const channelName = displayName(searched);
   if (result.resources.length === 0) {
     return (
       <EmptyState
@@ -55,16 +56,31 @@ function SharedSection({ library }: { library: NodeLibrary }) {
       />
     );
   }
+  // The search reads only the newest cards, so the count comes from the channel list
+  const total = channels?.find(({ slug }) => slug === library.channel)?.numCollections;
   return (
     <Stack spacing={4}>
-      <Typography variant="body2" color="text.secondary">
-        {resourceCount(result.total)} shared in {channelName}
-      </Typography>
-      <ResourceList result={result} titleAs="h3" withChannel={false} withSave={false} />
-      {result.total > result.resources.length && (
-        <AppLink to={channelPath(library.channel)}>See every resource in {channelName}</AppLink>
+      {total !== undefined && (
+        <Typography variant="body2" color="text.secondary">
+          {resourceCount(total)} shared in {channelName}
+        </Typography>
       )}
+      <ResourceList result={result} titleAs="h3" withChannel={false} withSave={false} />
+      <AppLink to={channelPath(library.channel)}>See every resource in {channelName}</AppLink>
     </Stack>
+  );
+}
+
+// The node names a channel it does not have: a setup fault, not an empty library
+function MissingChannel({ library }: { library: NodeLibrary }) {
+  useEffect(() => {
+    console.error(`The channel of ${library.name}, ${library.channel}, is not on this node`);
+  }, [library]);
+  return (
+    <ErrorState
+      title="The channel of your library is not on this node"
+      message={`${library.name} shares in ${library.channel}, which this node does not have. Ask the administrator of the node to create it.`}
+    />
   );
 }
 
