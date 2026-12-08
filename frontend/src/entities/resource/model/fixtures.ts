@@ -1,4 +1,3 @@
-// Test data, shared by the tests of the pages that show resources
 import type { Schemas } from '@/api';
 import type { Resource, SearchResult } from './resource';
 

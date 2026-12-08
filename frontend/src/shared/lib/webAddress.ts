@@ -1,4 +1,3 @@
-// An address that opens a page on the web: only webAddressOf makes one
 export type WebAddress = string & { readonly __brand: 'WebAddress' };
 
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);

@@ -24,8 +24,6 @@ import {
 import { publishedLine, textDetails, updatesText } from './resourceDetails';
 import { resourceStateOf } from './resourceState';
 
-// A slug is no display name, so this stands in while the channel list loads, fails or does
-// not know the slug
 const UNKNOWN_CHANNEL = 'Channel';
 // Not a comma: authors come as "Last, First"
 const VALUE_SEPARATOR = ' · ';
@@ -111,7 +109,6 @@ function ResourceView({ resource, channel }: { resource: ResourceDetail; channel
   );
 }
 
-// From Search the way back is to its results, otherwise to Explore
 function firstCrumb(locationState: unknown) {
   const fromSearch = fromSearchOf(locationState);
   return fromSearch ? { label: 'Search results', to: fromSearch } : { label: 'Explore', to: routes.explore };

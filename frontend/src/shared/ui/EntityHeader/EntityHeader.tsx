@@ -44,7 +44,6 @@ export function EntityHeader({ kind, title, meta, tile, action }: EntityHeaderPr
   );
 }
 
-// The page keeps its h1 while its subject is on its way
 export function EntityHeaderSkeleton({ kind }: { kind: string }) {
   return (
     <div>

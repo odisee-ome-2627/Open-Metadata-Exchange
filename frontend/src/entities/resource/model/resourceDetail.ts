@@ -16,13 +16,11 @@ export interface ResourceDetail {
   levels: string[];
   languages: string[];
   materialTypes: string[];
-  // A date shortDate can format, or null
   published: string | null;
   updated: string | null;
   licence: Licence | null;
   sourceUrl: WebAddress | null;
   history: string[];
-  // The logo of its channel, for when the channel list is not there
   channelLogo: WebAddress | null;
 }
 
@@ -35,7 +33,6 @@ export function isResourceId(id: string): boolean {
   return /^\d+$/.test(id);
 }
 
-// A card names its licence with an SPDX id such as CC-BY-4.0. A reader knows it as CC BY 4.0.
 export function licenceOf(spdx: string): Licence | null {
   const id = spdx.trim();
   if (!id) return null;

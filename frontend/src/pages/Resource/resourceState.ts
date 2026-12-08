@@ -15,7 +15,6 @@ interface Query {
   error: unknown;
 }
 
-// A bad id never asks the node, so its query stays pending: it must be missing before it is loading
 export function resourceStateOf(id: string, { data, isPending, error }: Query): ResourceState {
   if (data) return { kind: 'loaded', resource: data };
   if (!isResourceId(id)) return { kind: 'missing' };

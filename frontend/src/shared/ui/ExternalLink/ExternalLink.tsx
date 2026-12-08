@@ -11,7 +11,6 @@ interface ExternalLinkProps {
   children: ReactNode;
 }
 
-// A screen reader hears that the link opens a new tab, which the arrow shows
 function NewTabNote() {
   return (
     <Box component="span" sx={visuallyHidden}>
@@ -21,7 +20,6 @@ function NewTabNote() {
   );
 }
 
-// A link to a page outside OME, in a new tab, so the OME page stays open
 export function ExternalLink({ href, children }: ExternalLinkProps) {
   return (
     <Link href={href} target="_blank" rel="noopener">
@@ -32,7 +30,6 @@ export function ExternalLink({ href, children }: ExternalLinkProps) {
   );
 }
 
-// The same, shaped as a secondary button, for the main action of a page
 export function ExternalButtonLink({ href, children }: ExternalLinkProps) {
   return (
     <MuiButton

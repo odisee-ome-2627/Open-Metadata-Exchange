@@ -3,14 +3,12 @@ import { shortDate } from '@/shared/lib';
 
 type Dates = Pick<ResourceDetail, 'published' | 'updated'>;
 
-// An update on the day it was published is no update to a reader
 function laterUpdate({ published, updated }: Dates): string | null {
   if (!updated) return null;
   if (published && shortDate(updated) === shortDate(published)) return null;
   return updated;
 }
 
-// Such as "Published 21 Nov 2026 · updated 23 Nov 2026"
 export function publishedLine({ published, updated }: Dates): string {
   const parts: string[] = [];
   if (published) parts.push(`Published ${shortDate(published)}`);
@@ -19,8 +17,6 @@ export function publishedLine({ published, updated }: Dates): string {
   return parts.join(' · ');
 }
 
-// Null when the node sends a history, so the page lists it. Without one, the text comes from the
-// dates alone, and it must not say "No updates" when the update falls on a later day.
 export function updatesText({ history, published, updated }: Pick<ResourceDetail, 'history'> & Dates): string | null {
   if (history.length > 0) return null;
   const later = laterUpdate({ published, updated });
