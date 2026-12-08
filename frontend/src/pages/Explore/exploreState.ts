@@ -52,6 +52,7 @@ export function explorePath({ text, library, subject, sort, page }: ExploreState
   return search ? `${routes.explore}?${search}` : routes.explore;
 }
 
+// Counts the selects behind the filter button on a phone. The text field stays outside the panel, and the sort is not a filter.
 export function activeFilterCount({ library, subject }: ExploreState): number {
   return [library, subject].filter((value) => value !== ALL).length;
 }

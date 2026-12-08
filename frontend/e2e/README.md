@@ -36,9 +36,8 @@ Apart from `dspace.spec.ts`, the tests do not need a node. Each test plays back 
 from a local node with the cards of `seed_cards.py`. Requests to other sites are blocked. Tests
 with `playRecordedApi: false` (Old links, Error screen, Layout, the
 error tests of `cms.spec.ts` and `node.spec.ts`) answer the API themselves and need no recording.
-`quality.spec.ts` and `npm run lighthouse` play the desktop recordings of "Explore lists every
-channel of the node", "Home shows the newest resources and the channels" and "Search shows the
-results for the query of the URL", so record them again when their answers change.
+`quality.spec.ts` and `npm run lighthouse` play the desktop recordings of flow tests, named in
+`quality.spec.ts` and `lighthouserc.cjs`, so record those again when their answers change.
 
 Layout checks the skip link, the page titles and where focus goes.
 

@@ -100,6 +100,7 @@ export function fromSearchState(search: SearchState): FromSearch {
   return { fromSearch: searchPath(search) };
 }
 
+// History state is untyped and survives a reload, so only a path into Search is used as the way back
 export function fromSearchOf(state: unknown): string | null {
   if (typeof state !== 'object' || state === null || !('fromSearch' in state)) return null;
   const { fromSearch } = state;

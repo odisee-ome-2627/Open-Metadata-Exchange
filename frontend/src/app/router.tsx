@@ -25,7 +25,6 @@ export const pageRoutes: RouteObject[] = [
       ...oldRoutePaths.map((path) => ({ path, element: <OldRouteRedirect /> })),
       ...devRoutes,
       // In the main bundle, so the first page and the results of a search wait for one download less.
-      // Page not found is in it anyway, as OldRouteRedirect shows it for an unknown old link.
       { path: routes.home, Component: HomePage },
       { path: routes.search, Component: SearchPage },
       {
@@ -57,6 +56,7 @@ export const pageRoutes: RouteObject[] = [
         path: routes.accessibility,
         lazy: async () => ({ Component: (await import('@/pages/Accessibility')).AccessibilityPage }),
       },
+      // Not lazy: OldRouteRedirect imports NotFoundPage, so it is in the main bundle already
       { path: '*', Component: NotFoundPage },
     ],
   },

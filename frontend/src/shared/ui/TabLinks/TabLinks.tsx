@@ -14,16 +14,16 @@ export interface TabLinksProps<Key extends string> {
   label: string;
   links: readonly TabLink<Key>[];
   active: NoInfer<Key> | null;
-  // Without it the active tab is the page itself. With it, the active tab is the page only on its own
-  // URL, and elsewhere the section the page is in.
+  // The URL of the current page. When it differs from the active link, that link gets aria-current="true"
+  // (the page is inside its section) instead of "page". Leave it out when an active link is always the page.
   currentPath?: string;
 }
 
-// Tabs that are links, each to a page with its own URL, so the browser history and a bookmark work
 function currentOf(to: string, currentPath: string | undefined): 'page' | 'true' {
   return currentPath === undefined || currentPath === to ? 'page' : 'true';
 }
 
+// Tabs that are links, each to a page with its own URL, so the browser history and a bookmark work
 export function TabLinks<Key extends string>({ label, links, active, currentPath }: TabLinksProps<Key>) {
   return (
     <Box component="nav" aria-label={label} sx={{ overflowX: 'auto' }}>

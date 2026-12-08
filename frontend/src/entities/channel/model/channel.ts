@@ -46,7 +46,7 @@ export function channelMeta(channel: Channel): string {
   return parts.join(' · ');
 }
 
-// findLibrary knows no library for a blank name, so a link to it would lead to the missing page
+// findLibrary finds no library for a blank name, so a link to it would open "This library is not on this node"
 export function hasLibrary(channel: Channel): boolean {
   return channel.library.trim() !== '';
 }

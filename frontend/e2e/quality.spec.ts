@@ -259,7 +259,8 @@ async function expectNoAxeViolations(page: Page): Promise<void> {
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
-  // Never answered, which 'Explore while loading' depends on. The route of prepare wins, because it is added later.
+  // Never answered, so a page without a prepare stays loading: each 'while loading' state depends on it.
+  // A route from prepare wins, because Playwright tries the route added last first.
   await page.route('**/api/**', () => {});
 });
 
