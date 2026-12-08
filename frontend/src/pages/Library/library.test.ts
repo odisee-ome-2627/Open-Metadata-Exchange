@@ -17,6 +17,12 @@ describe('findLibrary', () => {
   test('knows no library without channels on this node', () => {
     expect(findLibrary(channels, 'Nobody')).toBeNull();
   });
+
+  test('moves a name that differs only in case or spaces to the name of the node', () => {
+    expect(findLibrary(channels, 'openstax')).toEqual({ kind: 'moved', name: 'OpenStax' });
+    expect(findLibrary(channels, 'OpenStax ')).toEqual({ kind: 'moved', name: 'OpenStax' });
+    expect(findLibrary(channels, 'OME.OPENSTAX')).toEqual({ kind: 'moved', name: 'OpenStax' });
+  });
 });
 
 test('libraryMeta counts the channels and their resources', () => {

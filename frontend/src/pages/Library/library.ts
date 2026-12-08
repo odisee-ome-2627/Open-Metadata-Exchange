@@ -12,10 +12,17 @@ export type LibraryMatch =
 
 const byName = (a: Channel, b: Channel) => a.name.localeCompare(b.name);
 
+// A typed or shared link can differ in case or spaces: it moves to the name as the node writes it
+function sameName(a: string, b: string): boolean {
+  return a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }) === 0;
+}
+
 export function findLibrary(channels: Channel[], segment: string): LibraryMatch | null {
   const own = channels.filter((channel) => channel.library === segment);
   if (own.length > 0) return { kind: 'found', library: { name: segment, channels: own.sort(byName) } };
-  const channel = channels.find(({ slug }) => slug === segment);
+  const library = channels.find((channel) => sameName(channel.library, segment))?.library;
+  if (library) return { kind: 'moved', name: library };
+  const channel = channels.find(({ slug }) => sameName(slug, segment));
   if (channel) return { kind: 'moved', name: channel.library };
   return null;
 }
