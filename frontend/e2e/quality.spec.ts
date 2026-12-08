@@ -5,7 +5,6 @@ import { expect, expectNoHorizontalScroll, test } from './fixtures';
 const WIDTHS = [320, 768, 1024];
 interface PageToCheck {
   path: string;
-  // Hidden by hideLegacyPages, together with its h1
   legacy?: true;
 }
 
@@ -19,11 +18,8 @@ const PAGES: PageToCheck[] = [
   { path: '/my-library', legacy: true },
   { path: '/accessibility' },
 ];
-// best-practice holds the rules for heading order, one h1 and landmarks
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
-// The legacy pages are not checked because each one is deleted when its page is rebuilt.
-// Hidden, they add no width and axe skips them.
 async function hideLegacyPages(page: Page): Promise<void> {
   await page.addStyleTag({ content: '.ome-legacy { display: none !important; }' });
 }
@@ -39,7 +35,6 @@ async function expectNoAxeViolations(page: Page, { legacy }: Pick<PageToCheck, '
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
-  // Never answered, so the legacy pages stay hidden in their loading state and throw nothing
   await page.route('**/api/**', () => {});
 });
 
@@ -52,7 +47,6 @@ for (const width of WIDTHS) {
         await page.goto(path);
         await expect(page.getByRole('main')).toBeVisible();
         if (legacy) {
-          // Without this, the error screen of a broken legacy page would pass as its layout
           await expect(page.locator('.ome-legacy')).toBeAttached();
           await expect(page.getByRole('heading', { name: 'This page could not be shown' })).toHaveCount(0);
           await hideLegacyPages(page);

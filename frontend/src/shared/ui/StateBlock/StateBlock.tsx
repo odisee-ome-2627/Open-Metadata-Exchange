@@ -58,7 +58,6 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
 
 export interface ErrorStateProps {
   title?: string;
-  // h1 when the error takes the place of a whole page
   titleAs?: TitleElement;
   message?: string;
   onRetry?: () => void;

@@ -1,5 +1,3 @@
-// Lighthouse measures in a lab, so it has no INP. Total blocking time is its stand-in for INP:
-// both grow with long tasks on the main thread.
 module.exports = {
   ci: {
     collect: {
