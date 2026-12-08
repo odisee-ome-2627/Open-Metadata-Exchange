@@ -11,13 +11,18 @@ from pathlib import Path
 from tests.peering.nodes import PeeringNodes
 
 TLS_COMPOSE_FILE = Path(__file__).parent / "compose.yaml"
-SIDECARS = ("tls-a", "tls-b")
-TLS_PORT = 5119  # the port of the sidecars, between the nodes (see stunnel-*.conf)
+TLS_NODES = ("node-a", "node-b", "node-c")
+SIDECARS = ("tls-a", "tls-b", "tls-c")
+TLS_PORT = 5119  # the only port of a node that is open to the network
+PLAIN_PORT = 11901  # where innfeed connects to its sidecar, on the loopback of the node
+# The address INN sees for a peer: its sidecar connects from it.
+# See "local" in stunnel-*.conf.
+PEER_SOURCES = {"node-a": "127.0.0.11", "node-b": "127.0.0.12", "node-c": "127.0.0.13"}
 
 
 @dataclass(frozen=True)
 class TlsNodes(PeeringNodes):
-    """The two INN nodes with their stunnel sidecars, plus an intruder and a sniffer."""
+    """Three INN nodes with their stunnel sidecars, plus an intruder and a sniffer."""
 
     files: tuple[Path, ...] = (TLS_COMPOSE_FILE,)
 
@@ -29,29 +34,42 @@ class TlsNodes(PeeringNodes):
         return result.stdout + result.stderr
 
     def tls_probe(
-        self, client_args: str = "", payload: str = "DATE\\r\\nQUIT\\r\\n"
+        self,
+        target: str,
+        identity: str | None = None,
+        servername: str | None = None,
+        payload: str = "DATE\\r\\nQUIT\\r\\n",
     ) -> str:
-        """Open a TLS connection to the sidecar of node-b from the intruder container.
+        """Open a TLS connection to the TLS port of a node, from the intruder container.
 
-        client_args are extra openssl s_client options, normally -cert and -key.
+        identity is the node whose certificate and key to show (None: no certificate),
+        servername the name to send as SNI (None: no name at all).
         Returns what came back: the NNTP greeting of INN if the sidecar let us in,
         otherwise only an error from the handshake.
         """
+        client = (
+            f"-cert /certs/{identity}.crt -key /certs/{identity}.key"
+            if identity
+            else ""
+        )
+        name = f"-servername {servername}" if servername else "-noservername"
         return self.run_in(
             "intruder",
             f"printf '{payload}' | timeout 15 openssl s_client -quiet -tls1_2 "
-            f"-connect tls-b:{TLS_PORT} -CAfile /certs/tls-b.crt {client_args} 2>&1",
+            f"-connect {target}:{TLS_PORT} -CAfile /certs/{target}.crt "
+            f"{client} {name} 2>&1",
             timeout=30,
         )
 
     def sidecar_diagnostics(self) -> str:
-        """Sidecar logs and innfeed logs of both nodes, for a failure message."""
-        parts = [self.diagnostics("node-a", "node-b")]
-        for sidecar in SIDECARS:
+        """The innfeed logs of the nodes and the compose logs of nodes and sidecars."""
+        parts = [self.diagnostics(*TLS_NODES)]
+        for service in (*TLS_NODES, *SIDECARS):
             logs = self.compose(
-                "logs", "--no-color", "--tail", "30", sidecar, check=False
+                "logs", "--no-color", "--tail", "30", service, check=False
             )
             parts.append(
-                f"===== {sidecar}: stunnel log =====\n{logs.stdout}{logs.stderr}"
+                f"===== {service}: docker compose logs =====\n"
+                f"{logs.stdout}{logs.stderr}"
             )
         return "\n".join(parts)

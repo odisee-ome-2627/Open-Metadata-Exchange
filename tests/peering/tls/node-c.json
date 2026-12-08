@@ -1,0 +1,31 @@
+{
+    "organization": "TLS peering test C",
+    "hostname": "node-c",
+    "innfeed": {
+        "initial_reconnect_time": 2,
+        "max_reconnect_time": 10
+    },
+    "peers": [
+        {
+            "name": "node-a",
+            "dns_name": "127.0.0.21",
+            "port": 11901,
+            "incoming_ip": "127.0.0.11"
+        },
+        {
+            "name": "node-b",
+            "dns_name": "127.0.0.22",
+            "port": 11901,
+            "incoming_ip": "127.0.0.12"
+        }
+    ],
+    "nntp_user": {
+        "username": "ome",
+        "password": "test-only-c"
+    },
+    "nntp_debug_user": {
+        "username": "debugreader",
+        "password": "test-only-c"
+    },
+    "cms_plugin": "server.plugins.qubes.plugin.QubesPlugin"
+}
