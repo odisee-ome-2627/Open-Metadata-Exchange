@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
 import { useEffect, useRef, type Ref } from 'react';
+import { useIsNodeChannel } from '@/entities/channel';
 import type { Resource } from '@/entities/resource';
 import { targetSize } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui';
@@ -104,6 +105,7 @@ function SaveControl({ resource, state, save, resultRef }: SaveControlProps) {
 
 export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 'id' | 'title'> }) {
   const { state, save } = useSaveResource(resource);
+  const nodeChannel = useIsNodeChannel(resource.channel);
   const resultRef = useRef<HTMLElement>(null);
   const pressedRef = useRef(false);
   const done = state.kind === 'saved' || (state.kind === 'failed' && !state.canRetry);
@@ -117,5 +119,6 @@ export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 
     if (done && pressedRef.current) resultRef.current?.focus();
   }, [done]);
 
+  if (nodeChannel) return null;
   return <SaveControl resource={resource} state={state} save={press} resultRef={resultRef} />;
 }

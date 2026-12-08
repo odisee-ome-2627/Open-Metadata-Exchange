@@ -65,7 +65,7 @@ test.describe(() => {
 });
 
 test.describe(() => {
-  test.use({ recordingOf: 'explore-lists-every-channel-of-the-node' });
+  test.use({ recordingOf: 'explore-lists-every-channel-of-the-node-with-subscribe-on-all-but-its-own' });
 
   test('a logo the API gives as a path comes from the node', async ({ page }) => {
     const logo = page.waitForRequest('http://localhost:4100/api/imls/demo/odisee.svg');

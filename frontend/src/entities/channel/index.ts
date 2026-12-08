@@ -1,9 +1,11 @@
 export { useChannelLookup } from './api/useChannelLookup';
 export { useChannels, useNodeLibrary } from './api/useChannels';
+export { useIsNodeChannel } from './api/useIsNodeChannel';
 export {
   channelCount,
   displayName,
   hasLibrary,
+  isNodeChannel,
   libraryCrumb,
   resourceCount,
   type Channel,
@@ -12,3 +14,4 @@ export {
 export { ChannelLogo, type ChannelLogoProps } from './ui/ChannelLogo';
 export { ChannelMeta, type ChannelMetaProps } from './ui/ChannelMeta';
 export { ChannelRow, type ChannelRowProps } from './ui/ChannelRow';
+export { NodeLibraryNote } from './ui/NodeLibraryNote';

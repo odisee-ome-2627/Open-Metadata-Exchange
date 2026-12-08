@@ -9,7 +9,9 @@ import {
   ChannelMeta,
   displayName,
   libraryCrumb,
+  NodeLibraryNote,
   useChannelLookup,
+  useIsNodeChannel,
   type Channel,
 } from '@/entities/channel';
 import { searchStatus, sortOptions, useResources } from '@/entities/resource';
@@ -152,14 +154,18 @@ function ChannelResources({ slug, search, onChange }: ChannelResourcesProps) {
 }
 
 function ChannelHeader({ channel }: { channel: Channel }) {
+  const nodeChannel = useIsNodeChannel(channel.slug);
   return (
-    <EntityHeader
-      kind="Channel"
-      title={displayName(channel)}
-      meta={<ChannelMeta channel={channel} withLibrary />}
-      tile={<ChannelLogo channel={channel} size="lg" />}
-      action={<SubscribeButton channel={channel} />}
-    />
+    <>
+      <EntityHeader
+        kind="Channel"
+        title={displayName(channel)}
+        meta={<ChannelMeta channel={channel} withLibrary />}
+        tile={<ChannelLogo channel={channel} size="lg" />}
+        action={nodeChannel ? undefined : <SubscribeButton channel={channel} />}
+      />
+      {nodeChannel && <NodeLibraryNote>The library of this node shares its resources in this channel.</NodeLibraryNote>}
+    </>
   );
 }
 

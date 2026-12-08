@@ -108,14 +108,15 @@ test.describe('Home', () => {
 });
 
 test.describe('Explore', () => {
-  test('lists every channel of the node', async ({ page }, testInfo) => {
+  test('lists every channel of the node, with Subscribe on all but its own', async ({ page }, testInfo) => {
     await page.goto('/explore');
     await expect(page.getByRole('heading', { level: 1, name: 'Explore channels' })).toBeVisible();
     await expect(page.getByText('4 channels')).toBeVisible();
     const channels = page.getByRole('main').getByRole('article');
     await expect(channels).toHaveCount(4);
     await expect(channels.getByRole('heading').getByRole('link')).toHaveCount(4);
-    await expect(channels.getByRole('button', { name: /^Subscribe to / })).toHaveCount(4);
+    await expect(channels.getByRole('button', { name: /^Subscribe to / })).toHaveCount(3);
+    await expect(channels.getByRole('button', { name: 'Subscribe to Metadata from a DSpace repository' })).toHaveCount(0);
     await expect(page.getByText('· No resources yet')).toBeVisible();
     await expect(channels.getByRole('link', { name: 'OAPEN Library', exact: true })).toHaveAttribute(
       'href',

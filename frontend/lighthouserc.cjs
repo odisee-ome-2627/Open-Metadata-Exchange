@@ -1,7 +1,7 @@
 const RECORDINGS = [
   'home-shows-the-newest-resources-and-the-channels',
   'search-shows-the-results-for-the-query-of-the-url',
-  'explore-lists-every-channel-of-the-node',
+  'explore-lists-every-channel-of-the-node-with-subscribe-on-all-but-its-own',
 ].map((name) => `e2e/har/desktop/${name}.har`);
 
 module.exports = {

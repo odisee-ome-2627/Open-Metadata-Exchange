@@ -114,7 +114,7 @@ const REBUILT_PAGES: RebuiltPage[] = [
     name: 'Explore with channels',
     path: '/explore',
     prepare: (page) =>
-      page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node'), { url: EXPLORE_API }),
+      page.routeFromHAR(desktopRecording('explore-lists-every-channel-of-the-node-with-subscribe-on-all-but-its-own'), { url: EXPLORE_API }),
     ready: (page) => page.getByRole('main').getByRole('listitem').getByRole('link').first(),
   },
   { name: 'Explore while loading', path: '/explore', ready: (page) => page.getByRole('status') },
