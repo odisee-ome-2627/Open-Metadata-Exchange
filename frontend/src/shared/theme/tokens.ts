@@ -81,7 +81,6 @@ export const cardMinWidth = 280;
 
 export const filterWidth = 260;
 
-// The widest a paragraph gets, so its lines stay easy to read
 export const textMeasure = 640;
 
 export const motion = {

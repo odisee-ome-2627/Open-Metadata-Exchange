@@ -33,7 +33,6 @@ test.describe('Navigation', () => {
   });
 });
 
-// A test that ends before these answers arrive leaves them out of its recording
 async function expectHomeLoaded(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'New resources' }).getByRole('article')).toHaveCount(3);
   await expect(page.getByRole('region', { name: 'Channels' }).getByRole('article')).toHaveCount(3);

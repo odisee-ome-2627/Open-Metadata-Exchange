@@ -6,7 +6,6 @@ import { createGzip } from 'node:zlib';
 const PORT = Number(process.env.E2E_PORT ?? 4100);
 const BUILD_DIR = path.resolve(process.env.E2E_BUILD_DIR ?? 'build');
 const API_URL = process.env.E2E_API_URL;
-// One or more HAR files, separated by commas
 const RECORDINGS = process.env.E2E_RECORDING?.split(',').filter(Boolean) ?? [];
 // Set to /imls to serve the build the way a node does: Dockerfile-fe moves it from /static/ to
 // /imls/ and tells the app its base path. Paths outside it are not the app's on a node.
@@ -33,7 +32,6 @@ function corsFor(file) {
   return relative === 'ome.js' || relative.startsWith(`assets${path.sep}`) ? { 'Access-Control-Allow-Origin': '*' } : {};
 }
 
-// As gzip_types in the nginx.conf of a node, so Lighthouse measures the bytes a node sends
 const COMPRESSED = new Set(['.css', '.html', '.js', '.json', '.svg']);
 
 function acceptsGzip(request) {
@@ -95,7 +93,6 @@ function answerFromRecording(request, response) {
   const recorded = answers.get(`${request.method} ${request.url}`);
   if (!recorded) {
     console.error(`No recorded answer for ${request.method} ${request.url}`);
-    // Without its data a page shows its error state, which Lighthouse would measure and pass
     if (RECORDINGS.length > 0 && !IMAGE_PATH.test(new URL(request.url, 'http://localhost').pathname)) process.exit(1);
     response.writeHead(404);
     response.end();

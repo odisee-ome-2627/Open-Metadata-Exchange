@@ -12,7 +12,6 @@ from server.schemas import ChannelSummary, Post
 client = TestClient(app)
 SEARCH = "/api/imls/v2/resources/"
 
-# Channel slug -> its cards as (title, text, day of December 2026)
 CARDS = {
     "ome.openstax": [
         ("Biology 2e", "A textbook on cells and genetics.", 3),
@@ -38,7 +37,6 @@ def a_post(channel: str, number: int, card: tuple[str, str, int]) -> Post:
 
 @pytest.fixture(autouse=True)
 def three_channels(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """The channels of CARDS, and the num of every get_last_n_posts call."""
     _slug, _description, plugin = next(iter(utils.get_channels()))
     reads: list[int] = []
 

@@ -1,12 +1,9 @@
-// One recording per measured page that calls the API: serve.mjs exits on a request it has no answer for
 const RECORDINGS = [
   'home-shows-the-newest-resources-and-the-channels',
   'search-shows-the-results-for-the-query-of-the-url',
   'explore-lists-every-channel-of-the-node',
 ].map((name) => `e2e/har/desktop/${name}.har`);
 
-// Lighthouse measures in a lab, so it has no INP. Total blocking time is its stand-in for INP:
-// both grow with long tasks on the main thread.
 module.exports = {
   ci: {
     collect: {

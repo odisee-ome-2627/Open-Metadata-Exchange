@@ -9,8 +9,6 @@ ARTICLE = {"Subject": "A card", "Newsgroups": "ome.test", "From": "ome@test.org"
 
 
 class FakeNntp:
-    """A group with the articles 1 to 5, of which 4 is gone."""
-
     failure: NNTPTemporaryError | None = None
 
     def group(self, _name: str) -> tuple[int, int, int, str]:

@@ -10,7 +10,6 @@ import { Button } from '@/shared/ui';
 
 export interface ChannelFilterProps {
   channels: ChannelOption[];
-  // From the URL, so a box changes at once and not only when the new results come
   selected: string[];
   onChange: (selected: string[]) => void;
 }
@@ -19,14 +18,12 @@ export function toggled(selected: string[], slug: string): string[] {
   return selected.includes(slug) ? selected.filter((other) => other !== slug) : [...selected, slug];
 }
 
-// A selected channel the node does not know, such as from an old link, still shows, so it can be unticked
 export function filterOptions(channels: ChannelOption[], selected: string[]): ChannelOption[] {
   const known = new Set(channels.map(({ slug }) => slug));
   const unknown = selected.filter((slug) => !known.has(slug)).map((slug) => ({ slug, name: '', count: 0 }));
   return [...channels, ...unknown];
 }
 
-// On a phone the filter is behind a button, so the results come first
 export function ChannelFilter({ channels, selected, onChange }: ChannelFilterProps) {
   const id = useId();
   const [open, setOpen] = useState(false);

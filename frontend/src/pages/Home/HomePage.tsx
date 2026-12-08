@@ -67,7 +67,6 @@ function NewResources() {
 function LearnAbout() {
   return (
     <HomeSection title="Learn about OME">
-      {/* Four topics: a row of four or two rows of two, never three and one */}
       <CardList sx={{ gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
         {learnAbout.map(({ title, text, icon, links }) => (
           <li key={title}>

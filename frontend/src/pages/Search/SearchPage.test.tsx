@@ -135,7 +135,6 @@ describe('SearchPage', () => {
   test('on a phone the filter opens behind a button that says if it is open', async () => {
     answering({ data: resultOf([biology]) });
     renderSearch();
-    // jsdom renders 1024 px wide, a desktop, where the button of the phone layout is hidden
     const toggle = screen.getByRole('button', { name: 'Filters', hidden: true });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')?.tagName).toBe('FIELDSET');

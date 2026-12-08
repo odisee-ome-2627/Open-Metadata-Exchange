@@ -42,7 +42,6 @@ class Echo(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 http.server.ThreadingHTTPServer(("", 8000), Echo).serve_forever()
 """
-# Long enough for nginx to compress it (gzip_min_length)
 APP_BUNDLE = "export const app = 'OME';\n" * 20
 PING_API = "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
 

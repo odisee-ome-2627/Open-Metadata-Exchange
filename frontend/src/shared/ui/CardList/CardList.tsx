@@ -2,11 +2,9 @@ import Box, { type BoxProps } from '@mui/material/Box';
 import { cardMinWidth } from '@/shared/theme/tokens';
 
 export type CardListProps = Omit<BoxProps<'ul'>, 'component' | 'role'> & {
-  // As many columns as fit, else one card per row
   inColumns?: boolean;
 };
 
-// Each child must be an li
 export function CardList({ inColumns = false, sx, ...props }: CardListProps) {
   return (
     <Box

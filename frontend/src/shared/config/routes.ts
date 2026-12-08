@@ -26,7 +26,6 @@ export interface SearchState {
 }
 
 const QUERY = 'q';
-// Old links and bookmarks of the OERX frontend put the query here
 const OLD_QUERY = 'f.search';
 const CHANNEL = 'channel';
 
@@ -44,7 +43,6 @@ export function searchStateOf(search: string): SearchState {
   return { query: params.get(QUERY) ?? params.get(OLD_QUERY) ?? '', channels };
 }
 
-// /channels is the old Browse URL. Its links can carry a search query, one channel or both.
 export function browseRedirectPath(search: string): string {
   const params = new URLSearchParams(search);
   const query = params.get(OLD_QUERY);

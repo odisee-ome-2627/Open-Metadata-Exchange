@@ -6,7 +6,6 @@ import { Button } from '../Button/Button';
 export interface SearchFieldProps {
   label: string;
   onSearch: (query: string) => void;
-  // A new query, such as the one of the URL after Back, replaces what was typed
   query?: string;
   placeholder?: string;
 }

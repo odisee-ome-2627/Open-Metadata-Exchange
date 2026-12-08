@@ -26,7 +26,6 @@ export function ChannelCard({ channel, titleAs = 'h2' }: ChannelCardProps) {
       <ChannelLogo channel={channel} />
       <Stack spacing={1} sx={{ minInlineSize: 0 }}>
         <Typography variant="h3" component={titleAs} sx={{ overflowWrap: 'anywhere' }}>
-          {/* The link covers the whole card, so the card is one large target with one name */}
           <AppLink
             to={channelPath(channel.slug)}
             sx={{ '&::after': { content: '""', position: 'absolute', inset: 0 } }}

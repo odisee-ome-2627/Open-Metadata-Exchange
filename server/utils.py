@@ -344,14 +344,11 @@ def get_channel_resources(
     )
 
 
-# A search reads at most this many of the newest cards of each channel, one NNTP call
-# per card. Older cards are not found.
 SEARCH_DEPTH = 100
 DEFAULT_PER_PAGE = 30
 
 
 def dated(posts: Iterable[Post], channel: str) -> list[Post]:
-    """The posts with a date, as a card without one cannot show when it was updated."""
     with_date = []
     for post in posts:
         if post.date:
@@ -362,7 +359,6 @@ def dated(posts: Iterable[Post], channel: str) -> list[Post]:
 
 
 def matches(post: Post, words: list[str]) -> bool:
-    """True when each word is in the title or text, also inside a word, in any case."""
     text = f"{post.subject} {post.body}".casefold()
     return all(word in text for word in words)
 
@@ -370,12 +366,6 @@ def matches(post: Post, words: list[str]) -> bool:
 def search_resources(
     query: str, selected_channels: list[str], per_page: int = DEFAULT_PER_PAGE
 ) -> ChannelResourcesResponse:
-    """The cards of every channel that match the query, newest first.
-
-    The channel filter counts the matches of each channel before the selected channels
-    narrow them down, so a reader sees what another channel would give. Without a query
-    every card matches: only the newest per_page are read, and the counts come from INN.
-    """
     plugin = site_plugin
     words = query.casefold().split()
     found: dict[str, list[Post]] = {}

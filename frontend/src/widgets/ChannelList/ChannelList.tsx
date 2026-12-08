@@ -5,9 +5,7 @@ import { ChannelCard, channelCount, useChannels } from '@/entities/channel';
 import { CardList, EmptyState, ErrorState, LoadingState, type CardHeading } from '@/shared/ui';
 
 export interface ChannelListProps {
-  // The most recently updated this many channels, else every channel
   limit?: number;
-  // Says how many channels the node has, above the list
   withCount?: boolean;
   titleAs?: CardHeading;
 }

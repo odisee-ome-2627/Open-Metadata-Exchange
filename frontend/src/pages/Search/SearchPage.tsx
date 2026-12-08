@@ -25,7 +25,6 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
 
   function clearFilters() {
     onChange({ ...search, channels: [] });
-    // The button goes away with the filters, so focus moves to the result count it changes
     statusRef.current?.focus();
   }
 
@@ -71,9 +70,7 @@ function SearchResults({ search, onChange }: SearchResultsProps) {
         />
       )}
       <Stack spacing={4} sx={{ gridColumn: { md: 2 } }}>
-        {/* As high as the button beside it, so the results do not move when the button comes */}
         <Stack direction="row" spacing={4} sx={{ alignItems: 'center', flexWrap: 'wrap', minBlockSize: targetSize }}>
-          {/* Always on the page, so a screen reader reads each new count */}
           <Typography ref={statusRef} role="status" variant="body2" tabIndex={-1}>
             {searchStatus({ query: search.query, result, searching })}
           </Typography>

@@ -6,14 +6,12 @@ export type Resource = Schemas['ResourceDetailData'];
 
 export interface ChannelOption {
   slug: string;
-  // As the API gives it: the description of the newsgroup
   name: string;
   count: number;
 }
 
 export interface SearchResult {
   resources: Resource[];
-  // Every match, also those past the page size
   total: number;
   channels: ChannelOption[];
 }
@@ -32,7 +30,6 @@ export function searchRequest(
   return { url: SEARCH_URL, params };
 }
 
-// Without its channel filter the answer comes from the channel route of the API, not from a search
 export function searchResultOf(answer: Schemas['ChannelResourcesResponse']): SearchResult {
   const { items, filters, pagination } = answer.resources;
   const channelFilter = filters.find(({ keyword }) => keyword === CHANNEL_FILTER);
@@ -61,11 +58,9 @@ export function resultSummary(total: number, shown: number, query: string): stri
 export interface SearchProgress {
   query: string;
   result: SearchResult | undefined;
-  // Still loading, also while the results of the previous search stay on screen
   searching: boolean;
 }
 
-// The text of the one status line of Search: a failed search has its own alert
 export function searchStatus({ query, result, searching }: SearchProgress): string {
   if (searching) return 'Searching…';
   if (!result) return '';
