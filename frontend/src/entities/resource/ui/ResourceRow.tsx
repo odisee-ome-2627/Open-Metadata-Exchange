@@ -30,7 +30,7 @@ export function ResourceRow({ resource, channelName, tile, titleAs = 'h2', actio
             {' · '}
           </>
         )}
-        {/* A phone moves the date to the next line instead of splitting it */}
+        {/* Keeps the date on one line: a narrow row wraps it whole instead of splitting it */}
         <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
           {shortDate(resource.timestamp)}
         </Box>

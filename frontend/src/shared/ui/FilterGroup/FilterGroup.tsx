@@ -4,13 +4,14 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Typography from '@mui/material/Typography';
 import { focusRing, transition } from '@/shared/theme';
-import { pillHeight, radius } from '@/shared/theme/tokens';
+import { radius } from '@/shared/theme/tokens';
 import { CheckboxIcon } from './CheckboxIcon';
 import { toggled, withSelected, type FilterOption } from './filterOptions';
 
 // Puts the box on the first line of a label that wraps
 const FIRST_LINE_OFFSET = 2;
 const COUNT_LINE_HEIGHT = 1.7;
+const COUNT_MIN_WIDTH = 28;
 
 export interface FilterGroupProps {
   legend: string;
@@ -54,7 +55,7 @@ export function FilterGroup({ legend, options, selected, onChange }: FilterGroup
                   component="span"
                   sx={(theme) => ({
                     flexShrink: 0,
-                    minInlineSize: pillHeight.count,
+                    minInlineSize: COUNT_MIN_WIDTH,
                     paddingInline: 2,
                     borderRadius: `${radius.full}px`,
                     backgroundColor: theme.palette.ome.surfaceMuted,

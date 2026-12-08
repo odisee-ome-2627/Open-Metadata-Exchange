@@ -78,7 +78,7 @@ export const targetSize = 44;
 export const iconSize = { md: 24, lg: 32 } as const;
 
 // The least height of a pill at the default text size: it grows with larger text
-export const pillHeight = { tag: 28, filter: 32, count: 28 } as const;
+export const pillHeight = { tag: 28, filter: 32 } as const;
 
 // How strong the brand colour is in a quiet edge, such as the edge of a filter chip or the hover line of a tab
 export const brandEdgeAlpha = 0.35;
@@ -96,8 +96,6 @@ export const motion = {
   slow: 280,
   // Decelerates: for what enters or follows the pointer
   easing: 'cubic-bezier(0.2, 0, 0, 1)',
-  // Accelerates: for what leaves
-  exitEasing: 'cubic-bezier(0.3, 0, 1, 1)',
   // A pressed button shrinks this much, so a click is felt without moving the layout
   pressScale: 0.97,
 } as const;

@@ -23,7 +23,8 @@ export function nodeLibraryOf(summary: Schemas['ExploreSummary']): NodeLibrary {
   return { name: summary.clientInfo.name, channel };
 }
 
-// Subscribing to it or saving from it would bring the library what it shares already
+// The channel of this node: subscribing to it or saving from it would only give the library what it
+// shares already
 export function isNodeChannel(slug: string, node: NodeLibrary | undefined): boolean {
   return slug === node?.channel;
 }

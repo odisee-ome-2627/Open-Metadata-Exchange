@@ -12,7 +12,8 @@ export interface CollapsibleProps {
 }
 
 export function Collapsible({ id, open, closesBelow, children }: CollapsibleProps) {
-  // Hidden when closed, so its links cannot be focused, but only after the slide, which would else not show
+  // visibility: hidden keeps closed links out of the tab order. It switches only after the slide, as hiding at
+  // once would skip the closing animation.
   const visibilityDelay = open ? 0 : motion.slow;
   return (
     <Box

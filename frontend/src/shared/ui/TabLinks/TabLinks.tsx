@@ -68,7 +68,7 @@ export function TabLinks<Key extends string>({ label, links, active, currentPath
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const [shownActive, setShownActive] = useState(active);
-  // Closes the menu on every new page, also one opened with Back
+  // Closes the menu when the active tab changes, also through Back, which the onClick of a link does not see
   if (active !== shownActive) {
     setShownActive(active);
     setMenuOpen(false);
