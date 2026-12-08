@@ -188,10 +188,7 @@ describe('SearchPage', () => {
   test('the sort puts its choice in the URL and goes back to the first page', async () => {
     answering({ data: resultOf([biology]) });
     const router = renderSearch('/search?q=python&page=2');
-    const [desktopSort] = screen.getAllByRole('combobox', { name: 'Sort', hidden: true });
-    if (!desktopSort) throw new Error('Expected a sort');
-
-    await chooseOption(desktopSort, 'Title A to Z');
+    await chooseOption(screen.getByRole('combobox', { name: 'Sort' }), 'Title A to Z');
 
     expect(at(router)).toBe('/search?q=python&sort=title');
   });

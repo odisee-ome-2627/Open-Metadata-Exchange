@@ -9,6 +9,9 @@ const rise = keyframes`
 `;
 
 export const menuProps: Partial<MenuProps> = {
+  // In the app and not at the end of the body: in a CMS page the body is outside the styles of OME, and
+  // outside a landmark a screen reader user does not find the menu
+  disablePortal: true,
   anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
   transformOrigin: { vertical: 'top', horizontal: 'left' },
   slots: { transition: Fade },
