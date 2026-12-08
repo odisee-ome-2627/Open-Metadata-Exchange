@@ -394,18 +394,24 @@ test.describe('Old links', () => {
     });
   });
 
-  test('a path that never existed shows Page not found', async ({ page }) => {
+  test('a path that never existed shows Page not found, with a way to Home and Explore', async ({ page }) => {
     await page.goto('/does-not-exist');
-    await expect(page.getByText('Page not found')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found · OME');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Explore channels' })).toHaveAttribute(
+      'href',
+      '/explore',
+    );
   });
 });
 
 test.describe('Error screen', () => {
   test.use({ allowPageErrors: true, playRecordedApi: false });
 
-  test('when the old pages cannot be loaded, it offers a retry and a way home', async ({ page }) => {
-    await page.route('**/assets/LegacyApp-*.js', (route) => route.abort());
-    await page.goto('/does-not-exist');
+  test('when a page cannot be loaded, it offers a retry and a way home', async ({ page }) => {
+    await page.route('**/assets/Explore-*.js', (route) => route.abort());
+    await page.goto('/explore');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('could not be shown');
     await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -444,30 +450,5 @@ test.describe('Layout', () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My Library' }).click();
     await expect(page).toHaveTitle('My Library · OME');
     await expect(page.getByRole('heading', { level: 1, name: 'My Library' })).toBeFocused();
-  });
-});
-
-test.describe('Styles of the old pages', () => {
-  test.use({ allowPageErrors: true, playRecordedApi: false });
-
-  test('stay inside their root and never reach the rest of the page', async ({ page }) => {
-    await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
-    await page.goto('/does-not-exist');
-    await expect(page.locator('.ome-legacy')).toBeVisible();
-    const outside = await page.evaluate(() => {
-      const host = document.createElement('div');
-      host.innerHTML = '<p>Host text</p>';
-      document.body.append(host);
-      const text = getComputedStyle(host.querySelector('p')!);
-      return {
-        textColorVariable: getComputedStyle(document.documentElement).getPropertyValue('--text-color'),
-        textMarginTop: text.marginTop,
-        textFont: text.fontFamily,
-      };
-    });
-    expect(outside.textColorVariable).toBe('');
-    expect(outside.textMarginTop).not.toBe('4px');
-    expect(outside.textMarginTop).not.toBe('0px');
-    expect(outside.textFont).not.toContain('ABeeZee');
   });
 });

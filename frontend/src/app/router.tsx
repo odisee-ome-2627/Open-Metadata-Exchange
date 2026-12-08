@@ -1,10 +1,10 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { HomePage } from '@/pages/Home';
+import { NotFoundPage } from '@/pages/NotFound';
 import { SearchPage } from '@/pages/Search';
 import { oldRoutePaths, routes } from '@/shared/config/routes';
 import { BrowseRedirect } from './BrowseRedirect';
 import { AppLayout, type LayoutOptions } from './layout/AppLayout';
-import { LegacyPages } from './LegacyPages';
 import { OldRouteRedirect } from './OldRouteRedirect';
 import { RouteError } from './RouteError';
 
@@ -24,7 +24,8 @@ export const pageRoutes: RouteObject[] = [
     children: [
       ...oldRoutePaths.map((path) => ({ path, element: <OldRouteRedirect /> })),
       ...devRoutes,
-      // In the main bundle, so the first page and the results of a search wait for one download less
+      // In the main bundle, so the first page and the results of a search wait for one download less.
+      // Page not found is in it anyway, as OldRouteRedirect shows it for an unknown old link.
       { path: routes.home, Component: HomePage },
       { path: routes.search, Component: SearchPage },
       {
@@ -56,7 +57,7 @@ export const pageRoutes: RouteObject[] = [
         path: routes.accessibility,
         lazy: async () => ({ Component: (await import('@/pages/Accessibility')).AccessibilityPage }),
       },
-      { path: '*', element: <LegacyPages /> },
+      { path: '*', Component: NotFoundPage },
     ],
   },
 ];

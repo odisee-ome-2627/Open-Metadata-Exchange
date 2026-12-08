@@ -25,15 +25,11 @@ export function AccessibilityPage() {
           <li>Animations stop when your device asks for less motion.</li>
         </Typography>
       </Stack>
-      {/* Remove a page from this section once it is rebuilt */}
       <Stack component="section" spacing={3} aria-labelledby="a11y-known">
         <Typography variant="h2" id="a11y-known">
           Known problems
         </Typography>
-        <Typography>
-          The page for a link that leads nowhere still comes from the earlier frontend. Until it is rebuilt, it has no
-          main heading and does not say what to do next.
-        </Typography>
+        <Typography>There are no known problems.</Typography>
       </Stack>
       <Stack component="section" spacing={3} aria-labelledby="a11y-report">
         <Typography variant="h2" id="a11y-report">
