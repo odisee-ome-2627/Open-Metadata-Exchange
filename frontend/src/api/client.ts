@@ -89,7 +89,6 @@ function rejectNonJson(response: AxiosResponse): AxiosResponse {
 
 const IMAGE_FIELDS = new Set(['thumbnail', 'logo']);
 
-// The API gives images as paths from the root of the node, such as /api/imls/demo/odisee.svg
 export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
   if (Array.isArray(data)) return data.map((item) => imagesFromNode(item, nodeUrl));
   if (typeof data !== 'object' || data === null || Object.getPrototypeOf(data) !== Object.prototype) return data;
@@ -105,10 +104,8 @@ export function imagesFromNode(data: unknown, nodeUrl: URL): unknown {
 
 let oldPagesImages: number | null = null;
 
-// The old pages call the global axios with /api/ paths and use image paths as they come, also on a CMS page on another origin
 export function setOldPagesApiUrl(apiUrl: string): void {
   axios.defaults.baseURL = apiUrl;
-  // A folder, so the image paths keep a sub-path such as /ome of a node at https://host/ome
   const nodeUrl = new URL(apiUrl.endsWith('/') ? apiUrl : `${apiUrl}/`, window.location.href);
   if (oldPagesImages !== null) axios.interceptors.response.eject(oldPagesImages);
   oldPagesImages = axios.interceptors.response.use((response) => ({

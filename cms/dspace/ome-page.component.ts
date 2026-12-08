@@ -2,7 +2,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { Component, inject, PLATFORM_ID } from '@angular/core';
 import { UrlSegment } from '@angular/router';
 
-// Every path under /ome is this one page, so OME handles its own links and deep links
 export function omePath(segments: UrlSegment[]) {
   return segments[0]?.path === 'ome' ? { consumed: segments } : null;
 }

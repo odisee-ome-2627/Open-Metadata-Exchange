@@ -16,7 +16,6 @@ function container(): HTMLElement {
   return element;
 }
 
-// MutationObserver callbacks and the import run as microtasks
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 let stopWatching = () => {};

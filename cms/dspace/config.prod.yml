@@ -1,4 +1,3 @@
-# Replaces the default headTags of DSpace: keep its favicon tags
 themes:
   - name: dspace
     headTags:

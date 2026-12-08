@@ -6,15 +6,12 @@ function optionsOf(container: HTMLElement, nodeUrl: string) {
   return { embedded: true as const, basePath, apiUrl, nonce: nonce || undefined };
 }
 
-// The person who set up the page sees why, not only the console
 function showFailure(container: HTMLElement, error: unknown): void {
   console.error(error);
   const reason = error instanceof Error ? error.message : String(error);
   container.textContent = `OME could not start: ${reason}`;
 }
 
-// One per start of an element: stop does nothing until OME runs. A failed run stays in the map, so
-// the change that shows the failure does not start it again.
 interface Run {
   stop: () => void;
 }
@@ -25,7 +22,6 @@ async function startOmeIn(container: HTMLElement, nodeUrl: string, running: Map<
   try {
     const options = optionsOf(container, nodeUrl);
     const { mountOme } = await import('@/app');
-    // Removed, or put back and started again, while the import ran
     if (!container.isConnected || running.get(container) !== run) return;
     run.stop = mountOme(container, options);
   } catch (error) {
@@ -54,7 +50,6 @@ export function startOmeInContainers(nodeUrl: string): () => void {
     }
   }
   sync();
-  // A CMS like DSpace changes pages without a reload
   const observer = new MutationObserver(sync);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   return () => {

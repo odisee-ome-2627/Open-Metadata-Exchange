@@ -10,7 +10,6 @@ export const tabs = [
 export type TabKey = (typeof tabs)[number]['key'];
 
 export interface PageInfo {
-  // Without the sub-path of a page like My Library, so a move between its sections stays on the same page
   path: string;
   title: string;
   tab: TabKey | null;

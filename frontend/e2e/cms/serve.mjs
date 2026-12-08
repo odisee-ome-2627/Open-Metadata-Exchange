@@ -5,7 +5,6 @@ const PORT = Number(process.env.E2E_PORT ?? 4102);
 const NODE_URL = process.env.E2E_NODE_URL ?? 'http://localhost:4100/static/';
 const NODE_ORIGIN = new URL(NODE_URL).origin;
 
-// A strict CSP, as a careful library sets it
 const CSP = [
   "default-src 'none'",
   `script-src ${NODE_ORIGIN}`,

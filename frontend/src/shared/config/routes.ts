@@ -5,8 +5,6 @@ export const routes = {
   home: '/',
   explore: '/explore',
   channels: '/channels',
-  // The legacy channel page needs the card id in its URL. It moves to /channels/:channel
-  // when the channel page is rebuilt.
   channelPage: '/collection-details/:name/:id/resources',
   resource: '/channels/:channel/resources/:id',
   search: '/search',

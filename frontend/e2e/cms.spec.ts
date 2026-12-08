@@ -55,7 +55,6 @@ test.describe(() => {
     await expect(ome(page)).toHaveCount(0);
     await expect(page).toHaveTitle('Example Library');
     await page.evaluate(() => {
-      // Home adds a search to the URL, which the recording of Home does not have
       history.replaceState(null, '', '/library/ome');
       const container = document.createElement('div');
       Object.assign(container.dataset, { ome: '', basePath: '/library/ome', nonce: 'e2e' });
@@ -109,7 +108,6 @@ test.describe(() => {
   test.use({ playRecordedApi: false });
 
   test('a container without its page path says why OME did not start', async ({ page }) => {
-    // Never answered: this test is about the second container, not the pages of the first
     await page.route('**/api/**', () => {});
     await page.goto(OME_PAGE);
     await expect(ome(page)).toBeVisible();

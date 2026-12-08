@@ -89,7 +89,6 @@ export default defineConfig([
   },
   { ...prettier, files: NEW_CODE, ignores: LEGACY_CODE },
 
-  // The legacy pages: only the rules that catch real bugs, until each page is rebuilt.
   {
     files: ['src/legacy/**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser, globals: globals.browser },

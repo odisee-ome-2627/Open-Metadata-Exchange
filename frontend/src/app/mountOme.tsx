@@ -34,8 +34,6 @@ function isWebUrl(value: string): boolean {
   return URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
 }
 
-// The app renders only inside the element, but its styles go to <head> and the popups of the
-// new pages to <body>.
 export function mountOme(container: HTMLElement, options: MountOptions = {}): () => void {
   const { basePath = '/', apiUrl = '/', nonce } = options;
   // The router matches no route at all for a base path without its leading slash

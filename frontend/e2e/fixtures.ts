@@ -104,7 +104,6 @@ function collectPageErrors(page: Page): string[] {
 export const test = base.extend<{ allowPageErrors: boolean; playRecordedApi: boolean; recordingOf: string | null }>({
   allowPageErrors: [false, { option: true }],
   playRecordedApi: [true, { option: true }],
-  // Plays the recording of a desktop test with this name, for a test that only checks the same page elsewhere
   recordingOf: [null, { option: true }],
   page: async ({ page, allowPageErrors, playRecordedApi, recordingOf }, use, testInfo) => {
     await page.route((url) => !isLocal(url), (route) => route.abort());

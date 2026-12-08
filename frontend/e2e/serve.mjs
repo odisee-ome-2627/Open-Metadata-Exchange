@@ -25,7 +25,6 @@ const CONTENT_TYPES = {
   '.woff2': 'font/woff2',
 };
 
-// As nginx on a node: only ome.js and its chunks, which a CMS page on another origin loads
 function corsFor(file) {
   const relative = path.relative(BUILD_DIR, file);
   return relative === 'ome.js' || relative.startsWith(`assets${path.sep}`) ? { 'Access-Control-Allow-Origin': '*' } : {};
