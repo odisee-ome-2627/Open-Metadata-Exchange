@@ -1,5 +1,6 @@
 import { ThemeProvider } from '@mui/material/styles';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -178,6 +179,27 @@ describe('ActiveFilter', () => {
 });
 
 describe('SelectField', () => {
+  test('marks the chosen option with a check, and shows only its label in the field', async () => {
+    renderWithTheme(
+      <SelectField
+        label="Sort"
+        value="oldest"
+        options={[
+          { value: 'newest', label: 'Newest first' },
+          { value: 'oldest', label: 'Oldest first' },
+        ]}
+        onChange={vi.fn()}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Sort' });
+    expect(field.textContent).toBe('Oldest first');
+    await userEvent.click(field);
+    const chosen = screen.getByRole('option', { name: 'Oldest first' });
+    expect(chosen.getAttribute('aria-selected')).toBe('true');
+    expect(chosen.querySelector('svg')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Newest first' }).querySelector('svg')).toBeNull();
+  });
+
   test('shows an option with the empty value as chosen', () => {
     renderWithTheme(
       <SelectField

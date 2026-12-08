@@ -1,3 +1,4 @@
+import Check from '@mui/icons-material/Check';
 import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Select from '@mui/material/Select';
@@ -40,13 +41,16 @@ export function SelectField<T extends string>({ label, value, options, onChange 
         value={value}
         // An option may have the empty value, such as All subjects, and must show as chosen
         displayEmpty
+        renderValue={(picked) => options.find((option) => option.value === picked)?.label ?? picked}
         onChange={(event) => onChange(chosen(event.target.value))}
         input={<OutlinedInput sx={oneLineFieldSx} />}
         MenuProps={menuProps}
       >
         {options.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
+          <MenuItem key={option.value} value={option.value} sx={{ justifyContent: 'space-between', gap: 4 }}>
             {option.label}
+            {/* The colour is not the only sign of the chosen option (WCAG 1.4.1) */}
+            {option.value === value && <Check aria-hidden fontSize="small" />}
           </MenuItem>
         ))}
       </Select>
