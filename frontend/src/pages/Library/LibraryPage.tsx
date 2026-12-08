@@ -71,7 +71,10 @@ export function LibraryPage() {
 
   return (
     <Stack spacing={5}>
-      <Breadcrumbs parents={[{ label: 'Explore', to: routes.explore }]} current={name} />
+      <Breadcrumbs
+        parents={[{ label: 'Explore', to: routes.explore }]}
+        current={match?.kind === 'found' ? match.library.name : 'Library'}
+      />
       {content()}
     </Stack>
   );

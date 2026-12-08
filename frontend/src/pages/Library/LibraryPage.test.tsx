@@ -92,6 +92,14 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('link', { name: 'Explore every channel' }).getAttribute('href')).toBe('/explore');
   });
 
+  test('the breadcrumb says Library, not the segment of the URL, until the library is found', () => {
+    answering({ data: [openstax] });
+    renderLibrary('/libraries/Nobody');
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(breadcrumb.getByText('Library').getAttribute('aria-current')).toBe('page');
+    expect(breadcrumb.queryByText('Nobody')).toBeNull();
+  });
+
   test('keeps an h1 while it loads', () => {
     answering({ isPending: true });
     renderLibrary('/libraries/OAPEN');
