@@ -2,6 +2,7 @@ import {
   browseRedirectPath,
   channelPath,
   fromSearchOf,
+  fromSearchState,
   oldRoutes,
   newPathForOldRoute,
   oldRoutePaths,
@@ -195,6 +196,14 @@ test('channelSearchStateOf reads a search without channels: the channel is in th
     subjects: ['Biology'],
     sort: 'newest',
     page: 2,
+  });
+});
+
+describe('fromSearchState', () => {
+  test('is a state that fromSearchOf reads back as the same search', () => {
+    const state = fromSearchState({ query: 'python', channels: [], subjects: ['Biology'], sort: 'newest', page: 2 });
+    expect(fromSearchOf(state)).toBe(state.fromSearch);
+    expect(state.fromSearch).toMatch(/^\/search\?/);
   });
 });
 

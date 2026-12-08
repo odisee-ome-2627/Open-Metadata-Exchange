@@ -17,13 +17,16 @@ export interface PageInfo {
   followsSearch?: true;
 }
 
+// The search field is on Home, so its results are under Home too
+const SEARCH_TAB: TabKey = 'home';
+
 const pages: readonly (Omit<PageInfo, 'path'> & { pattern: string })[] = [
   { pattern: routes.home, title: 'Home', tab: 'home' },
   { pattern: routes.explore, title: 'Explore', tab: 'explore' },
   { pattern: routes.channel, title: 'Channel', tab: 'explore' },
   { pattern: routes.resource, title: 'Resource', tab: 'explore', followsSearch: true },
   { pattern: routes.library, title: 'Library', tab: 'explore' },
-  { pattern: routes.search, title: 'Search', tab: 'home' },
+  { pattern: routes.search, title: 'Search', tab: SEARCH_TAB },
   // Before the My Library pattern, which also matches it: the router has no route below a section,
   // so the title and the tab must not say My Library
   { pattern: `${routes.myLibrarySection}/:below/*`, title: 'Page not found', tab: null },
@@ -41,7 +44,7 @@ export function pageFor(pathname: string): PageInfo {
 }
 
 export function activeTab(page: PageInfo, locationState: unknown): TabKey | null {
-  return page.followsSearch && fromSearchOf(locationState) ? 'home' : page.tab;
+  return page.followsSearch && fromSearchOf(locationState) ? SEARCH_TAB : page.tab;
 }
 
 export function documentTitle(pageTitle: string): string {

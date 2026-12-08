@@ -21,6 +21,11 @@ export interface ActiveFilterItem {
   without: SearchState;
 }
 
+// The sort is not a filter
+export function activeFilterCount(search: SearchState): number {
+  return search.channels.length + search.subjects.length;
+}
+
 export function activeFilters(search: SearchState, result: SearchResult | undefined): ActiveFilterItem[] {
   const names = new Map(channelOptions(result).map(({ value, label }) => [value, label]));
   const channels = search.channels.map((slug) => ({

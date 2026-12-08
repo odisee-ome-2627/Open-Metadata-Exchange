@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import { searchStatus, sortOptions, useResources, type SearchResult } from '@/entities/resource';
-import { routes, searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
+import { fromSearchState, routes, searchPath, searchStateOf, type SearchState } from '@/shared/config/routes';
 import { filterWidth, iconSize, targetSize } from '@/shared/theme/tokens';
 import {
   ActiveFilter,
@@ -21,7 +21,7 @@ import {
   SelectField,
 } from '@/shared/ui';
 import { NoResources, ResourceList } from '@/widgets/ResourceList';
-import { activeFilters, channelOptions, subjectOptions, withoutFilters } from './searchFilters';
+import { activeFilterCount, activeFilters, channelOptions, subjectOptions, withoutFilters } from './searchFilters';
 
 interface SearchControlsProps {
   search: SearchState;
@@ -42,7 +42,8 @@ function SortSelect({ search, onChange }: Omit<SearchControlsProps, 'result'>) {
 
 function Filters({ search, result, onChange }: SearchControlsProps) {
   return (
-    <FilterPanel activeCount={search.channels.length + search.subjects.length}>
+    <FilterPanel activeCount={activeFilterCount(search)}>
+      {/* A flex gap, so the hidden sort leaves no space on a wide screen */}
       <Stack spacing={5} useFlexGap>
         <Box sx={{ display: { md: 'none' } }}>
           <SortSelect search={search} onChange={onChange} />
@@ -79,7 +80,7 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
   }
 
   function noResultsHelp() {
-    const filtered = active.length > 0;
+    const filtered = activeFilterCount(search) > 0;
     return {
       hint: filtered ? 'Try other words, or search without the filters.' : 'Try other words, or explore the channels.',
       action: (
@@ -119,7 +120,7 @@ function SearchResults({ search, onChange }: Omit<SearchControlsProps, 'result'>
             {...noResultsHelp()}
           />
         ) : (
-          <ResourceList result={result} linkState={{ fromSearch: searchPath(search) }} />
+          <ResourceList result={result} linkState={fromSearchState(search)} />
         )}
         <Pagination
           label="Pages of results"

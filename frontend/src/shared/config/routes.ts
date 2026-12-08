@@ -96,6 +96,10 @@ export interface FromSearch {
   fromSearch: string;
 }
 
+export function fromSearchState(search: SearchState): FromSearch {
+  return { fromSearch: searchPath(search) };
+}
+
 export function fromSearchOf(state: unknown): string | null {
   if (typeof state !== 'object' || state === null || !('fromSearch' in state)) return null;
   const { fromSearch } = state;
