@@ -116,6 +116,15 @@ describe('ChannelPage', () => {
     expect(pages.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe('/channels/ome.openstax?page=2');
   });
 
+  test('a page link keeps the filter, subject and sort of the reader', () => {
+    answering({ data: [openstax] }, { data: { ...resultOf([biology], 45), page: 1, pageCount: 2 } });
+    renderChannel('/channels/ome.openstax?q=cells&subject=Biology&sort=title');
+    const pages = within(screen.getByRole('navigation', { name: 'Pages of resources' }));
+    expect(pages.getByRole('link', { name: 'Next' }).getAttribute('href')).toBe(
+      '/channels/ome.openstax?q=cells&subject=Biology&sort=title&page=2',
+    );
+  });
+
   test('a page link moves focus to the resource count, as the link may be gone on the new page', async () => {
     answering({ data: [openstax] }, { data: { ...resultOf([biology], 45), page: 1, pageCount: 2 } });
     renderChannel();

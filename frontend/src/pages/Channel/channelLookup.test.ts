@@ -25,6 +25,12 @@ describe('lookUpChannel', () => {
     expect(lookUpChannel([openstax], 'ome.new', { isFetching: false, isError: true })).toEqual({ kind: 'failed' });
   });
 
+  it('shows the wait again while Try again runs after a failure', () => {
+    const retrying = { isFetching: true, isError: true };
+    expect(lookUpChannel(undefined, 'ome.new', retrying)).toEqual({ kind: 'loading' });
+    expect(lookUpChannel([openstax], 'ome.new', retrying)).toEqual({ kind: 'loading' });
+  });
+
   it('loads, then fails, without any list', () => {
     expect(lookUpChannel(undefined, 'ome.new', { isFetching: true, isError: false })).toEqual({ kind: 'loading' });
     expect(lookUpChannel(undefined, 'ome.new', { isFetching: false, isError: true })).toEqual({ kind: 'failed' });
