@@ -14,15 +14,24 @@ describe('publishedLine', () => {
 });
 
 describe('updatesText', () => {
-  test('says there are no changes since the day it was published', () => {
-    expect(updatesText({ history: [], published: '2026-11-21T10:00:00Z' })).toBe(
-      'No changes since it was published on 21 Nov 2026.',
+  test('says there are no updates when it was not changed after the day it was published', () => {
+    expect(updatesText({ history: [], published: '2026-11-21T10:00:00Z', updated: '2026-11-21T18:00:00Z' })).toBe(
+      'No updates since it was published on 21 Nov 2026.',
     );
-    expect(updatesText({ history: [], published: null })).toBe('No changes yet.');
+  });
+
+  test('names a later update instead of denying it', () => {
+    expect(updatesText({ history: [], published: '2019-03-03T10:00:00Z', updated: '2026-12-01T10:00:00Z' })).toBe(
+      'Updated on 1 Dec 2026. The node does not say what changed.',
+    );
+  });
+
+  test('claims nothing without dates', () => {
+    expect(updatesText({ history: [], published: null, updated: null })).toBe('The node does not say when it changed.');
   });
 
   test('gives no text when there is a history to list', () => {
-    expect(updatesText({ history: ['New edition'], published: null })).toBeNull();
+    expect(updatesText({ history: ['New edition'], published: null, updated: null })).toBeNull();
   });
 });
 

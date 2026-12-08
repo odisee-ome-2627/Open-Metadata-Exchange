@@ -1,19 +1,31 @@
 import type { ResourceDetail } from '@/entities/resource';
 import { shortDate } from '@/shared/lib';
 
+type Dates = Pick<ResourceDetail, 'published' | 'updated'>;
+
+// An update on the day it was published is no update to a reader
+function laterUpdate({ published, updated }: Dates): string | null {
+  if (!updated) return null;
+  if (published && shortDate(updated) === shortDate(published)) return null;
+  return updated;
+}
+
 // "Published 21 Nov 2026 · updated 23 Nov 2026", without the update when it is the same day
-export function publishedLine({ published, updated }: Pick<ResourceDetail, 'published' | 'updated'>): string {
+export function publishedLine({ published, updated }: Dates): string {
   const parts: string[] = [];
   if (published) parts.push(`Published ${shortDate(published)}`);
-  if (updated && (!published || shortDate(updated) !== shortDate(published))) {
-    parts.push(published ? `updated ${shortDate(updated)}` : `Updated ${shortDate(updated)}`);
-  }
+  const later = laterUpdate({ published, updated });
+  if (later) parts.push(published ? `updated ${shortDate(later)}` : `Updated ${shortDate(later)}`);
   return parts.join(' · ');
 }
 
-export function updatesText({ history, published }: Pick<ResourceDetail, 'history' | 'published'>): string | null {
+// Without a history from the node, the dates are all there is: they must not deny an update
+export function updatesText({ history, published, updated }: Pick<ResourceDetail, 'history'> & Dates): string | null {
   if (history.length > 0) return null;
-  return published ? `No changes since it was published on ${shortDate(published)}.` : 'No changes yet.';
+  const later = laterUpdate({ published, updated });
+  if (later) return `Updated on ${shortDate(later)}. The node does not say what changed.`;
+  if (published) return `No updates since it was published on ${shortDate(published)}.`;
+  return 'The node does not say when it changed.';
 }
 
 export interface TextDetail {

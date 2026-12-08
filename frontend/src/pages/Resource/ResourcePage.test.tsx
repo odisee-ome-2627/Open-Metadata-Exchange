@@ -87,7 +87,7 @@ describe('ResourcePage', () => {
     answering({ data: biology });
     renderResource();
     const updates = within(screen.getByRole('region', { name: 'Updates' }));
-    expect(updates.getByText('No changes since it was published on 1 Dec 2026.')).toBeTruthy();
+    expect(updates.getByText('No updates since it was published on 1 Dec 2026.')).toBeTruthy();
   });
 
   test('keeps an h1 while the resource loads', () => {
@@ -116,6 +116,26 @@ describe('ResourcePage', () => {
     renderResource();
     const licence = screen.getByRole('link', { name: 'CC BY 4.0 (new tab)' });
     expect(licence.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+  });
+
+  test('a later update shows in Updates instead of being denied', () => {
+    answering({ data: { ...biology, published: '2019-03-03T10:00:00Z', updated: '2026-12-01T10:00:00Z' } });
+    renderResource();
+    const updates = within(screen.getByRole('region', { name: 'Updates' }));
+    expect(updates.getByText('Updated on 1 Dec 2026. The node does not say what changed.')).toBeTruthy();
+  });
+
+  test('without the channel list it names no slug as the channel', () => {
+    vi.mocked(useChannels).mockReturnValue({ ...loaded, data: undefined, isError: true } as unknown as ReturnType<
+      typeof useChannels
+    >);
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...loaded,
+      isError: true,
+      error: new ApiError('gone', { kind: 'http', status: 404, body: null }),
+    } as unknown as ReturnType<typeof useResourceDetail>);
+    renderResource();
+    expect(screen.getByRole('link', { name: 'See the other resources of this channel' })).toBeTruthy();
   });
 
   test('another failure says why and can try again', async () => {

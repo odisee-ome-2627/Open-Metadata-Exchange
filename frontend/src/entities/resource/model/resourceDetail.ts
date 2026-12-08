@@ -21,6 +21,8 @@ export interface ResourceDetail {
   // The page of the resource at its source
   sourceUrl: string | null;
   history: string[];
+  // The logo of its channel, for when the channel list is not there
+  channelLogo: string | null;
 }
 
 const CC_LICENCE = /^CC-(BY(?:-NC)?(?:-ND|-SA)?)-(\d\.\d)$/i;
@@ -50,6 +52,14 @@ export function licenceOf(spdx: string): Licence | null {
   return { name: id, url: null };
 }
 
+const WEB_PROTOCOLS = new Set(['http:', 'https:']);
+
+// A card comes from any node: an address without a scheme would open as a path of OME itself
+export function webAddressOf(raw: string | null | undefined): string | null {
+  if (!raw || !URL.canParse(raw)) return null;
+  return WEB_PROTOCOLS.has(new URL(raw).protocol) ? raw : null;
+}
+
 export function resourceDetailOf({ resource }: Schemas['ResourcePageResponse']): ResourceDetail {
   return {
     id: resource.id,
@@ -64,7 +74,8 @@ export function resourceDetailOf({ resource }: Schemas['ResourcePageResponse']):
     published: resource.createDate ?? null,
     updated: resource.updateDate ?? null,
     licence: licenceOf(resource.license_title),
-    sourceUrl: resource.micrositeResourceURL || null,
+    sourceUrl: webAddressOf(resource.micrositeResourceURL),
     history: resource.history,
+    channelLogo: resource.thumbnail || null,
   };
 }

@@ -1,5 +1,5 @@
 import { biologyPage } from './fixtures';
-import { isResourceId, licenceOf, resourceDetailOf } from './resourceDetail';
+import { isResourceId, licenceOf, resourceDetailOf, webAddressOf } from './resourceDetail';
 
 describe('isResourceId', () => {
   it('takes the number of a card only', () => {
@@ -7,6 +7,17 @@ describe('isResourceId', () => {
     expect(isResourceId('abc')).toBe(false);
     expect(isResourceId('1x')).toBe(false);
     expect(isResourceId('')).toBe(false);
+  });
+});
+
+describe('webAddressOf', () => {
+  it('keeps a web address only', () => {
+    expect(webAddressOf('https://openstax.org/books/biology-2e')).toBe('https://openstax.org/books/biology-2e');
+    expect(webAddressOf('http://example.org')).toBe('http://example.org');
+    expect(webAddressOf('openstax.org/books/biology-2e')).toBeNull();
+    expect(webAddressOf('javascript:alert(1)')).toBeNull();
+    expect(webAddressOf('')).toBeNull();
+    expect(webAddressOf(null)).toBeNull();
   });
 });
 
@@ -45,5 +56,6 @@ test('resourceDetailOf takes what the page shows from the answer', () => {
     licence: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
     sourceUrl: null,
     history: [],
+    channelLogo: null,
   });
 });

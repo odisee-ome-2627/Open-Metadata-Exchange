@@ -91,7 +91,7 @@ function ResourceView({ resource, channel }: { resource: ResourceDetail; channel
         kind={channelName}
         title={resource.title}
         meta={publishedLine(resource)}
-        tile={<ChannelLogo channel={channel ?? { slug: resource.channel, logo: '' }} size="lg" />}
+        tile={<ChannelLogo channel={channel ?? { slug: resource.channel, logo: resource.channelLogo }} size="lg" />}
         action={<ResourceActions resource={resource} />}
       />
       <Box
@@ -113,7 +113,10 @@ export function ResourcePage() {
   const { data: resource, isPending, error, refetch } = useResourceDetail(slug, id);
   const { data: channels } = useChannels();
   const channel = channels?.find((known) => known.slug === slug);
-  const channelName = channel ? displayName(channel) : slug;
+  // Not the slug as if it were a name: the channel list may have failed
+  const otherResources = channel
+    ? `See the other resources of ${displayName(channel)}`
+    : 'See the other resources of this channel';
 
   function content() {
     if (resource) return <ResourceView resource={resource} channel={channel} />;
@@ -123,7 +126,7 @@ export function ResourcePage() {
           titleAs="h1"
           title="This resource is not on this node"
           message="It may have been removed from its channel, or the link may be wrong."
-          action={<AppLink to={channelPath(slug)}>See the other resources of {channelName}</AppLink>}
+          action={<AppLink to={channelPath(slug)}>{otherResources}</AppLink>}
         />
       );
     }
@@ -143,7 +146,7 @@ export function ResourcePage() {
       <Breadcrumbs
         parents={[
           { label: 'Explore', to: routes.explore },
-          { label: channelName, to: channelPath(slug) },
+          { label: channel ? displayName(channel) : 'Channel', to: channelPath(slug) },
         ]}
         current={resource?.title ?? 'Resource'}
       />
