@@ -5,6 +5,8 @@ import { vi } from 'vitest';
 import { ApiError } from '@/api';
 import type * as ChannelModule from '@/entities/channel';
 import { useChannels } from '@/entities/channel';
+import type * as UseChannelsModule from '@/entities/channel/api/useChannels';
+import { useNodeLibrary } from '@/entities/channel/api/useChannels';
 import { oapen, openstax } from '@/entities/channel/model/fixtures';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { chooseOption } from '@/shared/testing/chooseOption';
@@ -14,10 +16,17 @@ vi.mock('@/entities/channel', async (importOriginal) => ({
   ...(await importOriginal<typeof ChannelModule>()),
   useChannels: vi.fn(),
 }));
+vi.mock('@/entities/channel/api/useChannels', async (importOriginal) => ({
+  ...(await importOriginal<typeof UseChannelsModule>()),
+  useNodeLibrary: vi.fn(),
+}));
 
 type ChannelsQuery = ReturnType<typeof useChannels>;
 
-function answering(query: Partial<ChannelsQuery>) {
+function answering(query: Partial<ChannelsQuery>, nodeChannel = 'ome.odisee') {
+  vi.mocked(useNodeLibrary).mockReturnValue({ data: { name: 'Odisee', channel: nodeChannel } } as ReturnType<
+    typeof useNodeLibrary
+  >);
   vi.mocked(useChannels).mockReturnValue({
     isPending: false,
     isError: false,
@@ -72,6 +81,13 @@ describe('ExplorePage', () => {
     expect(openstaxRow.textContent).toContain('by OpenStax · 2 resources · updated 1 Dec 2026');
     expect(oapenRow.textContent).toContain('by OAPEN · No resources yet');
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
+  });
+
+  test('the channel of this node has no Subscribe, every other channel has', () => {
+    answering({ data: [openstax, oapen] }, openstax.slug);
+    renderExplore();
+    expect(screen.queryByRole('button', { name: 'Subscribe to OpenStax' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Subscribe to OAPEN Library' })).toBeTruthy();
   });
 
   test('Subscribe says that it comes in a next version', async () => {

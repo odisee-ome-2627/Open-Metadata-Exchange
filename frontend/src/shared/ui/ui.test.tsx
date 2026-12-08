@@ -179,6 +179,19 @@ describe('ActiveFilter', () => {
 });
 
 describe('SelectField', () => {
+  test('opens its menu inside the app, so a CMS page styles it and it sits in a landmark', async () => {
+    const { container } = renderWithTheme(
+      <SelectField
+        label="Sort"
+        value="newest"
+        options={[{ value: 'newest', label: 'Newest first' }]}
+        onChange={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sort' }));
+    expect(container.contains(screen.getByRole('listbox'))).toBe(true);
+  });
+
   test('marks the chosen option with a check, and shows only its label in the field', async () => {
     renderWithTheme(
       <SelectField
@@ -321,5 +334,30 @@ describe('TabLinks', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('link', { name: 'Explore' }).getAttribute('aria-current')).toBe('true');
+  });
+
+  test('the menu opens with its button and closes on a new page and after a link', async () => {
+    const menu = (active: 'home' | 'explore') => (
+      <ThemeProvider theme={createOmeTheme()}>
+        <MemoryRouter>
+          <TabLinks label="Main" links={links} active={active} menuBelow="md" />
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+    const { rerender } = render(menu('home'));
+    // jsdom has no media queries, so the button stays in its wrapper for a wide screen
+    const button = () => screen.getByRole('button', { name: 'Menu', hidden: true });
+    expect(button().getAttribute('aria-expanded')).toBe('false');
+
+    await userEvent.click(button());
+    expect(button().getAttribute('aria-expanded')).toBe('true');
+    rerender(menu('explore'));
+    expect(button().getAttribute('aria-expanded')).toBe('false');
+
+    await userEvent.click(button());
+    const [home] = screen.getAllByRole('link', { name: 'Home', hidden: true });
+    if (!home) throw new Error('Expected a link to Home');
+    await userEvent.click(home);
+    expect(button().getAttribute('aria-expanded')).toBe('false');
   });
 });

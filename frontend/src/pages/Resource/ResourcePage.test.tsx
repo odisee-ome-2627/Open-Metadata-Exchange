@@ -46,10 +46,15 @@ describe('ResourcePage', () => {
     expect(useResourceDetail).toHaveBeenCalledWith('ome.openstax', '7');
   });
 
-  test('the move to the link with the title keeps the hash', () => {
+  test('the move to the link with the title keeps the query and the hash', () => {
     answering({ data: biology });
-    const router = renderResource('/channels/ome.openstax/resources/1#updates');
-    expect(router.state.location.hash).toBe('#updates');
+    const router = renderResource('/channels/ome.openstax/resources/1?from=mail#updates');
+    const { pathname, search, hash } = router.state.location;
+    expect([pathname, search, hash]).toEqual([
+      '/channels/ome.openstax/resources/biology-2e-1',
+      '?from=mail',
+      '#updates',
+    ]);
   });
 
   test('a card posted to more groups keeps the channel of the URL in its link with the title', () => {
