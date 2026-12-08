@@ -20,7 +20,7 @@ const FINAL_FAILURES: Record<number, string> = {
 
 const RETRY_MESSAGE = 'Saving failed. Try again.';
 
-// These pass on a retry, but the reader should know which side failed
+// These can pass on a retry, but the reader should know which side failed
 const RETRYABLE_FAILURES: Record<number, string> = {
   502: 'Your library did not answer. Try again later.',
 };

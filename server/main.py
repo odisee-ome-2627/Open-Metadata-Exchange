@@ -324,11 +324,7 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
 def get_resources(
     params: Annotated[SearchParams, Query()],
 ) -> ChannelResourcesResponse:
-    """The cards of one channel with tenant, or else a search over every channel.
-
-    The search takes a query in f.search, and any number of channels in channel and
-    of subjects in subject.
-    """
+    """The cards of one channel with tenant, or else a search over every channel."""
     if params.tenant:
         try:
             return get_channel_resources(params.tenant)

@@ -1,6 +1,7 @@
 export type PageItem = number | 'gap';
 
-// Around the current page and at both ends, so a long list still fits on a phone
+// One page on each side of the current one, plus the first and the last, so a long list
+// still fits on a phone
 const NEIGHBOURS = 1;
 
 export function pageItems(page: number, pageCount: number): PageItem[] {

@@ -1,4 +1,3 @@
-// Test data, shared by the tests of the pages that show channels
 import type { Channel } from './channel';
 
 export const openstax: Channel = {

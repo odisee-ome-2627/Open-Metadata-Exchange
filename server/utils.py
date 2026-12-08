@@ -87,7 +87,8 @@ def get_latest_articles(num: int) -> list[Post]:
     return newest_first[:num]
 
 
-# The subjects of a channel are those of this many of its newest cards
+# The subjects of a channel come from this many of its newest cards: each card is one
+# NNTP call on every Explore load
 CHANNEL_SUBJECT_DEPTH = 10
 
 
@@ -510,8 +511,8 @@ def subjects_of(post: Post) -> list[str]:
         # A tag twice on one card would count the card twice for that subject
         return list(dict.fromkeys(card_of(post).subject_tags))
     except ValidationError:
-        # Without this line a card from a newer node drops out of every subject filter
-        # and nothing says why
+        # The card drops out of every subject filter, so log it: otherwise nothing
+        # says why
         print(f"Unreadable metadata.json in {post.channels[0]}/{post.id}", flush=True)
         return []
 

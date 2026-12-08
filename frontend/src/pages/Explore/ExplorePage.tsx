@@ -29,7 +29,6 @@ interface ExploreProps {
   onChange: (change: Partial<ExploreState>, options?: { replace: boolean }) => void;
 }
 
-// On the page before the channels come, so the list below it does not move
 function ExploreFilters({ channels, state, onChange }: ExploreProps) {
   return (
     <Box
@@ -122,6 +121,7 @@ export function ExplorePage() {
         description="Every channel on the exchange. A channel is one library’s feed of resources."
       />
       <Stack spacing={4}>
+        {/* Outside ChannelsLoader, so the filters show while the channels load and the list below does not move */}
         <ExploreFilters channels={channels} state={state} onChange={onChange} />
         <ChannelsLoader loadingRows={CHANNELS_PER_PAGE}>
           {(loaded) => <ExploreChannels channels={loaded} state={state} onChange={onChange} />}

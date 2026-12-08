@@ -28,7 +28,6 @@ export function ChannelRows({ channels, titleAs, withLibrary }: ChannelRowsProps
   );
 }
 
-// Loads the channels of the node and shows what to do while it loads, fails or finds none
 export interface ChannelsLoaderProps {
   // As many as the page shows, so it does not jump when they come
   loadingRows: number;

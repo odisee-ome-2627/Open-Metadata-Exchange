@@ -8,7 +8,7 @@ export function loadErrorMessage(error: unknown): string {
     case 'network':
     case 'cancelled':
       return 'Check your connection and try again.';
-    // A slow node, not a lost connection: the request reached it
+    // A lost connection fails at once as 'network', so a timeout is most likely a slow node
     case 'timeout':
       return 'The node took too long to answer. Try again in a moment.';
     case 'http':

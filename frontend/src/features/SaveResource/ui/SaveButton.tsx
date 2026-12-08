@@ -117,7 +117,7 @@ export function SaveButton({ resource }: { resource: Pick<Resource, 'channel' | 
 
   // The button goes away once saving is done, so focus moves to what took its place, and a
   // screen reader reads it. Only after a press: a row that is saved from the start leaves the
-  // focus where it is. No live region per row, as a list of them would talk over each other.
+  // focus where it is. The Saved result gets no live region per row, as a list of them would talk over each other.
   useEffect(() => {
     if (done && pressedRef.current) resultRef.current?.focus();
   }, [done]);

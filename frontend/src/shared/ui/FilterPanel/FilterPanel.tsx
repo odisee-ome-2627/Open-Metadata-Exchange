@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Button } from '../Button/Button';
 
 export interface FilterPanelProps {
-  // What the button on a phone opens, such as "Filters and sort (1)"
+  // The text of the button on a phone, such as "Filters and sort (1)"
   label: string;
   children: ReactNode;
 }
