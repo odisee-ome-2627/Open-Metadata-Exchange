@@ -46,6 +46,7 @@ from server.schemas import (
     SubscribedChannelsParams,
     SubscriptionState,
 )
+from server.server_oai_endpoint import router as oai_router
 from server.subscriptions import Subscription
 from server.utils import (
     OME_GROUP_PREFIX,
@@ -91,6 +92,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# OAI-PMH data provider for harvesters, see server/server_oai_endpoint.py
+app.include_router(oai_router)
 
 
 ChannelInPath = Annotated[

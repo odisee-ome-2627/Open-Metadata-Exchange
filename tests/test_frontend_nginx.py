@@ -56,6 +56,7 @@ FASTAPI_PATHS = [
     "/docs",
     "/redoc",
     "/openapi.json",
+    "/oai?verb=Identify",
 ]
 
 pytestmark = [

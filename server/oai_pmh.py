@@ -20,6 +20,8 @@ ID_DOES_NOT_EXIST = "idDoesNotExist"
 NO_RECORDS_MATCH = "noRecordsMatch"
 # Not an OAI-PMH code: used when verb=Identify names no repositoryIdentifier.
 NO_REPOSITORY_IDENTIFIER = "noRepositoryIdentifier"
+# Not an OAI-PMH code: used when verb=Identify answers without <Identify>.
+NO_IDENTIFY = "noIdentify"
 
 
 class OAIPMHError(Exception):
@@ -72,6 +74,53 @@ def repository_identifier(base_url: str) -> str:
         msg = f"{base_url} announces no repositoryIdentifier in verb=Identify"
         raise OAIPMHError(NO_REPOSITORY_IDENTIFIER, msg)
     return value
+
+
+def identify(base_url: str) -> ET.Element:
+    """The <Identify> element of verb=Identify: name, base URL, admin email, ..."""
+    root = _parse(_fetch(base_url, {"verb": "Identify"}))
+    if (element := root.find("oai:Identify", OAI_NS)) is None:
+        msg = f"{base_url} answers verb=Identify without an <Identify> element"
+        raise OAIPMHError(NO_IDENTIFY, msg)
+    return element
+
+
+def list_metadata_formats(
+    base_url: str, identifier: str | None = None
+) -> dict[str, str]:
+    """
+    The metadata formats of verb=ListMetadataFormats, as {prefix: namespace}.
+
+    With an identifier, only the formats that item is available in.
+    """
+    params = {"verb": "ListMetadataFormats"}
+    if identifier:
+        params["identifier"] = identifier
+    root = _parse(_fetch(base_url, params))
+    return {
+        metadata_format.findtext("oai:metadataPrefix", "", OAI_NS).strip(): (
+            metadata_format.findtext("oai:metadataNamespace", "", OAI_NS).strip()
+        )
+        for metadata_format in root.iterfind(
+            "oai:ListMetadataFormats/oai:metadataFormat", OAI_NS
+        )
+    }
+
+
+def list_sets(base_url: str) -> Iterator[tuple[str, str]]:
+    """Yield (setSpec, setName) of every set of verb=ListSets, page after page."""
+    params = {"verb": "ListSets"}
+    while True:
+        root = _parse(_fetch(base_url, params))
+        for oai_set in root.iterfind("oai:ListSets/oai:set", OAI_NS):
+            yield (
+                oai_set.findtext("oai:setSpec", "", OAI_NS).strip(),
+                oai_set.findtext("oai:setName", "", OAI_NS).strip(),
+            )
+        token = root.findtext("oai:ListSets/oai:resumptionToken", "", OAI_NS)
+        if not token.strip():
+            return
+        params = {"verb": "ListSets", "resumptionToken": token.strip()}
 
 
 def get_record(base_url: str, identifier: str, metadata_prefix: str) -> ET.Element:
