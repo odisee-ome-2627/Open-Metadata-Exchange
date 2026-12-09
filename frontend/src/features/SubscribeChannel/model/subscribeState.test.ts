@@ -1,10 +1,9 @@
-import { ApiError } from '@/api';
+import { ApiError, isNoDatabase } from '@/api';
 import {
   buttonName,
   buttonText,
   doneMessage,
   failureMessage,
-  isNoDatabase,
   NO_DATABASE_MESSAGE,
 } from './subscribeState';
 

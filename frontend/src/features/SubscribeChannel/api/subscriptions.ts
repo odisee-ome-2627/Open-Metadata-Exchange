@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isHttpError, shouldRetry, useApiClient, type Schemas } from '@/api';
+import { isHttpError, retryUnlessNoDatabase, useApiClient, type Schemas } from '@/api';
 import { markSubscribed, refreshChannels } from '@/entities/channel';
 import { searchResultOf } from '@/entities/resource';
-import { failureMessage, isNoDatabase, type SubscribeState } from '../model/subscribeState';
+import { failureMessage, type SubscribeState } from '../model/subscribeState';
 import type { Subscription } from '../model/subscription';
 
 const SUBSCRIPTIONS_KEY = ['subscriptions'];
@@ -13,10 +13,6 @@ const GONE = 404;
 function subscriptionUrl(slug: string, subscribe: boolean): string {
   const action = subscribe ? 'subscribe' : 'unsubscribe';
   return `/api/imls/v2/collections/${encodeURIComponent(slug)}/0/${action}`;
-}
-
-function retryUnlessNoDatabase(failureCount: number, error: unknown): boolean {
-  return !isNoDatabase(error) && shouldRetry(failureCount, error);
 }
 
 export function useSubscribe(slug: string) {

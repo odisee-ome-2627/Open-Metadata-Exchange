@@ -9,6 +9,8 @@ import { openstax } from '@/entities/channel/model/fixtures';
 import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
 import { biology, resultOf } from '@/entities/resource/model/fixtures';
+import type * as SaveModule from '@/features/SaveResource';
+import { useSavedResources } from '@/features/SaveResource';
 import type * as SubscribeModule from '@/features/SubscribeChannel';
 import { useSubscriptions } from '@/features/SubscribeChannel';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
@@ -18,6 +20,10 @@ vi.mock('@/entities/channel', async (importOriginal) => ({
   ...(await importOriginal<typeof ChannelModule>()),
   useChannels: vi.fn(),
   useNodeLibrary: vi.fn(),
+}));
+vi.mock('@/features/SaveResource', async (importOriginal) => ({
+  ...(await importOriginal<typeof SaveModule>()),
+  useSavedResources: vi.fn(),
 }));
 vi.mock('@/features/SubscribeChannel', async (importOriginal) => ({
   ...(await importOriginal<typeof SubscribeModule>()),
@@ -69,12 +75,52 @@ describe('MyLibraryPage', () => {
     expect(screen.getByText(/What Odisee saved from OME/)).toBeTruthy();
   });
 
-  test('Saved says the list comes in a next version and leads to Search', () => {
+  const savedAnswer = (answer: Partial<ReturnType<typeof useSavedResources>>) =>
+    vi
+      .mocked(useSavedResources)
+      .mockReturnValue({ ...loaded, ...answer } as unknown as ReturnType<typeof useSavedResources>);
+  const savedRegion = () => within(screen.getByRole('region', { name: 'Saved' }));
+
+  test('Saved without saved resources says how to save one and leads to Search', () => {
     answering();
+    savedAnswer({ data: resultOf([], 0) });
     renderLibrary('/my-library/saved');
-    const saved = within(screen.getByRole('region', { name: 'Saved' }));
-    expect(saved.getByText('Your saved resources will show here')).toBeTruthy();
-    expect(saved.getByRole('link', { name: 'Search for resources' }).getAttribute('href')).toBe('/search');
+    expect(savedRegion().getByText('Nothing saved yet')).toBeTruthy();
+    expect(savedRegion().getByRole('link', { name: 'Search for resources' }).getAttribute('href')).toBe('/search');
+  });
+
+  test('Saved lists the saved resources with their count, each with its link to the library', () => {
+    answering();
+    const saved = { ...biology, savedUrl: 'https://dspace.example/items/1' };
+    savedAnswer({ data: resultOf([saved], 12) });
+    renderLibrary('/my-library/saved?page=2');
+    expect(useSavedResources).toHaveBeenCalledWith(2, 10);
+    expect(savedRegion().getByText('12 resources saved').getAttribute('role')).toBe('status');
+    expect(
+      savedRegion()
+        .getByRole('link', { name: /^Saved/ })
+        .getAttribute('href'),
+    ).toBe('https://dspace.example/items/1');
+  });
+
+  test('Saved on a node without a database says so and offers no retry', () => {
+    answering();
+    savedAnswer({
+      data: undefined,
+      isError: true,
+      error: new ApiError('no database', { kind: 'http', status: 503, body: null }),
+    });
+    renderLibrary('/my-library/saved');
+    expect(savedRegion().getByText('Saving is off on this node')).toBeTruthy();
+    expect(savedRegion().queryByRole('button', { name: /Try again/ })).toBeNull();
+  });
+
+  test('Saved that could not be loaded can try again', () => {
+    answering();
+    savedAnswer({ data: undefined, isError: true, error: new ApiError('down', { kind: 'network' }) });
+    renderLibrary('/my-library/saved');
+    expect(savedRegion().getByText('Your saved resources could not be loaded')).toBeTruthy();
+    expect(savedRegion().getByRole('button', { name: /Try again/ })).toBeTruthy();
   });
 
   test('Subscribed without subscriptions says how to subscribe and leads to Explore', () => {

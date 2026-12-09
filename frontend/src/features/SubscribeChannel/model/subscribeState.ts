@@ -6,19 +6,13 @@ export type SubscribeState =
   | { kind: 'done'; subscribed: boolean }
   | { kind: 'failed'; message: string };
 
-const NO_DATABASE = 503;
-
 export const NO_DATABASE_MESSAGE =
   'This node cannot keep subscriptions. Ask the administrator of the node to add its database.';
 
 const FAILURES: Record<number, string> = {
   404: 'This channel is no longer on this node.',
-  [NO_DATABASE]: NO_DATABASE_MESSAGE,
+  503: NO_DATABASE_MESSAGE,
 };
-
-export function isNoDatabase(error: unknown): boolean {
-  return isHttpError(error) && error.status === NO_DATABASE;
-}
 
 export function failureMessage(error: unknown, subscribing: boolean): string {
   const known = isHttpError(error) ? FAILURES[error.status] : undefined;

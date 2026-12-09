@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imls/v2/resources/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resources Saved
+         * @description The cards this library saved into its CMS, the newest save first.
+         */
+        get: operations["resources_saved_api_imls_v2_resources_saved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imls/v2/resources/{channel}/materials/{article}": {
         parameters: {
             query?: never;
@@ -614,6 +634,16 @@ export interface components {
              * @default []
              */
             subjects: string[];
+            /**
+             * Messageid
+             * @default
+             */
+            messageId: string;
+            /**
+             * Savedurl
+             * @description The item in this library's CMS when a librarian saved the card.
+             */
+            savedUrl?: string | null;
         };
         /** ResourcePageData */
         ResourcePageData: {
@@ -714,6 +744,16 @@ export interface components {
              * @default []
              */
             history: string[];
+            /**
+             * Messageid
+             * @default
+             */
+            messageId: string;
+            /**
+             * Savedurl
+             * @description The item in this library's CMS when a librarian saved the card.
+             */
+            savedUrl?: string | null;
         };
         /**
          * ResourcePageResponse
@@ -1513,6 +1553,52 @@ export interface operations {
         };
     };
     resources_of_subscriptions_api_imls_v2_resources_subscribed_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelResourcesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The node runs without a database (no DATABASE_URL) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "This node runs without a database"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resources_saved_api_imls_v2_resources_saved_get: {
         parameters: {
             query?: {
                 page?: number;

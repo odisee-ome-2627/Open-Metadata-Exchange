@@ -32,6 +32,12 @@ export function isHttpError(error: unknown): error is ApiError & { kind: 'http';
   return error instanceof ApiError && error.kind === 'http';
 }
 
+const NO_DATABASE = 503;
+
+export function isNoDatabase(error: unknown): boolean {
+  return isHttpError(error) && error.status === NO_DATABASE;
+}
+
 export function isServerError(error: unknown): error is ApiError & { kind: 'http'; status: number } {
   return isHttpError(error) && error.status >= FIRST_SERVER_ERROR;
 }
