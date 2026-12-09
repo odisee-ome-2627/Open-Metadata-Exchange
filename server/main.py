@@ -300,6 +300,19 @@ SAVE_RESPONSES = {
 }
 
 
+async def post_to_save(name: str, card_id: int) -> Post:
+    try:
+        return await asyncio.to_thread(ome_node.get_post, name, card_id)
+    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
+        raise HTTPException(
+            404, detail=f"Card {card_id} not found in {name}"
+        ) from error
+    except ValidationError as error:  # an article from a peer this node cannot read
+        raise HTTPException(
+            422, detail="This card cannot be read by this node"
+        ) from error
+
+
 @app.post("/api/channel/{name}/save", responses=SAVE_RESPONSES)
 async def save_card(
     name: str,
@@ -318,16 +331,7 @@ async def save_card(
     """
     if not can_save(plugin):
         raise HTTPException(501, detail="This plugin cannot save cards")
-    try:
-        post = await asyncio.to_thread(ome_node.get_post, name, card.id)
-    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
-        raise HTTPException(
-            404, detail=f"Card {card.id} not found in {name}"
-        ) from error
-    except ValidationError as error:  # an article from a peer this node cannot read
-        raise HTTPException(
-            422, detail="This card cannot be read by this node"
-        ) from error
+    post = await post_to_save(name, card.id)
     # A post without a Message-ID cannot be in the table.
     if pool is not None and post.message_id:
         async with pool.connection() as conn:
