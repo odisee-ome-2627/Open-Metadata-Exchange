@@ -14,6 +14,7 @@
 
 # import json
 import os
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from email import message_from_string
@@ -208,6 +209,10 @@ def get_last_n_posts(channel: str, num: int = 3) -> Iterator[Post]:
                 continue
             found += 1
             yield post
+
+
+def get_all_posts(channel: str) -> Iterator[Post]:
+    return get_last_n_posts(channel, sys.maxsize)
 
 
 if __name__ == "__main__":

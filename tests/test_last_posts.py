@@ -63,3 +63,7 @@ def test_another_error_of_the_server_is_not_skipped(
     monkeypatch.setattr(FakeNntp, "failure", NNTPTemporaryError(403, "Internal fault"))
     with pytest.raises(NNTPTemporaryError):
         list(ome_node.get_last_n_posts("ome.test", 3))
+
+
+def test_all_posts_reads_every_article_down_to_the_first() -> None:
+    assert [post.id for post in ome_node.get_all_posts("ome.test")] == [5, 3, 2, 1]

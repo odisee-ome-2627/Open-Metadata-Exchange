@@ -1,5 +1,6 @@
+import sys
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
 import pytest
@@ -60,6 +61,9 @@ def three_channels(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
     monkeypatch.setattr(utils, "get_channels_on_this_node", channels_on_this_node)
     monkeypatch.setattr(utils, "get_last_n_posts", last_posts)
+    monkeypatch.setattr(
+        utils, "get_all_posts", lambda slug: utils.get_last_n_posts(slug, sys.maxsize)
+    )
     monkeypatch.setattr(utils, "channel_summary", summary)
     monkeypatch.setattr(utils.site_plugin, "newsgroups", dict.fromkeys(CARDS, ""))
     return reads
@@ -201,8 +205,26 @@ def test_without_a_query_it_reads_only_a_page_and_counts_every_card(
     }
 
 
-def test_a_query_reads_the_newest_cards_up_to_the_search_depth(
+def test_a_query_reads_every_card_of_every_channel(
     three_channels: list[int],
 ) -> None:
     search({"f.search": "python"})
-    assert three_channels == [utils.SEARCH_DEPTH] * len(CARDS)
+    assert three_channels == [sys.maxsize] * len(CARDS)
+
+
+def test_a_query_finds_a_card_behind_many_newer_cards(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    oldest = datetime(2020, 1, 1, tzinfo=UTC)
+    newer = [
+        a_post("ome.openstax", number, ("Chemistry", "Atoms.", 1)).model_copy(
+            update={"date": oldest + timedelta(days=number)}
+        )
+        for number in range(2, 151)
+    ]
+    only_match = a_post("ome.openstax", 1, ("Rare Python", "Snakes.", 1))
+    every_card = [*reversed(newer), only_match.model_copy(update={"date": oldest})]
+    monkeypatch.setattr(utils, "get_all_posts", lambda _slug: every_card)
+    resources = search({"f.search": "rare", "channel": "ome.openstax"})
+    assert titles(resources) == ["Rare Python"]
+    assert resources["pagination"]["count"] == 1

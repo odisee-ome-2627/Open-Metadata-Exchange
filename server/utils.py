@@ -6,7 +6,7 @@ from operator import attrgetter
 from pydantic import ValidationError
 
 from server.get_ome_plugins import get_ome_plugins
-from server.ome_node import channel_summary, get_last_n_posts
+from server.ome_node import channel_summary, get_all_posts, get_last_n_posts
 from server.ome_node import channels as channels_on_inn
 from server.ome_node import plugin as site_plugin
 from server.plugins.ome_plugin import EducationResource, OMEPlugin
@@ -344,7 +344,6 @@ def get_channel_resources(
     )
 
 
-SEARCH_DEPTH = 100
 DEFAULT_PER_PAGE = 30
 
 
@@ -375,8 +374,8 @@ def search_resources(
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = channel_plugin.logo
         if words:
-            newest = dated(get_last_n_posts(slug, SEARCH_DEPTH), slug)
-            found[slug] = [post for post in newest if matches(post, words)]
+            every_card = dated(get_all_posts(slug), slug)
+            found[slug] = [post for post in every_card if matches(post, words)]
             counts[slug] = len(found[slug])
         else:
             found[slug] = dated(get_last_n_posts(slug, per_page), slug)
