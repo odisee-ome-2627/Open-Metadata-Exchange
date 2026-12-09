@@ -264,6 +264,7 @@ class ClientWithoutReadableDates:
 def test_an_article_without_a_readable_date_is_found_with_the_date_of_the_node(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    ome_node.post_cache.clear()
     monkeypatch.setattr(ome_node, "ClientContextManager", ClientWithoutReadableDates)
     monkeypatch.setattr(utils, "get_all_posts", ome_node.get_all_posts)
     before = datetime.now(tz=UTC)
