@@ -495,10 +495,9 @@ async def resources_of_subscriptions(
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> ChannelResourcesResponse:
-    """The newest cards of the channels this library subscribes to (#431).
+    """The newest cards of the channels this library subscribes to.
 
-    It never writes into the CMS: a card goes there only when the librarian saves
-    it (ADR 0011 §12).
+    It never writes into the CMS: a card goes there only when the librarian saves it.
     """
     pool = require_db(pool)
     async with pool.connection() as conn:

@@ -1,5 +1,5 @@
 """
-The newest cards of the channels a library subscribes to (#431).
+The newest cards of the channels a library subscribes to.
 
 INN is a fake that knows a few channels. The route tests need a PostgreSQL, see
 ``OME_DATABASE_URL`` and ``test_card_mapping.py``.

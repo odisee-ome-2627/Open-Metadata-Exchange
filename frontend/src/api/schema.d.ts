@@ -317,10 +317,9 @@ export interface paths {
         };
         /**
          * Resources Of Subscriptions
-         * @description The newest cards of the channels this library subscribes to (#431).
+         * @description The newest cards of the channels this library subscribes to.
          *
-         *     It never writes into the CMS: a card goes there only when the librarian saves
-         *     it (ADR 0011 §12).
+         *     It never writes into the CMS: a card goes there only when the librarian saves it.
          */
         get: operations["resources_of_subscriptions_api_imls_v2_resources_subscribed_get"];
         put?: never;
