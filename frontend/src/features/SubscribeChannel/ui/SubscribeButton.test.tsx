@@ -42,6 +42,7 @@ test('a subscribed channel says so, and the button unsubscribes', async () => {
   const setSubscribed = inState({ kind: 'idle' }, true);
   const button = screen.getByRole('button', { name: 'Subscribed to OpenStax, press to unsubscribe' });
   expect(button.textContent).toBe('Subscribed');
+  expect(button.className).toMatch(/MuiButton-contained/);
   await userEvent.click(button);
   expect(setSubscribed).toHaveBeenCalledWith(false);
 });

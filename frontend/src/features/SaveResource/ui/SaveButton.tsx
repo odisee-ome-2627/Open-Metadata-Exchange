@@ -6,7 +6,7 @@ import { visuallyHidden } from '@mui/utils';
 import { useEffect, useRef, type Ref } from 'react';
 import { useIsNodeChannel } from '@/entities/channel';
 import type { Resource } from '@/entities/resource';
-import { Button } from '@/shared/ui';
+import { Button, DoneLabel } from '@/shared/ui';
 import { useSaveResource } from '../api/useSaveResource';
 import type { SaveState } from '../model/saveState';
 
@@ -22,15 +22,9 @@ interface SavedProps {
 }
 
 function Saved({ cmsUrl, ref }: SavedProps) {
-  if (!cmsUrl) {
-    return (
-      <Button ref={ref as Ref<HTMLButtonElement>} done aria-disabled>
-        Saved
-      </Button>
-    );
-  }
+  if (!cmsUrl) return <DoneLabel ref={ref}>Saved</DoneLabel>;
   return (
-    <Button ref={ref as Ref<HTMLButtonElement>} done href={cmsUrl} target="_blank" rel="noopener">
+    <Button ref={ref} done href={cmsUrl} target="_blank" rel="noopener">
       Saved
       <Box component="span" sx={visuallyHidden}>
         , open it in your library (new tab)
