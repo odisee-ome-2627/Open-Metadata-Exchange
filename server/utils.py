@@ -557,6 +557,60 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     )
 
 
+def readable_posts(channel: str) -> list[Post]:
+    try:
+        return dated(get_all_posts(channel), channel)
+    except ChannelNotFoundError:
+        return []
+
+
+def subscribed_resources(
+    subscriptions: list[Subscription], *, page: int, per_page: int
+) -> ChannelResourcesResponse:
+    """The newest cards of the channels this library follows.
+
+    It shows the whole channel, not only the cards since the subscription: a
+    channel followed a minute ago must already show its cards on Home. A channel
+    that is gone from INN gives no cards, and the own channel never shows.
+    """
+    own = set(site_plugin.newsgroups)
+    known = {slug: (description, p) for slug, description, p in get_channels()}
+    posts: list[Post] = []
+    logos: dict[str, str | None] = {}
+    channel_filter = []
+    for subscription in subscriptions:
+        channel = subscription.channel
+        if channel in own:
+            continue
+        description, channel_plugin = known.get(channel, (channel, None))
+        logos[channel] = channel_plugin.logo if channel_plugin else None
+        found = readable_posts(channel)
+        posts.extend(found)
+        channel_filter.append(
+            FilterItem(
+                name=description,
+                slug=channel,
+                isSelected=False,
+                numResources=len(found),
+                level=0,
+                icons=[channel_plugin.logo] if channel_plugin else [],
+            )
+        )
+    return resources_response(
+        sorted_posts(posts, "newest"),
+        ResourcesPage(sort="newest", page=page, per_page=per_page, total=len(posts)),
+        logos,
+        [
+            Filter(name="Channel", keyword="channel", items=channel_filter),
+            Filter(
+                name="Subject",
+                keyword=SUBJECT_FILTER,
+                items=subject_filter(posts, []),
+            ),
+        ],
+    )
+
+
 @dataclass(frozen=True)
 class ResourcesPage:
     sort: SearchSort

@@ -56,6 +56,7 @@ from server.utils import (
     post_to_page,
     search_resources,
     subscribed_collections,
+    subscribed_resources,
 )
 
 unused = httpx2
@@ -473,6 +474,28 @@ def get_resources(
         except ome_node.ChannelNotFoundError as error:
             raise channel_not_found(params.tenant) from error
     return search_resources(params)
+
+
+@app.get(
+    "/api/imls/v2/resources/subscribed",
+    responses={503: SUBSCRIBE_RESPONSES[503]},
+)
+async def resources_of_subscriptions(
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> ChannelResourcesResponse:
+    """The newest cards of the channels this library subscribes to (#431).
+
+    It never writes into the CMS: a card goes there only when the librarian saves
+    it (ADR 0011 §12).
+    """
+    pool = require_db(pool)
+    async with pool.connection() as conn:
+        found = await subscriptions.all_subscriptions(conn)
+    return await asyncio.to_thread(
+        subscribed_resources, found, page=page, per_page=per_page
+    )
 
 
 @app.get(
