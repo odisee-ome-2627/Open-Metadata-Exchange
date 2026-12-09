@@ -177,6 +177,14 @@ SUBSCRIBE_RESPONSES = {
 }
 
 
+async def subscribed_channels(pool: AsyncConnectionPool | None) -> frozenset[str]:
+    if pool is None:  # without a database, nothing is subscribed
+        return frozenset()
+    async with pool.connection() as conn:
+        found = await subscriptions.all_subscriptions(conn)
+    return frozenset(subscription.channel for subscription in found)
+
+
 def require_db(pool: AsyncConnectionPool | None) -> AsyncConnectionPool:
     """The pool, or 503 for a route that cannot work without the node database."""
     if pool is None:
@@ -367,10 +375,12 @@ async def browse(
     return browse_results(sortby, per_page)
 
 
-# def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 @app.get("/api/imls/v2/explore-oer-exchange/")
-def explore_oer_exchange(_request: Request) -> ExploreSummary:
-    return explore_summary()
+async def explore_oer_exchange(
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> ExploreSummary:
+    subscribed = await subscribed_channels(pool)
+    return await asyncio.to_thread(explore_summary, subscribed)
 
 
 @app.get("/api/imls/v2/collections/subscribed")

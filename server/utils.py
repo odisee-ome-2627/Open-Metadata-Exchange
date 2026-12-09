@@ -115,7 +115,9 @@ def most_common_subjects(counts: dict[str, int]) -> list[str]:
     return sorted(counts, key=lambda subject: (-counts[subject], subject.casefold()))
 
 
-def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
+def get_active_channels(
+    num: int = -1, subscribed: frozenset[str] = frozenset()
+) -> list[ChannelSummaryData]:
     """The `num` most recently active channels on this node, or all with -1."""
     channels = []
     for slug, description, plugin in get_channels_on_this_node():
@@ -130,6 +132,7 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
             logo=plugin.logo if plugin else None,
             library=plugin.site_name if plugin else "",
             subjects=most_common_subjects(subject_counts(posts)),
+            subscribed=slug in subscribed,
             numCollections=summary.estimated_total_articles,
             lastModified=latest_post.date
             if latest_post
@@ -142,12 +145,12 @@ def get_active_channels(num: int = -1) -> list[ChannelSummaryData]:
     return newest_first[:num]
 
 
-def explore_summary() -> ExploreSummary:
+def explore_summary(subscribed: frozenset[str] = frozenset()) -> ExploreSummary:
     plugin = site_plugin
     resources = ExploreSection(type="Collections", name="All shared resources", data=[])
     channels = ExploreSection(type="Microsites", name="By Channels", data=[])
 
-    channels.data.extend(get_active_channels())
+    channels.data.extend(get_active_channels(subscribed=subscribed))
 
     return ExploreSummary(
         clientInfo=ClientInfo(
