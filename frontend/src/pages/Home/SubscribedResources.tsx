@@ -1,5 +1,6 @@
 import Stack from '@mui/material/Stack';
 import { loadErrorMessage } from '@/api';
+import { resourceCount } from '@/entities/channel';
 import type { Resource } from '@/entities/resource';
 import {
   isNewSince,
@@ -8,7 +9,7 @@ import {
   useSubscribedResources,
   useSubscriptions,
 } from '@/features/SubscribeChannel';
-import { routes } from '@/shared/config/routes';
+import { routes, searchPath } from '@/shared/config/routes';
 import { usePreviousVisit } from '@/shared/lib';
 import { AppLink, EmptyState, ErrorState, LoadingRows } from '@/shared/ui';
 import { ResourceList } from '@/widgets/ResourceList';
@@ -72,6 +73,11 @@ export function SubscribedResources({ rows }: { rows: number }) {
         />
       )}
       <ResourceList result={resources.data} titleAs="h3" isNew={isNew} />
+      {resources.data.total > resources.data.resources.length && (
+        <AppLink to={searchPath({ channels: subscriptions.data.map(({ slug }) => slug) })}>
+          See all {resourceCount(resources.data.total)}
+        </AppLink>
+      )}
     </Stack>
   );
 }

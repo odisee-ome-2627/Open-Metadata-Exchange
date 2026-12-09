@@ -90,3 +90,17 @@ test('a node without a database says subscriptions are off, with no retry', () =
   expect(screen.getByText('Subscriptions are off on this node')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
 });
+
+test('more resources than fit lead to Search with every subscribed channel as filter', () => {
+  answering({ data: subscribedOn9th }, { data: resultOf([python, biology], 40) });
+  renderSection();
+  expect(screen.getByRole('link', { name: 'See all 40 resources' }).getAttribute('href')).toBe(
+    '/search?channel=ome.openstax&channel=ome.oapen_books',
+  );
+});
+
+test('when every resource fits, there is no link to see more', () => {
+  answering({ data: subscribedOn9th }, { data: resultOf([python, biology]) });
+  renderSection();
+  expect(screen.queryByRole('link', { name: /^See all/ })).toBeNull();
+});
