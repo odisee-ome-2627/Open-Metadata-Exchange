@@ -32,8 +32,20 @@ test('the next session compares with the start of the one before', () => {
   });
 });
 
-test('a stored value that is not a date counts as a first visit', () => {
+test('a stored value that is not a date is unknown, so nothing is marked new', () => {
   const local = memoryStorage();
   local.setItem('ome:last-visit', 'yesterday');
-  expect(previousVisit({ local, session: memoryStorage() }, tenth)).toEqual({ kind: 'first' });
+  expect(previousVisit({ local, session: memoryStorage() }, tenth)).toEqual({ kind: 'unknown' });
+});
+
+test('when the last visit cannot be stored, the tab keeps nothing and the next read tries again', () => {
+  const full = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('QuotaExceededError');
+    },
+  };
+  const session = memoryStorage();
+  expect(() => previousVisit({ local: full, session }, tenth)).toThrow('QuotaExceededError');
+  expect(session.getItem('ome:previous-visit')).toBeNull();
 });

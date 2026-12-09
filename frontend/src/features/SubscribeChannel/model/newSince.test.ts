@@ -19,3 +19,8 @@ test('a resource is new only when it came after the previous visit', () => {
 test('without a known previous visit nothing is marked new', () => {
   expect(isNewSince('2026-12-10T10:00:00Z', SUBSCRIBED, { kind: 'unknown' })).toBe(false);
 });
+
+test('a date that cannot be read is never new', () => {
+  expect(isNewSince('not a date', SUBSCRIBED, { kind: 'first' })).toBe(false);
+  expect(isNewSince('2026-12-10T10:00:00Z', 'not a date', { kind: 'first' })).toBe(false);
+});

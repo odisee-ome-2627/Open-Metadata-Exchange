@@ -1,1 +1,0 @@
-export { SubscribedResources } from './SubscribedResources';
