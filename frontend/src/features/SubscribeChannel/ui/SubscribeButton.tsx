@@ -1,6 +1,7 @@
 import Check from '@mui/icons-material/Check';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { visuallyHidden } from '@mui/utils';
 import { displayName, useIsNodeChannel, type Channel } from '@/entities/channel';
 import { Button } from '@/shared/ui';
 import { useSubscribe } from '../api/subscriptions';
@@ -14,6 +15,7 @@ export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | '
   if (nodeChannel) return null;
 
   const { subscribed } = channel;
+  const name = displayName(channel);
   const pending = state.kind === 'pending';
   return (
     <Stack spacing={1} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
@@ -23,12 +25,12 @@ export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | '
         onClick={pending ? undefined : () => setSubscribed(!subscribed)}
         // Use aria-disabled and not disabled, because a disabled button loses the keyboard focus while the request runs
         aria-disabled={pending}
-        aria-label={buttonName(subscribed, state, displayName(channel))}
+        aria-label={buttonName(subscribed, state, name)}
       >
         {buttonText(subscribed, state)}
       </Button>
-      <Typography role="status" variant="body2" color="text.secondary" sx={messageSx}>
-        {state.kind === 'done' ? doneMessage(state.subscribed) : ''}
+      <Typography role="status" sx={visuallyHidden}>
+        {state.kind === 'done' ? doneMessage(state.subscribed, name) : ''}
       </Typography>
       {state.kind === 'failed' && (
         <Typography role="alert" variant="body2" color="error" sx={messageSx}>

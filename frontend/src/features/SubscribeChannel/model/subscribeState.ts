@@ -36,6 +36,6 @@ export function buttonName(subscribed: boolean, state: SubscribeState, channelNa
   return subscribed ? `Subscribed to ${channelName}, press to unsubscribe` : `Subscribe to ${channelName}`;
 }
 
-export function doneMessage(subscribed: boolean): string {
-  return subscribed ? 'Subscribed. Its new resources show on your home page.' : 'Unsubscribed.';
+export function doneMessage(subscribed: boolean, channelName: string): string {
+  return subscribed ? `Subscribed to ${channelName}.` : `Unsubscribed from ${channelName}.`;
 }

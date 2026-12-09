@@ -17,7 +17,8 @@ test('without the channels of the node no row is called gone', () => {
   ]);
 });
 
-test('the summary gives the count and says nothing is imported', () => {
+test('the summary gives the count', () => {
   expect(subscribedSummary(0)).toBe('Your library subscribes to no channels.');
-  expect(subscribedSummary(1)).toMatch(/^Your library subscribes to 1 channel\. .*Nothing goes into your library/);
+  expect(subscribedSummary(1)).toBe('Your library subscribes to 1 channel.');
+  expect(subscribedSummary(2)).toBe('Your library subscribes to 2 channels.');
 });

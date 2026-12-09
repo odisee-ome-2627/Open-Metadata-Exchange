@@ -55,9 +55,11 @@ test('while it waits the button says so, cannot be pressed again and keeps the f
   expect(document.activeElement).toBe(button);
 });
 
-test('after subscribing a status says where the resources show', () => {
+test('after subscribing only a screen reader hears it, by the name of the channel', () => {
   inState({ kind: 'done', subscribed: true }, true);
-  expect(screen.getByRole('status').textContent).toBe('Subscribed. Its new resources show on your home page.');
+  const status = screen.getByRole('status');
+  expect(status.textContent).toBe('Subscribed to OpenStax.');
+  expect(getComputedStyle(status).position).toBe('absolute');
 });
 
 test('a failure is an alert of its own and the button stays, to try again', () => {

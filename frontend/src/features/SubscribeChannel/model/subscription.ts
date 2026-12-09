@@ -24,5 +24,5 @@ export function subscribedRows(subscriptions: Subscription[], onNode: Channel[] 
 
 export function subscribedSummary(count: number): string {
   if (count === 0) return 'Your library subscribes to no channels.';
-  return `Your library subscribes to ${channelCount(count)}. Their newest resources show on your home page. Nothing goes into your library until you save it.`;
+  return `Your library subscribes to ${channelCount(count)}.`;
 }

@@ -38,9 +38,9 @@ describe('the button', () => {
     expect(buttonName(false, { kind: 'pending', subscribing: true }, 'OpenStax')).toBe('Subscribing… OpenStax');
   });
 
-  test('after a subscribe it says where the resources show, and never that they are imported', () => {
-    expect(doneMessage(true)).toBe('Subscribed. Its new resources show on your home page.');
-    expect(doneMessage(false)).toBe('Unsubscribed.');
+  test('after a change it names the channel, for a screen reader', () => {
+    expect(doneMessage(true, 'OpenStax')).toBe('Subscribed to OpenStax.');
+    expect(doneMessage(false, 'OpenStax')).toBe('Unsubscribed from OpenStax.');
   });
 });
 
