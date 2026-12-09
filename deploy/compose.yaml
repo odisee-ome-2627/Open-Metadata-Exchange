@@ -2,7 +2,7 @@
 # For development (build from source, code mounted) use docker-compose.yml in the repository root.
 #
 # How to install a node: INSTALL.md. In short: copy this file to a folder on the server, write
-# config.json next to it, let only your peers reach port 119 (FIREWALL.md). Then, in that folder:
+# config.json next to it, let only your peers reach port 119 (step 4). Then, in that folder:
 #   docker compose up -d
 # Update to the latest release:
 #   docker compose pull && docker compose up -d

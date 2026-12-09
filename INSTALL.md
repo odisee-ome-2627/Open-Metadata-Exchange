@@ -1,10 +1,19 @@
 # Install an OME node
 
 This guide installs one OME node on a Linux server, from an empty server to the first peer.
-Every step says what you do, the commands, and what you should see.
+Every step says what you do, the commands to paste, and what you should see. Replace the words
+in CAPITALS by your own values, such as `YOUR_DNS_NAME`.
 
-It uses [`deploy/compose.yaml`](deploy/compose.yaml): the node runs from the published images,
-so the server needs no source code and builds nothing. To work on the code of OME, see
+A node runs three containers:
+
+| Container | What it does | Reached by |
+|---|---|---|
+| `nntp-server` | INN: stores the metadata as articles and exchanges them with your peers | Your peers, on port 119 |
+| `fastapi-server` | The API: reads and posts articles in INN | The website only, inside the server |
+| `imls-react` | The website | Your library's network, on port 80 |
+
+The guide uses [`deploy/compose.yaml`](deploy/compose.yaml): the node runs from the published
+images, so the server needs no source code and builds nothing. To work on the code of OME, see
 [README.md](README.md) instead (`docker-compose.yml` in the root is for development only).
 
 Other platforms (Kubernetes, a NAS) and tools (Ansible, OpenTofu, cloud-init) are in
@@ -13,7 +22,7 @@ Other platforms (Kubernetes, a NAS) and tools (Ansible, OpenTofu, cloud-init) ar
 ## 0. What you need
 
 1. **A Linux server** with:
-   - Debian 13 or Ubuntu 24.04 or later. We test on Debian 13.
+   - Debian 13, or Ubuntu 24.04 or later. This guide is tested on Debian 13 and Ubuntu.
    - An x86-64 (amd64) processor. The images do not exist for ARM yet.
    - At least 2 GB of memory and 20 GB of disk.
    - A user that can run `sudo`.
@@ -49,8 +58,9 @@ Other platforms (Kubernetes, a NAS) and tools (Ansible, OpenTofu, cloud-init) ar
 Install Docker Engine and its Compose plugin from Docker's own package repository. The Docker
 packages of Debian and Ubuntu (`docker.io`) can be too old for `compose.yaml`.
 
-These commands are for **Debian**. On Ubuntu, replace `debian` by `ubuntu` in both URLs, or
-follow [Docker's guide for Ubuntu](https://docs.docker.com/engine/install/ubuntu/).
+Paste the block for your system. To check which one you have: `grep PRETTY_NAME /etc/os-release`.
+
+**Debian:**
 
 ```shell
 sudo apt-get update
@@ -69,6 +79,27 @@ sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
+**Ubuntu:**
+
+```shell
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl openssl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources > /dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+```
+
+Another system? Follow [Docker's install guide](https://docs.docker.com/engine/install/).
+
 Check it:
 
 ```shell
@@ -76,7 +107,8 @@ sudo docker run --rm hello-world
 sudo docker compose version
 ```
 
-You should see `Hello from Docker!` and `Docker Compose version v2.` followed by a number.
+You should see `Hello from Docker!`, and `Docker Compose version` followed by a version number,
+such as `v5.8.1`.
 
 This guide runs every `docker` command with `sudo`. You could add your user to the `docker`
 group instead, but that group gives the same power as root on the server.
@@ -104,8 +136,9 @@ You should see `compose.yaml`. The node needs no other file from the repository.
 `config.json` holds the settings of your node and the passwords with which the API logs in to
 INN. Docker gives it to the containers when they start; it is never part of an image.
 
-Set the name of your organisation and the DNS name of your node (from step 0), then write the file.
-The passwords are generated on the server; you never need to type them.
+Replace the example name of your organisation and the DNS name of your node (from step 0) in the
+second and third line, then paste the whole block. The passwords are generated on the server; you never need to
+type them.
 
 ```shell
 cd /opt/ome
@@ -136,7 +169,8 @@ sudo chmod 600 config.json
 - `nntp_debug_user` lets you read the articles with a newsreader, to look for problems.
 - Without a CMS, leave out `cms_plugin`. To connect a CMS, see [Reference: the config file](#reference-the-config-file).
 
-`chmod 600` lets only root read the file, because it holds the passwords.
+`chmod 600` lets only root read the file, because it holds the passwords. For the same reason,
+never paste `config.json` in an e-mail, a chat or an issue.
 
 Check it:
 
@@ -153,15 +187,103 @@ Peering has no password: INN accepts articles from every address in its list of 
 119 must be open for your peers, and closed for everyone else.
 
 **Your firewall alone does not do that.** Docker opens the published ports of a container itself,
-past UFW and firewalld: `ufw deny 119` has no effect. So the node needs one small extra rule.
+past UFW and firewalld: `ufw deny 119` has no effect. So the node gets one small extra rule, an
+nftables table `ome_nntp`, loaded at every boot before Docker. Why this works, and the special
+cases, are in [FIREWALL.md](FIREWALL.md).
 
-1. **At your cloud provider** (if it has a firewall for the server): allow port 119 only from
-   the IPv4 addresses of your peers. Without peers yet, keep it closed.
-2. **Behind a router** (in your own building): forward port 119 of the router to port 119 of the
-   server.
-3. **On the server:** follow [FIREWALL.md](FIREWALL.md). It adds an nftables rule that lets only
-   your peers through, and that is loaded at every boot before Docker. Without peers yet, it
-   closes port 119 for everyone. Step 7 adds your peers.
+Do all four parts now, also without peers: then port 119 is closed for everyone, and step 7
+opens it for your peers.
+
+1. **Outside the server:**
+   - At a cloud provider with a firewall for the server: do not open port 119 yet. Step 7 opens
+     it for your peers.
+   - Behind a router (in your own building): forward port 119 of the router to port 119 of the
+     server. Read "Behind a router with NAT" in [FIREWALL.md](FIREWALL.md) first.
+
+2. **Check that nftables is installed:**
+
+   ```shell
+   sudo nft --version
+   ```
+
+   You should see `nftables v1.` followed by a number. Command not found? Install it with
+   `sudo apt-get install -y nftables`. Do not enable the `nftables` service: it would remove the
+   rules of Docker (see [FIREWALL.md](FIREWALL.md)).
+
+3. **Write the rule.** Paste the whole block:
+
+   ```shell
+   sudo mkdir -p /etc/nftables
+   sudo tee /etc/nftables/ome-nntp-peers.nft > /dev/null <<'EOF'
+   #!/usr/sbin/nft -f
+   # Only the NNTP peers may reach port 119 of the NNTP container. See FIREWALL.md.
+
+   # Replace the whole table in one step: create it if needed, delete it, add it again.
+   table inet ome_nntp
+   delete table inet ome_nntp
+
+   table inet ome_nntp {
+       set peers {
+           type ipv4_addr
+       }
+
+       chain forward {
+           # Before Docker (priority 0) and firewalld (priority +10).
+           type filter hook forward priority filter - 5; policy accept;
+
+           # Connections from a published port (DNAT) to NNTP (port 119 in the container).
+           ct status dnat tcp dport 119 ip saddr != @peers reject with tcp reset
+           ct status dnat tcp dport 119 meta nfproto ipv6 reject with tcp reset
+       }
+   }
+   EOF
+   sudo nft -c -f /etc/nftables/ome-nntp-peers.nft
+   ```
+
+   The set `peers` is still empty: step 7 adds your peers to it. The last command checks the
+   file. No output means it is valid.
+
+4. **Load the rule at every boot, before Docker.** Paste the whole block:
+
+   ```shell
+   sudo tee /etc/systemd/system/ome-nntp-firewall.service > /dev/null <<'EOF'
+   [Unit]
+   Description=OME: only the NNTP peers may reach port 119 (nftables table ome_nntp)
+   After=firewalld.service ufw.service
+   Before=docker.service
+
+   [Service]
+   Type=oneshot
+   RemainAfterExit=yes
+   ExecStart=/usr/sbin/nft -f /etc/nftables/ome-nntp-peers.nft
+   ExecReload=/usr/sbin/nft -f /etc/nftables/ome-nntp-peers.nft
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   sudo mkdir -p /etc/systemd/system/docker.service.d
+   sudo tee /etc/systemd/system/docker.service.d/ome-nntp-firewall.conf > /dev/null <<'EOF'
+   [Unit]
+   Requires=ome-nntp-firewall.service
+   After=ome-nntp-firewall.service
+   EOF
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now ome-nntp-firewall
+   sudo systemctl restart docker
+   ```
+
+   The first file loads the rule at boot. The second makes Docker wait for it: if the rule cannot
+   be loaded, Docker does not start either, so port 119 is never open without the rule.
+
+Check it:
+
+```shell
+sudo systemctl is-active ome-nntp-firewall
+sudo nft list table inet ome_nntp
+```
+
+You should see `active`, and then the table `ome_nntp` with the set `peers`. `ufw status` does not
+show this rule: it is in its own table.
 
 ## 5. Start the node
 
@@ -176,24 +298,29 @@ The node runs the latest release (`stable`), see [Update the node](#update-the-n
 Check it:
 
 ```shell
-sudo docker compose ps
+sudo docker compose ps --format "table {{.Service}}\t{{.Status}}"
 ```
 
-You should see three containers, all `Up`, and `nntp-server` with `(healthy)`. The API waits
+You should see the three containers, all `Up`, and `nntp-server` with `(healthy)`. The API waits
 until INN is healthy, so it can take half a minute before all three are up.
 
 The containers start again by themselves after a reboot or a crash (`restart: unless-stopped`).
 
-**A container keeps restarting?** Look at its log:
+**`up -d` says `dependency failed to start`, or a container keeps restarting?** Look at the log
+of INN first, then of the API:
 
 ```shell
-sudo docker compose logs nntp-server
-sudo docker compose logs fastapi-server
+sudo docker compose logs nntp-server --tail 20
+sudo docker compose logs fastapi-server --tail 20
 ```
 
-When a value in `config.json` is wrong, the log starts with `config.json has a problem, so this
-node does not start:`, followed by the field and what it expects. Fix `config.json` and start the
-node again with `sudo docker compose up -d --force-recreate`.
+When a value in `config.json` is wrong, the log says `config.json has a problem, so this node
+does not start:`, followed by the field and what it expects. Fix it:
+
+1. Open the file: `sudo nano /opt/ome/config.json`
+2. Fix the field the message names.
+3. Save with Ctrl+O and Enter, close with Ctrl+X.
+4. Start the node again: `sudo docker compose up -d --force-recreate`
 
 ## 6. Check the node
 
@@ -201,38 +328,44 @@ node again with `sudo docker compose up -d --force-recreate`.
 
    ```shell
    curl -s -o /dev/null -w "%{http_code}\n" http://localhost/imls/
-   curl -s http://localhost/api/list
+   curl -s http://localhost/api/list; echo
    ```
 
-   You should see `200`, and a list of newsgroups between `[` and `]` (empty on a new node).
+   You should see `200`, and then a list of newsgroups between `[` and `]`, with at least
+   `local.general` and `local.test`: INN makes those two itself.
 
-2. **The firewall rule is loaded:**
+2. **Port 119 is closed for strangers.** Test from a computer **outside** your server that is not
+   one of your peers, such as your own laptop.
+
+   On Linux or macOS:
 
    ```shell
-   sudo nft list table inet ome_nntp
+   curl -v --max-time 5 telnet://YOUR_DNS_NAME:119
    ```
 
-   You should see the table with the set `peers`.
+   You should see `Connection refused`. A time-out also means closed: then something else blocks
+   the port first, such as the firewall of your cloud provider.
 
-3. **Port 119 is closed for strangers.** Test from a computer **outside** your server and your
-   network that is not one of your peers (replace the name by your own):
+   On Windows, in PowerShell:
+
+   ```powershell
+   Test-NetConnection YOUR_DNS_NAME -Port 119
+   ```
+
+   You should see `TcpTestSucceeded : False`.
+
+   Do you get through instead (`200 ... InterNetNews ... ready`, or `TcpTestSucceeded : True`)?
+   Then anyone can send articles to your node: check step 4.
+
+3. **Open the website.** It is not open to the internet (step 0). From a computer in your library's
+   network, open `http://SERVER_ADDRESS/imls/`. From anywhere else, use an SSH tunnel:
 
    ```shell
-   curl -v --max-time 5 telnet://ome.acme.example:119
+   ssh -L 8080:localhost:80 YOU@SERVER_ADDRESS
    ```
 
-   You should see `Connection refused`. If you see `200 ... InterNetNews ... ready`, anyone can
-   send articles to your node: check step 4. A time-out means something else blocks the port,
-   such as the firewall of your cloud provider (fine without peers).
-
-4. **Open the website.** It is not open to the internet (step 0). From a computer in your library's
-   network, open `http://<address of the server>/imls/`. From anywhere else, use an SSH tunnel:
-
-   ```shell
-   ssh -L 8080:localhost:80 <you>@<address of the server>
-   ```
-
-   Keep that SSH session open and browse to `http://localhost:8080/imls/`.
+   `YOU` is your user on the server. Keep that SSH session open and browse to
+   `http://localhost:8080/imls/`.
 
 ## 7. Add a peer
 
@@ -245,30 +378,54 @@ first exchange these details with the admin of the peer:
 | The IPv4 address your node connects **from**, if it is not the address behind your DNS name | Their address, if it is not the one behind their DNS name |
 | Your port for peers, if it is not 119 | Their port, if it is not 119 |
 
-On a cloud server, the address behind your DNS name is almost always the one your node connects
-from. Not sure? Run `curl -4 -s https://ifconfig.me` on the server and compare it with
-`getent hosts ome.acme.example`.
+Which address does your node connect from?
 
-Then, on your server:
+- **Over the internet** (the usual case): on a cloud server, almost always the address behind
+  your DNS name. To be sure, compare `curl -4 -s https://ifconfig.me; echo` with
+  `getent hosts YOUR_DNS_NAME` on the server.
+- **In the same network as the peer** (two servers of one organisation): the internal address of
+  the server, from `hostname -I`.
 
-1. **Add the peer to `config.json`.** Open it with `sudo nano /opt/ome/config.json` and put the
-   peer between the `[` and `]` of `peers`:
+Then, on your server. `PEER_DNS_NAME` and `PEER_IP` are the DNS name and the IPv4 address of your
+peer.
 
-   ```json
-   "peers": [
-       {
-           "name": "widget",
-           "dns_name": "ome.widget.example"
-       }
-   ],
-   ```
+1. **Add the peer to `config.json`.**
+   1. Open the file: `sudo nano /opt/ome/config.json`
+   2. Replace the line `"peers": [],` by the lines below, with the name and the DNS name of your
+      peer instead of the example:
+
+      ```json
+      "peers": [
+          { "name": "widget", "dns_name": "ome.widget.example" }
+      ],
+      ```
+
+   3. Save with Ctrl+O and Enter, close with Ctrl+X.
 
    `name` is a short name of your choice, in one word (letters, digits, `-`, `_` or `.`). Add
    `"port"` or `"incoming_ip"` only when the peer gave you one, see
-   [Reference: the config file](#reference-the-config-file). Separate two peers with a comma.
+   [Reference: the config file](#reference-the-config-file). For a second peer, put a comma after
+   the `}` of the first one and add the next `{ ... }`.
 
-2. **Let the peer through the firewall:** add its IPv4 address to the rule, see "Change the peers" in
-   [FIREWALL.md](FIREWALL.md), and to the firewall of your cloud provider.
+2. **Let the peer through the firewall.**
+   1. Open the rule: `sudo nano /etc/nftables/ome-nntp-peers.nft`
+   2. Under the line `type ipv4_addr`, add this line, with the address of your peer:
+
+      ```text
+              elements = { PEER_IP }
+      ```
+
+      With two peers: `elements = { PEER_IP, SECOND_PEER_IP }`, with a comma in between.
+      There is only one `elements` line.
+   3. Save with Ctrl+O and Enter, close with Ctrl+X.
+   4. Check the file and load it:
+
+      ```shell
+      sudo nft -c -f /etc/nftables/ome-nntp-peers.nft && sudo systemctl reload ome-nntp-firewall
+      ```
+
+      No output means it worked.
+   5. At a cloud provider: allow port 119 from this address in its firewall too.
 
 3. **Restart the node,** so it reads `config.json` again:
 
@@ -282,15 +439,21 @@ Then, on your server:
 4. **Check the connection both ways.** From your server, connect to the peer:
 
    ```shell
-   curl -v --max-time 5 telnet://ome.widget.example:119
+   curl -v --max-time 5 telnet://PEER_DNS_NAME:119
    ```
 
-   You should see `200 ... InterNetNews ... ready` (stop `curl` with Ctrl+C). Ask the admin of
-   the peer to run the same command towards your node. `Connection refused` means that the
-   firewall of the other side does not let you in yet.
+   Stop `curl` with Ctrl+C. Ask the admin of the peer to run the same command towards your node.
 
-From then on, an article posted on one node reaches the other within a few minutes. When a peer
-cannot be reached, your node keeps its articles for it and sends them later.
+   | You see | Meaning |
+   |---|---|
+   | `200 ... InterNetNews ... ready (transit mode)` | It works: the other node knows you as a peer and accepts your articles |
+   | `200` or `201` with `NNRP`, without `(transit mode)` | You reach the other node, but it does not know you as a peer: check the address you gave (the table above) and its `config.json` |
+   | `Connection refused` | Check the address or name first: is there an OME node at all? Then the firewall of the other side (part 2 on their server) |
+   | A time-out | Something blocks the way, such as the firewall of a cloud provider or a router |
+
+From then on, every article reaches the other node within a few minutes. When a peer cannot be
+reached, your node keeps the articles for it and sends them later. There is no need to post a
+test article: articles are never removed, so it would stay on every node of the network.
 
 ## Update the node
 
@@ -332,73 +495,30 @@ an empty folder is filled at the first start.
 
 ## Other platforms and tools
 
-This guide covers one way: a Linux server with Docker Compose. That is the way we test and
-support. Other ways exist, and we add them to this guide when partners need them.
+This guide covers one way: a Linux server with Docker Compose, the way that is tested. Other ways
+exist; they are added to this guide when partners need them.
 
 | Platform or tool | Status |
 |---|---|
 | **Kubernetes** | Experimental: tested on a local cluster only, the NNTP server only. See [deploy/kubernetes](deploy/kubernetes/README.md). |
 | **NAS, Raspberry Pi** | Not supported yet: the images are for x86-64 only, and most NAS systems have no nftables for step 4. |
 | **Docker Desktop** (Windows, macOS) | For development only, not for a node that peers: see [README.md](README.md). |
-| **Ansible** | We run our own nodes with Ansible. The role is not part of this repository yet. |
-| **OpenTofu** | We create our cloud servers with OpenTofu (server, fixed address, firewall). Not part of this repository yet. |
-| **cloud-init** | We prepare new servers with cloud-init. A block to paste when you create a cloud server is planned. |
+| **Ansible** | The Odisee OME team, which wrote this guide, configures its own nodes with Ansible. Not part of this repository yet. |
+| **OpenTofu** | The Odisee OME team creates its cloud servers with OpenTofu (server, fixed address, firewall). Not part of this repository yet. |
+| **cloud-init** | The Odisee OME team prepares its new servers with cloud-init. A block to paste when you create a cloud server is planned. |
 
-Ansible, OpenTofu and cloud-init are tested on our own nodes. If you would like to use one of
-them, open an issue: we add them for partners who need them.
+Ansible, OpenTofu and cloud-init are tested on the nodes of the Odisee OME team. Would you like to
+use one of them? Open an issue, so they can be added for partners who need them.
 
 ## Next steps
 
-1. **Use the website:** `http://<address of the server>/imls/`, from your library's network
+1. **Use the website:** `http://SERVER_ADDRESS/imls/`, from your library's network
    (step 6).
 2. **Connect your CMS:** set `cms_plugin` in `config.json`, see
    [Reference: the config file](#reference-the-config-file) and [the plugins](server/plugins/README.md).
    A guide per CMS follows.
-3. **Create newsgroups** for your library: see [Create a newsgroup](#create-a-newsgroup).
-
-## Create a newsgroup
-
-A newsgroup reaches every node through a newgroup message that the library signs with its own
-PGP key. Each node creates the group only when it trusts that key for that namespace
-(`libraries` in `config.json`), so nobody can create groups in the name of another library.
-Removing a group is never automatic: a signed `rmgroup` or `checkgroups` only reaches the admin.
-
-Run these commands on the admin's machine, where the private key stays. They need GnuPG (`gpg`)
-and the repository. The key never goes into a container or an image.
-
-1. Make the key of your library, once:
-
-   ```shell
-   KEY="--homedir ~/.ome-key --namespace ome.odisee --name Odisee --mail ome@odisee.example"
-   uv run python -m tools.ome_control $KEY make-key
-   uv run python -m tools.ome_control $KEY fingerprint
-   uv run python -m tools.ome_control $KEY public-key
-   ```
-
-2. Add the namespace, the fingerprint and the public key to `libraries` in the `config.json` of
-   your node, and send them to the admins of the other nodes. Check the fingerprint with them over
-   a second channel (a call, for example). Restart the NNTP container.
-
-3. Create a group: sign the newgroup and hand it to your node, which sends it to its peers.
-
-   ```shell
-   uv run python -m tools.ome_control $KEY newgroup ome.odisee.physics "Odisee: Physics" \
-     | docker compose exec -T -u news nntp-server /usr/lib/news/bin/rnews
-   ```
-
-   Create the group before you post in it: a node refuses an article for a group it does not
-   know yet, and does not accept that article again later.
-
-4. A node that missed a newgroup (it was down, or joined later) gets it when you send the
-   newgroups of your groups again. A node that already has a group changes nothing, so it is
-   safe to send all of them. It brings the groups, not the articles that were posted before.
-
-   ```shell
-   uv run python -m tools.ome_control $KEY resend \
-     "ome.odisee.physics=Odisee: Physics" "ome.odisee.biology=Odisee: Biology" \
-     | docker compose exec -T -u news nntp-server /usr/lib/news/bin/rnews
-   ```
-
+3. **Create newsgroups** for your library: to be documented. How a library signs its newsgroups,
+   and how the other nodes trust its key, is still being decided.
 
 ## Reference: the config file
 
@@ -424,7 +544,7 @@ names the field.
 | innfeed                    | optional                                     | How innfeed retries a peer that cannot be reached. Whole seconds, at least 1; initial not above max, or the NNTP container does not start |
 | innfeed.initial\_reconnect\_time | seconds                                | First wait before a retry, doubled after each failure. Default 30      |
 | innfeed.max\_reconnect\_time | seconds                                    | Longest wait between retries. Default 3600                             |
-| libraries                  | optional list                                | The libraries whose signed newgroups this node accepts, your own included. See [Create a newsgroup](#create-a-newsgroup). Default: none |
+| libraries                  | optional list                                | The libraries whose signed newgroups this node accepts, your own included. How to create newsgroups is to be documented. Default: none |
 | libraries[i].name          | name of the library                          |                                                                        |
 | libraries[i].namespace     | such as `ome.odisee`                         | The library may create groups under it (`ome.odisee.*`) and nowhere else. Lower case, at least two parts, no overlap with another library |
 | libraries[i].fingerprint   | 40 hexadecimal digits                        | Pins the key: a key with another fingerprint stops the NNTP container  |
