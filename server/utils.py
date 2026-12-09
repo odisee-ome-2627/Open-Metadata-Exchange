@@ -519,10 +519,10 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     words = params.query.casefold().split()
     found: dict[str, list[Post]] = {}
     counts: dict[str, int] = {}
-    logos: dict[str, str] = {}
+    logos: dict[str, str | None] = {}
     channel_filter = []
     for slug, description, channel_plugin in get_channels_on_this_node():
-        logos[slug] = channel_plugin.logo
+        logos[slug] = channel_plugin.logo if channel_plugin else None
         matching = [p for p in dated(get_all_posts(slug), slug) if matches(p, words)]
         found[slug] = matching
         counts[slug] = len([p for p in matching if has_any_subject(p, subjects)])
@@ -533,7 +533,7 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
                 isSelected=slug in selected_channels,
                 numResources=counts[slug],
                 level=0,
-                icons=[channel_plugin.logo],
+                icons=[channel_plugin.logo] if channel_plugin else [],
             )
         )
     shown_channels = [
