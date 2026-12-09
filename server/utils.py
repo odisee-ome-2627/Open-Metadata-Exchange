@@ -1,5 +1,6 @@
 import math
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from operator import attrgetter
 
@@ -512,7 +513,6 @@ def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[Filt
 
 
 def search_resources(params: SearchParams) -> ChannelResourcesResponse:
-    plugin = site_plugin
     subjects = params.subject
     selected_channels = params.channel
     page, per_page = params.page, params.per_page
@@ -542,32 +542,53 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     in_channels = [post for slug in shown_channels for post in found[slug]]
     shown = [post for post in in_channels if has_any_subject(post, subjects)]
     total = sum(counts[slug] for slug in shown_channels)
-    first = (page - 1) * per_page
-    items = [
-        post_to_details(p)
-        for p in sorted_posts(shown, params.sort)[first : first + per_page]
-    ]
+    return resources_response(
+        sorted_posts(shown, params.sort),
+        ResourcesPage(sort=params.sort, page=page, per_page=per_page, total=total),
+        logos,
+        [
+            Filter(name="Channel", keyword="channel", items=channel_filter),
+            Filter(
+                name="Subject",
+                keyword=SUBJECT_FILTER,
+                items=subject_filter(in_channels, subjects),
+            ),
+        ],
+    )
+
+
+@dataclass(frozen=True)
+class ResourcesPage:
+    sort: SearchSort
+    page: int
+    per_page: int
+    total: int
+
+
+def resources_response(
+    posts: list[Post],
+    shown: ResourcesPage,
+    logos: dict[str, str | None],
+    filters: list[Filter],
+) -> ChannelResourcesResponse:
+    """One page of `posts`, which are already filtered and sorted."""
+    plugin = site_plugin
+    first = (shown.page - 1) * shown.per_page
+    items = [post_to_details(p) for p in posts[first : first + shown.per_page]]
     for item in items:
         item.thumbnail = logos.get(item.channel)
     return ChannelResourcesResponse(
         resources=CollectionDetails(
             items=items,
-            filters=[
-                Filter(name="Channel", keyword="channel", items=channel_filter),
-                Filter(
-                    name="Subject",
-                    keyword=SUBJECT_FILTER,
-                    items=subject_filter(in_channels, subjects),
-                ),
-            ],
-            sortBy=params.sort,
+            filters=filters,
+            sortBy=shown.sort,
             sortByOptions=list(SORTS.values()),
             pagination=PaginationOptions(
-                count=total,
-                numPages=max(1, math.ceil(len(shown) / per_page)),
-                page=page,
-                perPage=per_page,
-                perPageOptions=[per_page],
+                count=shown.total,
+                numPages=max(1, math.ceil(len(posts) / shown.per_page)),
+                page=shown.page,
+                perPage=shown.per_page,
+                perPageOptions=[shown.per_page],
             ),
         ),
         response=ResponseCode(code=200, message="Successful operation"),
