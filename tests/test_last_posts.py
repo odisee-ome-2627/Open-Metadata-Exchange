@@ -67,3 +67,14 @@ def test_another_error_of_the_server_is_not_skipped(
 
 def test_all_posts_reads_every_article_down_to_the_first() -> None:
     assert [post.id for post in ome_node.get_all_posts("ome.test")] == [5, 3, 2, 1]
+
+
+def test_all_posts_reads_down_to_the_first_of_many_articles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        FakeNntp, "group", lambda _self, _name: (150, 1, 150, "ome.test")
+    )
+    ids = [post.id for post in ome_node.get_all_posts("ome.test")]
+    assert len(ids) == 149
+    assert ids[-1] == 1
