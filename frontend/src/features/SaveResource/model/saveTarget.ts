@@ -1,3 +1,3 @@
 import type { Resource } from '@/entities/resource';
 
-export type SaveTarget = Pick<Resource, 'channel' | 'id' | 'title'> & { savedUrl?: string | null };
+export type SaveTarget = Pick<Resource, 'channel' | 'id' | 'title' | 'savedUrl'>;

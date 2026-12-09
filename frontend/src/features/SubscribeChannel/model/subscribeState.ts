@@ -1,4 +1,4 @@
-import { isHttpError } from '@/api';
+import { isHttpError, isNoDatabase } from '@/api';
 
 export type SubscribeState =
   | { kind: 'idle' }
@@ -11,10 +11,10 @@ export const NO_DATABASE_MESSAGE =
 
 const FAILURES: Record<number, string> = {
   404: 'This channel is no longer on this node.',
-  503: NO_DATABASE_MESSAGE,
 };
 
 export function failureMessage(error: unknown, subscribing: boolean): string {
+  if (isNoDatabase(error)) return NO_DATABASE_MESSAGE;
   const known = isHttpError(error) ? FAILURES[error.status] : undefined;
   if (known) return known;
   return subscribing ? 'Subscribing failed. Try again.' : 'Unsubscribing failed. Try again.';

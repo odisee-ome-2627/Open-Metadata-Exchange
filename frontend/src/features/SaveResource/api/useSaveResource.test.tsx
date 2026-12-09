@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import type * as Api from '@/api';
-import { ApiError } from '@/api';
+import { ApiError, queryKeys } from '@/api';
 import { biology } from '@/entities/resource/model/fixtures';
 import { refreshAfterError, useSaveResource } from './useSaveResource';
 
@@ -38,7 +38,7 @@ test('a card without a saved address starts as idle', () => {
 
 const listKeys = (invalidate: { mock: { calls: unknown[][] } }) =>
   invalidate.mock.calls.map(([filters]) => (filters as { queryKey?: unknown } | undefined)?.queryKey);
-const EVERY_LIST = [['resources'], ['resource'], ['subscriptions'], ['saved']];
+const EVERY_LIST = [queryKeys.resources, queryKeys.resource, queryKeys.subscribedResources, queryKeys.saved];
 
 function renderSave() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

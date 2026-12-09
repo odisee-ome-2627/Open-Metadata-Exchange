@@ -83,7 +83,7 @@ describe('MyLibraryPage', () => {
 
   test('Saved without saved resources says how to save one and leads to Search', () => {
     answering();
-    savedAnswer({ data: resultOf([], 0) });
+    savedAnswer({ data: { result: resultOf([], 0), notOnNode: 0 } });
     renderLibrary('/my-library/saved');
     expect(savedRegion().getByText('Nothing saved yet')).toBeTruthy();
     expect(savedRegion().getByRole('link', { name: 'Search for resources' }).getAttribute('href')).toBe('/search');
@@ -92,10 +92,13 @@ describe('MyLibraryPage', () => {
   test('Saved lists the saved resources with their count, each with its link to the library', () => {
     answering();
     const saved = { ...biology, savedUrl: 'https://dspace.example/items/1' };
-    savedAnswer({ data: resultOf([saved], 12) });
+    savedAnswer({ data: { result: resultOf([saved], 12), notOnNode: 2 } });
     renderLibrary('/my-library/saved?page=2');
     expect(useSavedResources).toHaveBeenCalledWith(2, 10);
     expect(savedRegion().getByText('12 resources saved').getAttribute('role')).toBe('status');
+    expect(
+      savedRegion().getByText('2 saved resources are no longer on this node. They are still in your library.'),
+    ).toBeTruthy();
     expect(
       savedRegion()
         .getByRole('link', { name: /^Saved/ })
@@ -108,10 +111,15 @@ describe('MyLibraryPage', () => {
     savedAnswer({
       data: undefined,
       isError: true,
-      error: new ApiError('no database', { kind: 'http', status: 503, body: null }),
+      error: new ApiError('no database', {
+        kind: 'http',
+        status: 503,
+        body: { detail: 'This node runs without a database' },
+      }),
     });
     renderLibrary('/my-library/saved');
-    expect(savedRegion().getByText('Saving is off on this node')).toBeTruthy();
+    expect(savedRegion().getByText('No list of saved resources on this node')).toBeTruthy();
+    expect(savedRegion().getByText(/Saving still works/)).toBeTruthy();
     expect(savedRegion().queryByRole('button', { name: /Try again/ })).toBeNull();
   });
 
@@ -185,7 +193,11 @@ describe('MyLibraryPage', () => {
       ...loaded,
       data: undefined,
       isError: true,
-      error: new ApiError('no database', { kind: 'http', status: 503, body: null }),
+      error: new ApiError('no database', {
+        kind: 'http',
+        status: 503,
+        body: { detail: 'This node runs without a database' },
+      }),
     } as unknown as ReturnType<typeof useSubscriptions>);
     renderLibrary('/my-library/subscribed');
 

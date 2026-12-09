@@ -33,9 +33,13 @@ export function isHttpError(error: unknown): error is ApiError & { kind: 'http';
 }
 
 const NO_DATABASE = 503;
+// The node answers a route that needs its database with this text (NO_DATABASE in server/main.py).
+// A 503 of a proxy or of a node that restarts is not that, so it stays a failure to retry.
+const NO_DATABASE_DETAIL = 'This node runs without a database';
 
 export function isNoDatabase(error: unknown): boolean {
-  return isHttpError(error) && error.status === NO_DATABASE;
+  if (!isHttpError(error) || error.status !== NO_DATABASE) return false;
+  return (error.body as { detail?: unknown } | null)?.detail === NO_DATABASE_DETAIL;
 }
 
 export function isServerError(error: unknown): error is ApiError & { kind: 'http'; status: number } {

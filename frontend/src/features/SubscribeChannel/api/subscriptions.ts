@@ -1,12 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isHttpError, retryUnlessNoDatabase, useApiClient, type Schemas } from '@/api';
+import { isHttpError, queryKeys, retryUnlessNoDatabase, useApiClient, type Schemas } from '@/api';
 import { markSubscribed, refreshChannels } from '@/entities/channel';
 import { searchResultOf } from '@/entities/resource';
 import { failureMessage, type SubscribeState } from '../model/subscribeState';
 import type { Subscription } from '../model/subscription';
 
-const SUBSCRIPTIONS_KEY = ['subscriptions'];
-const SUBSCRIBED_CHANNELS_KEY = [...SUBSCRIPTIONS_KEY, 'channels'];
 const MOST_PER_PAGE = 100;
 const GONE = 404;
 
@@ -26,11 +24,11 @@ export function useSubscribe(slug: string) {
     onSuccess: (subscribed) => {
       markSubscribed(queryClient, slug, subscribed);
       if (!subscribed) {
-        queryClient.setQueryData<Subscription[]>(SUBSCRIBED_CHANNELS_KEY, (list) =>
+        queryClient.setQueryData<Subscription[]>(queryKeys.subscribedChannels, (list) =>
           list?.filter((subscription) => subscription.slug !== slug),
         );
       }
-      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions });
     },
     onError: (error) => {
       if (isHttpError(error) && error.status === GONE) refreshChannels(queryClient);
@@ -56,7 +54,7 @@ function subscriptionsOf(answer: Schemas['BrowseResponse']): Subscription[] {
 export function useSubscriptions() {
   const client = useApiClient();
   return useQuery({
-    queryKey: SUBSCRIBED_CHANNELS_KEY,
+    queryKey: queryKeys.subscribedChannels,
     queryFn: async ({ signal }) => {
       const found: Subscription[] = [];
       for (let page = 1; ; page += 1) {
@@ -75,7 +73,7 @@ export function useSubscriptions() {
 export function useSubscribedResources(perPage: number) {
   const client = useApiClient();
   return useQuery({
-    queryKey: [...SUBSCRIPTIONS_KEY, 'resources', perPage],
+    queryKey: [...queryKeys.subscribedResources, perPage],
     queryFn: async ({ signal }) => {
       const { data } = await client.get<Schemas['ChannelResourcesResponse']>('/api/imls/v2/resources/subscribed', {
         params: { per_page: perPage },

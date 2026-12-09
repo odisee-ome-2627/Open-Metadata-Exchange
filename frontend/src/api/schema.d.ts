@@ -149,9 +149,10 @@ export interface paths {
          *     The NNTP client and the plugin are synchronous, so both run in a thread:
          *     saving may take seconds, and the event loop keeps serving other requests.
          *     The route answers 409 with the existing item when the node's mapping table
-         *     knows the card (saved before, or published by this node, #228), or when the
-         *     plugin finds it in the CMS and raises CardAlreadySavedError. The table also
-         *     knows an item that still waits in the review workflow of the CMS.
+         *     knows the card (saved before, or published by this node), or when the
+         *     plugin finds it in the CMS. Both a save and an item the CMS already had are
+         *     noted in the table, so the card shows as saved on every list. When the
+         *     database does not answer, the CMS alone decides and the save still works.
          */
         post: operations["save_card_api_channel__name__save_post"];
         delete?: never;
@@ -476,6 +477,12 @@ export interface components {
             /** Sortbyoptions */
             sortByOptions: components["schemas"]["SortOption"][];
             pagination: components["schemas"]["PaginationOptions"];
+            /**
+             * Notonnode
+             * @description Saved cards that are no longer on this node. Their items are still in the CMS. Only the list of saved cards counts them.
+             * @default 0
+             */
+            notOnNode: number;
         };
         /** Collections */
         Collections: {
@@ -634,14 +641,11 @@ export interface components {
              * @default []
              */
             subjects: string[];
-            /**
-             * Messageid
-             * @default
-             */
+            /** Messageid */
             messageId: string;
             /**
              * Savedurl
-             * @description The item in this library's CMS when a librarian saved the card.
+             * @description URL of the card's item in this library's CMS. Null when no librarian saved the card, or when the node database did not answer.
              */
             savedUrl?: string | null;
         };
@@ -744,14 +748,11 @@ export interface components {
              * @default []
              */
             history: string[];
-            /**
-             * Messageid
-             * @default
-             */
+            /** Messageid */
             messageId: string;
             /**
              * Savedurl
-             * @description The item in this library's CMS when a librarian saved the card.
+             * @description URL of the card's item in this library's CMS. Null when no librarian saved the card, or when the node database did not answer.
              */
             savedUrl?: string | null;
         };

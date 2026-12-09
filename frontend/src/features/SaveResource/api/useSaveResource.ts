@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useApiClient, type Schemas } from '@/api';
+import { queryKeys, useApiClient, type Schemas } from '@/api';
 import { isAlreadySaved, savedState, stateAfterError, type SaveState } from '../model/saveState';
 import type { SaveTarget } from '../model/saveTarget';
 
-const LISTS_WITH_CARDS = [['resources'], ['resource'], ['subscriptions'], ['saved']];
+const LISTS_WITH_CARDS = [queryKeys.resources, queryKeys.resource, queryKeys.subscribedResources, queryKeys.saved];
 
 function refreshCards(queryClient: QueryClient): void {
   LISTS_WITH_CARDS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));

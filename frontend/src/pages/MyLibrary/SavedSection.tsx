@@ -12,20 +12,25 @@ import { ResourceList } from '@/widgets/ResourceList';
 const SAVED_ROWS = 10;
 const LOADING_ROWS = 3;
 
+function notOnNodeMessage(count: number): string {
+  const cards = counted(count, 'saved resource is', 'saved resources are');
+  return `${cards} no longer on this node. They are still in your library.`;
+}
+
 export function SavedSection() {
   const [params] = useSearchParams();
   const page = pageOf(params);
   const statusRef = useRef<HTMLElement>(null);
-  const { data: result, isPending, isError, error, refetch } = useSavedResources(page, SAVED_ROWS);
+  const { data, isPending, isError, error, refetch } = useSavedResources(page, SAVED_ROWS);
   const retry = () => void refetch();
 
   if (isPending) return <LoadingRows title="Loading your saved resources…" rows={LOADING_ROWS} lines={2} />;
-  if (!result) {
+  if (!data) {
     if (isNoDatabase(error)) {
       return (
         <EmptyState
-          title="Saving is off on this node"
-          message="This node cannot keep a list of saved resources. Ask the administrator of the node to add its database."
+          title="No list of saved resources on this node"
+          message="This node does not keep a list of what it saved. Saving still works: Saved on a resource links to its item in your library."
         />
       );
     }
@@ -33,7 +38,8 @@ export function SavedSection() {
       <ErrorState title="Your saved resources could not be loaded" message={loadErrorMessage(error)} onRetry={retry} />
     );
   }
-  if (result.total === 0) {
+  const { result, notOnNode } = data;
+  if (result.total === 0 && notOnNode === 0) {
     return (
       <EmptyState
         title="Nothing saved yet"
@@ -50,6 +56,7 @@ export function SavedSection() {
       <Typography ref={statusRef} role="status" tabIndex={-1} variant="body2" color="text.secondary">
         {counted(result.total, 'resource', 'resources')} saved
       </Typography>
+      {notOnNode > 0 && <Typography variant="body2">{notOnNodeMessage(notOnNode)}</Typography>}
       <ResourceList result={result} titleAs="h3" />
       <Pagination
         label="Pages of saved resources"
