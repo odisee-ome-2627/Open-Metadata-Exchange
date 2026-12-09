@@ -6,13 +6,14 @@ from typing import Annotated
 
 import httpx2
 import nntp
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader
-from psycopg_pool import AsyncConnectionPool
+from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from pydantic import ValidationError
 
 from server import card_mapping, db, ome_node, subscriptions
@@ -47,6 +48,7 @@ from server.schemas import (
     SearchParams,
     SubscriptionState,
 )
+from server.subscriptions import Subscription
 from server.utils import (
     browse_results,
     card_of,
@@ -177,11 +179,26 @@ SUBSCRIBE_RESPONSES = {
 }
 
 
-async def subscribed_channels(pool: AsyncConnectionPool | None) -> frozenset[str]:
-    if pool is None:  # without a database, nothing is subscribed
-        return frozenset()
+async def read_subscriptions(
+    pool: AsyncConnectionPool,
+) -> list[Subscription]:
     async with pool.connection() as conn:
-        found = await subscriptions.all_subscriptions(conn)
+        return await subscriptions.all_subscriptions(conn)
+
+
+async def subscribed_channels(pool: AsyncConnectionPool | None) -> frozenset[str]:
+    """The channels to mark as subscribed on Explore.
+
+    Explore also lists every channel, so a node without a database, or with a
+    database that does not answer, shows no channel as subscribed instead of failing.
+    """
+    if pool is None:
+        return frozenset()
+    try:
+        found = await read_subscriptions(pool)
+    except (psycopg.OperationalError, PoolTimeout) as error:
+        print(f"Explore shows no subscriptions: {error}", flush=True)
+        return frozenset()
     return frozenset(subscription.channel for subscription in found)
 
 
@@ -392,9 +409,7 @@ async def subscribed(
     tenant: Annotated[list[str] | None, Query()] = None,
 ) -> BrowseResponse:
     """The channels this library subscribes to, for "Subscribed Content" (#356)."""
-    pool = require_db(pool)
-    async with pool.connection() as conn:
-        found = await subscriptions.all_subscriptions(conn)
+    found = await read_subscriptions(require_db(pool))
     # Asks INN for the number of articles of each channel on the page
     return await asyncio.to_thread(
         subscribed_collections,
@@ -499,9 +514,7 @@ async def resources_of_subscriptions(
 
     It never writes into the CMS: a card goes there only when the librarian saves it.
     """
-    pool = require_db(pool)
-    async with pool.connection() as conn:
-        found = await subscriptions.all_subscriptions(conn)
+    found = await read_subscriptions(require_db(pool))
     return await asyncio.to_thread(
         subscribed_resources, found, page=page, per_page=per_page
     )

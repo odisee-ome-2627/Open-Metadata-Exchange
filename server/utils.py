@@ -564,6 +564,7 @@ def readable_posts(channel: str) -> list[Post]:
     try:
         return dated(get_all_posts(channel), channel)
     except ChannelNotFoundError:
+        print(f"Skipping subscribed channel {channel}: it is not on INN", flush=True)
         return []
 
 

@@ -7,7 +7,7 @@ test, because CI repeats the body of a test with the same fixtures
 (``--iterations``). INN is a fake that knows a few channels.
 """
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from http import HTTPStatus
 
 import psycopg
@@ -288,3 +288,18 @@ def test_explore_tells_which_channels_are_subscribed() -> None:
 @pytest.mark.thread_unsafe(reason="dependency_overrides belongs to the one app")
 def test_without_a_database_explore_shows_nothing_subscribed() -> None:
     assert not any(explore_subscribed().values())
+
+
+@pytest.mark.usefixtures("fake_inn", "explore_reads_on_inn")
+@pytest.mark.thread_unsafe(reason="dependency_overrides belongs to the one app")
+def test_explore_keeps_working_when_the_database_does_not_answer() -> None:
+    async def pool_without_answer() -> AsyncIterator[AsyncConnectionPool]:
+        unreachable = "postgresql://ome@127.0.0.1:1/ome"
+        async with AsyncConnectionPool(unreachable, open=False, timeout=0.5) as pool:
+            yield pool
+
+    app.dependency_overrides[node_db] = pool_without_answer
+    try:
+        assert explore_subscribed() == dict.fromkeys(ON_INN, False)
+    finally:
+        app.dependency_overrides.pop(node_db, None)
