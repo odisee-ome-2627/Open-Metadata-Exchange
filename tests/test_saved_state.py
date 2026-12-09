@@ -1,6 +1,6 @@
 """
-INN is a fake that knows two channels. The tests with a route need a PostgreSQL, see
-``OME_DATABASE_URL`` and ``test_card_mapping.py``.
+INN is a fake that knows two channels. The table and route tests need a PostgreSQL,
+see ``OME_DATABASE_URL`` and ``test_card_mapping.py``.
 """
 
 from collections.abc import AsyncIterator, Iterator
@@ -22,6 +22,7 @@ from tests.test_card_mapping import (
     node_with_database,
     run,
 )
+from tests.test_subscriptions import subscribe
 
 ON_INN = {
     "ome.openstax": [("Biology 2e", 3), ("Statistics", 5)],
@@ -119,19 +120,34 @@ def titles(resources: dict) -> list[str]:
     return [item["title"] for item in resources["items"]]
 
 
-def test_the_saved_list_keeps_the_order_of_the_saves_and_skips_cards_not_on_inn() -> (
-    None
-):
-    saved = [message_id("Linear Algebra"), GONE, message_id("Biology 2e")]
+def test_the_saved_list_keeps_the_save_order_and_counts_cards_not_on_inn() -> None:
+    saved = [message_id("Biology 2e"), GONE, message_id("Linear Algebra")]
     answer = utils.saved_resources(saved, page=1, per_page=10)
     resources = answer.model_dump()["resources"]
-    assert titles(resources) == ["Linear Algebra", "Biology 2e"]
+    assert titles(resources) == ["Biology 2e", "Linear Algebra"]
     assert resources["pagination"]["count"] == 2
+    assert resources["notOnNode"] == 1
     [channels, _subjects] = resources["filters"]
     assert {item["slug"]: item["numResources"] for item in channels["items"]} == {
         "ome.openstax": 1,
         "ome.mit_opencourseware": 1,
     }
+
+
+def test_the_save_order_holds_across_pages() -> None:
+    saved = [message_id("Biology 2e"), message_id("Linear Algebra")]
+    second = utils.saved_resources(saved, page=2, per_page=1)
+    assert titles(second.model_dump()["resources"]) == ["Linear Algebra"]
+
+
+def test_a_card_in_two_channels_is_listed_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    def cross_posted(channel: str) -> list[Post]:
+        return [a_post(channel, 1, "Biology 2e", 3)]
+
+    monkeypatch.setattr(utils, "get_all_posts", cross_posted)
+    answer = utils.saved_resources([message_id("Biology 2e")], page=1, per_page=10)
+    assert titles(answer.model_dump()["resources"]) == ["Biology 2e"]
+    assert answer.resources.notOnNode == 0
 
 
 def test_every_card_carries_its_message_id() -> None:
@@ -212,3 +228,29 @@ def test_search_works_when_the_database_does_not_answer() -> None:
         assert set(search().values()) == {None}
     finally:
         app.dependency_overrides.pop(node_db, None)
+
+
+@needs_database
+@pytest.mark.thread_unsafe(reason="dependency_overrides belongs to the one app")
+def test_the_newest_save_comes_first_even_for_an_older_card() -> None:
+    with node_with_database() as database:
+        run(save(database, "Linear Algebra"))
+        run(save(database, "Biology 2e"))
+        response = client().get("/api/imls/v2/resources/saved")
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert titles(response.json()["resources"]) == ["Biology 2e", "Linear Algebra"]
+
+
+@needs_database
+@pytest.mark.thread_unsafe(reason="dependency_overrides belongs to the one app")
+def test_the_subscribed_list_shows_which_cards_are_saved() -> None:
+    with node_with_database() as database:
+        run(subscribe(database, "ome.openstax"))
+        run(save(database, "Biology 2e"))
+        response = client().get("/api/imls/v2/resources/subscribed")
+        assert response.status_code == HTTPStatus.OK, response.text
+        items = response.json()["resources"]["items"]
+        assert {item["title"]: item["savedUrl"] for item in items} == {
+            "Statistics": None,
+            "Biology 2e": "https://cms.test/items/Biology 2e",
+        }

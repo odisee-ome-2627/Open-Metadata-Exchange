@@ -344,6 +344,39 @@ async def post_to_save(name: str, card_id: int) -> Post:
         ) from error
 
 
+async def known_item(
+    pool: AsyncConnectionPool | None, message_id: str
+) -> SavedItem | None:
+    if pool is None or not message_id:
+        return None
+    try:
+        async with pool.connection() as conn:
+            known = await card_mapping.by_message_id(conn, message_id)
+    except (psycopg.OperationalError, PoolTimeout) as error:
+        print(
+            f"Save asks the CMS only, the database does not answer: {error}", flush=True
+        )
+        return None
+    return (
+        None if known is None else SavedItem(cms_id=known.cms_id, cms_url=known.cms_url)
+    )
+
+
+async def remember_saved(
+    pool: AsyncConnectionPool | None, message_id: str, item: SavedItem, channel: str
+) -> None:
+    if pool is None or not message_id:
+        return
+    try:
+        async with pool.connection() as conn:
+            await card_mapping.remember(conn, message_id, item, channel, "saved")
+    except (psycopg.OperationalError, PoolTimeout) as error:
+        print(
+            f"Saved {message_id} as {item.cms_id}, but could not note it: {error}",
+            flush=True,
+        )
+
+
 @app.post("/api/channel/{name}/save", responses=SAVE_RESPONSES)
 async def save_card(
     name: str,
@@ -356,20 +389,17 @@ async def save_card(
     The NNTP client and the plugin are synchronous, so both run in a thread:
     saving may take seconds, and the event loop keeps serving other requests.
     The route answers 409 with the existing item when the node's mapping table
-    knows the card (saved before, or published by this node, #228), or when the
-    plugin finds it in the CMS and raises CardAlreadySavedError. The table also
-    knows an item that still waits in the review workflow of the CMS.
+    knows the card (saved before, or published by this node), or when the
+    plugin finds it in the CMS. Both a save and an item the CMS already had are
+    noted in the table, so the card shows as saved on every list. When the
+    database does not answer, the CMS alone decides and the save still works.
     """
     if not can_save(plugin):
         raise HTTPException(501, detail="This plugin cannot save cards")
     post = await post_to_save(name, card.id)
-    # A post without a Message-ID cannot be in the table.
-    if pool is not None and post.message_id:
-        async with pool.connection() as conn:
-            known = await card_mapping.by_message_id(conn, post.message_id)
-        if known is not None:
-            existing = SavedItem(cms_id=known.cms_id, cms_url=known.cms_url)
-            raise HTTPException(409, detail=existing.model_dump())
+    known = await known_item(pool, post.message_id)
+    if known is not None:
+        raise HTTPException(409, detail=known.model_dump())
     try:
         card = card_of(post)
     except ValidationError as error:
@@ -379,12 +409,11 @@ async def save_card(
     try:
         saved = await asyncio.to_thread(plugin.save_resource, card, post.message_id)
     except CardAlreadySavedError as error:
+        await remember_saved(pool, post.message_id, error.existing, name)
         raise HTTPException(409, detail=error.existing.model_dump()) from error
     except CMSUnreachableError as error:
         raise HTTPException(502, detail="The CMS is unreachable") from error
-    if pool is not None and post.message_id:
-        async with pool.connection() as conn:
-            await card_mapping.remember(conn, post.message_id, saved, name, "saved")
+    await remember_saved(pool, post.message_id, saved, name)
     return SaveResponse(**saved.model_dump())
 
 
@@ -491,15 +520,12 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
         raise channel_not_found(channel) from error
 
 
-# def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 async def mark_saved_cards(
     pool: AsyncConnectionPool | None,
     cards: Sequence[ResourceDetailData | ResourcePageData],
 ) -> None:
-    """Give each card this library saved the address of its item in the CMS.
-
-    A list of cards also works without a database, or with one that does not
-    answer: then no card shows as saved, and Save still finds a saved card.
+    """Leave savedUrl empty when the node database is missing or does not answer,
+    so that a list still loads. Save then still finds a saved card in the CMS.
     """
     message_ids = [card.messageId for card in cards if card.messageId]
     if pool is None or not message_ids:

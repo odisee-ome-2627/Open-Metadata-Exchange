@@ -642,32 +642,35 @@ def saved_resources(
 ) -> ChannelResourcesResponse:
     """The cards of these Message-IDs on this node, in the order of `saved`.
 
-    A saved card that is no longer on INN, or that this node cannot read, is left out.
+    A saved card that is no longer on INN, or that this node cannot read, is left
+    out of the list and counted in `notOnNode`, because its item is still in the CMS.
     """
     order = {message_id: index for index, message_id in enumerate(saved)}
-    posts: list[Post] = []
+    found: dict[str, Post] = {}
     logos: dict[str, str | None] = {}
     channel_items = []
     for slug, description, channel_plugin in get_channels_on_this_node():
         logos[slug] = logo_of(channel_plugin)
-        found = [post for post in readable_posts(slug) if post.message_id in order]
-        posts.extend(found)
-        if found:
+        in_channel = [p for p in readable_posts(slug) if p.message_id in order]
+        found.update((post.message_id, post) for post in in_channel)
+        if in_channel:
             channel_items.append(
                 channel_filter_item(
-                    slug, description, channel_plugin, len(found), selected=False
+                    slug, description, channel_plugin, len(in_channel), selected=False
                 )
             )
-    missing = len(saved) - len(posts)
+    missing = [message_id for message_id in saved if message_id not in found]
     if missing:
-        print(f"{missing} saved card(s) are not on this node", flush=True)
-    posts.sort(key=lambda post: order[post.message_id])
-    return resources_response(
+        print(f"Saved cards not on this node: {', '.join(missing)}", flush=True)
+    posts = sorted(found.values(), key=lambda post: order[post.message_id])
+    answer = resources_response(
         posts,
         ResourcesPage(sort="newest", page=page, per_page=per_page),
         logos,
         resource_filters(channel_items, posts, []),
     )
+    answer.resources.notOnNode = len(missing)
+    return answer
 
 
 def resources_response(
