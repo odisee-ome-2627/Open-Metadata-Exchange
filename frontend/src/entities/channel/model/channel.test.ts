@@ -9,7 +9,6 @@ import {
   libraryCrumb,
   nodeLibraryOf,
   resourceCount,
-  subscribedChannelGone,
   tileOf,
   withSubscribed,
   type Channel,
@@ -129,11 +128,5 @@ describe('subscriptions', () => {
   test('withSubscribed changes only the channel it names', () => {
     const channels = [openstax, { ...openstax, slug: 'ome.other' }];
     expect(withSubscribed(channels, 'ome.other', true).map(({ subscribed }) => subscribed)).toEqual([false, true]);
-  });
-
-  test('a subscribed channel gone from the node keeps its name, has no library and is subscribed', () => {
-    const gone = subscribedChannelGone('ome.gone', 'Gone Library', '2026-12-01T00:00:00Z');
-    expect(gone).toMatchObject({ slug: 'ome.gone', name: 'Gone Library', subscribed: true, numCollections: 0 });
-    expect(libraryCrumb(gone)).toBeNull();
   });
 });

@@ -35,20 +35,6 @@ export function channelsOf(summary: Schemas['ExploreSummary']): Channel[] {
   return section.data;
 }
 
-export function subscribedChannelGone(slug: string, name: string, since: string): Channel {
-  return {
-    name,
-    slug,
-    library: '',
-    logo: null,
-    subjects: [],
-    educationLevels: [],
-    numCollections: 0,
-    lastModified: since,
-    subscribed: true,
-  };
-}
-
 export function withSubscribed(channels: Channel[], slug: string, subscribed: boolean): Channel[] {
   return channels.map((channel) => (channel.slug === slug ? { ...channel, subscribed } : channel));
 }

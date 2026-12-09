@@ -1,21 +1,22 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApiClient, type Schemas } from '@/api';
-import { markSubscribed } from '@/entities/channel';
+import { isHttpError, shouldRetry, useApiClient, type Schemas } from '@/api';
+import { markSubscribed, refreshChannels } from '@/entities/channel';
 import { searchResultOf } from '@/entities/resource';
-import { failureMessage, type SubscribeState } from '../model/subscribeState';
+import { failureMessage, isNoDatabase, type SubscribeState } from '../model/subscribeState';
+import type { Subscription } from '../model/subscription';
 
 const SUBSCRIPTIONS_KEY = ['subscriptions'];
+const SUBSCRIBED_CHANNELS_KEY = [...SUBSCRIPTIONS_KEY, 'channels'];
 const MOST_PER_PAGE = 100;
-
-export interface Subscription {
-  slug: string;
-  name: string;
-  since: string;
-}
+const GONE = 404;
 
 function subscriptionUrl(slug: string, subscribe: boolean): string {
   const action = subscribe ? 'subscribe' : 'unsubscribe';
   return `/api/imls/v2/collections/${encodeURIComponent(slug)}/0/${action}`;
+}
+
+function retryUnlessNoDatabase(failureCount: number, error: unknown): boolean {
+  return !isNoDatabase(error) && shouldRetry(failureCount, error);
 }
 
 export function useSubscribe(slug: string) {
@@ -26,11 +27,18 @@ export function useSubscribe(slug: string) {
       await client.post<Schemas['SubscriptionState']>(subscriptionUrl(slug, subscribe));
       return subscribe;
     },
-    onSuccess: (subscribed) =>
-      Promise.all([
-        markSubscribed(queryClient, slug, subscribed),
-        queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY }),
-      ]),
+    onSuccess: (subscribed) => {
+      markSubscribed(queryClient, slug, subscribed);
+      if (!subscribed) {
+        queryClient.setQueryData<Subscription[]>(SUBSCRIBED_CHANNELS_KEY, (list) =>
+          list?.filter((subscription) => subscription.slug !== slug),
+        );
+      }
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
+    },
+    onError: (error) => {
+      if (isHttpError(error) && error.status === GONE) refreshChannels(queryClient);
+    },
   });
 
   let state: SubscribeState = { kind: 'idle' };
@@ -52,7 +60,7 @@ function subscriptionsOf(answer: Schemas['BrowseResponse']): Subscription[] {
 export function useSubscriptions() {
   const client = useApiClient();
   return useQuery({
-    queryKey: [...SUBSCRIPTIONS_KEY, 'channels'],
+    queryKey: SUBSCRIBED_CHANNELS_KEY,
     queryFn: async ({ signal }) => {
       const found: Subscription[] = [];
       for (let page = 1; ; page += 1) {
@@ -64,6 +72,7 @@ export function useSubscriptions() {
         if (page >= data.collections.pagination.numPages) return found;
       }
     },
+    retry: retryUnlessNoDatabase,
   });
 }
 
@@ -79,5 +88,6 @@ export function useSubscribedResources(perPage: number) {
       return searchResultOf(data);
     },
     placeholderData: keepPreviousData,
+    retry: retryUnlessNoDatabase,
   });
 }

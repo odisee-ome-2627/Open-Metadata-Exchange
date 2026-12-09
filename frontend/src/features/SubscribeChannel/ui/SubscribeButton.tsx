@@ -4,29 +4,16 @@ import Typography from '@mui/material/Typography';
 import { displayName, useIsNodeChannel, type Channel } from '@/entities/channel';
 import { Button } from '@/shared/ui';
 import { useSubscribe } from '../api/subscriptions';
-import { buttonName, buttonText, doneMessage, type SubscribeState } from '../model/subscribeState';
+import { buttonName, buttonText, doneMessage } from '../model/subscribeState';
 
-function StatusLine({ state }: { state: SubscribeState }) {
-  const failed = state.kind === 'failed';
-  return (
-    <Typography
-      role={failed ? 'alert' : 'status'}
-      variant="body2"
-      color={failed ? 'error' : 'text.secondary'}
-      sx={{ maxInlineSize: '28ch' }}
-    >
-      {state.kind === 'done' && doneMessage(state.subscribed)}
-      {failed && state.message}
-    </Typography>
-  );
-}
+const messageSx = { maxInlineSize: '28ch' } as const;
 
 export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | 'slug' | 'subscribed'> }) {
   const nodeChannel = useIsNodeChannel(channel.slug);
   const { state, setSubscribed } = useSubscribe(channel.slug);
   if (nodeChannel) return null;
 
-  const subscribed = Boolean(channel.subscribed);
+  const { subscribed } = channel;
   const pending = state.kind === 'pending';
   return (
     <Stack spacing={1} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
@@ -34,13 +21,20 @@ export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | '
         variant={subscribed ? 'primary' : 'secondary'}
         startIcon={subscribed ? <Check aria-hidden /> : undefined}
         onClick={pending ? undefined : () => setSubscribed(!subscribed)}
-        // Not disabled: a disabled button drops the keyboard focus while it waits
+        // Use aria-disabled and not disabled, because a disabled button loses the keyboard focus while the request runs
         aria-disabled={pending}
         aria-label={buttonName(subscribed, state, displayName(channel))}
       >
         {buttonText(subscribed, state)}
       </Button>
-      <StatusLine state={state} />
+      <Typography role="status" variant="body2" color="text.secondary" sx={messageSx}>
+        {state.kind === 'done' ? doneMessage(state.subscribed) : ''}
+      </Typography>
+      {state.kind === 'failed' && (
+        <Typography role="alert" variant="body2" color="error" sx={messageSx}>
+          {state.message}
+        </Typography>
+      )}
     </Stack>
   );
 }

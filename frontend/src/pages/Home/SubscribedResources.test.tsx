@@ -80,3 +80,13 @@ test('a failure can be retried', () => {
   expect(screen.getByText('The resources of your subscriptions could not be loaded')).toBeTruthy();
   expect(screen.getByRole('button', { name: /Try again/ })).toBeTruthy();
 });
+
+test('a node without a database says subscriptions are off, with no retry', () => {
+  answering(
+    { data: undefined, isError: true, error: new ApiError('no database', { kind: 'http', status: 503, body: null }) },
+    { data: undefined, isError: true, error: new ApiError('no database', { kind: 'http', status: 503, body: null }) },
+  );
+  renderSection();
+  expect(screen.getByText('Subscriptions are off on this node')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
+});

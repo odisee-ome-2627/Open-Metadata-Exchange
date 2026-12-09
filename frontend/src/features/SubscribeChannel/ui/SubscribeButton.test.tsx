@@ -60,8 +60,9 @@ test('after subscribing a status says where the resources show', () => {
   expect(screen.getByRole('status').textContent).toBe('Subscribed. Its new resources show on your home page.');
 });
 
-test('a failure is an alert and the button stays, to try again', () => {
+test('a failure is an alert of its own and the button stays, to try again', () => {
   inState({ kind: 'failed', message: 'Subscribing failed. Try again.' });
   expect(screen.getByRole('alert').textContent).toBe('Subscribing failed. Try again.');
+  expect(screen.getByRole('status').textContent).toBe('');
   expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
 });

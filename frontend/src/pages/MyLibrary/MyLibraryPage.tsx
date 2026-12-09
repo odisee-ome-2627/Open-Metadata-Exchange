@@ -1,23 +1,19 @@
-import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import {
-  channelCount,
   displayName,
   hasLibrary,
   resourceCount,
-  subscribedChannelGone,
   useChannels,
   useNodeLibrary,
   type Channel,
   type NodeLibrary,
 } from '@/entities/channel';
 import { useResources } from '@/entities/resource';
-import { useSubscriptions, type Subscription } from '@/features/SubscribeChannel';
 import {
   channelPath,
   libraryPath,
@@ -28,9 +24,9 @@ import {
   type LibrarySection,
 } from '@/shared/config/routes';
 import { AppLink, EmptyState, ErrorState, LoadingRows, PageHeader, TabLinks } from '@/shared/ui';
-import { ChannelRows } from '@/widgets/ChannelList';
 import { ResourceList } from '@/widgets/ResourceList';
 import { librarySectionOf, sectionLabel } from './librarySections';
+import { SubscribedSection } from './SubscribedSection';
 
 const SHARED_ROWS = 10;
 const LOADING_ROWS = 3;
@@ -42,80 +38,6 @@ function SavedSection() {
       message="This node does not keep a list of what it saved yet. That comes in a next version of OME. Until then, Saved on a resource links to its item in your library."
       action={<AppLink to={routes.search}>Search for resources</AppLink>}
     />
-  );
-}
-
-function subscribedChannels(subscriptions: Subscription[], onNode: Channel[]): Channel[] {
-  const bySlug = new Map(onNode.map((channel) => [channel.slug, channel]));
-  return subscriptions.map(({ slug, name, since }) => {
-    const channel = bySlug.get(slug);
-    return channel ? { ...channel, subscribed: true } : subscribedChannelGone(slug, name, since);
-  });
-}
-
-type SubscribedQueries = {
-  subscriptions: ReturnType<typeof useSubscriptions>;
-  channels: ReturnType<typeof useChannels>;
-};
-
-// Unsubscribing removes the row with the focused button, so the focus moves to the list
-// instead of falling back to the start of the page.
-function useFocusWhenFewer(count: number | undefined) {
-  const ref = useRef<HTMLDivElement>(null);
-  const previousRef = useRef(count);
-  useEffect(() => {
-    if (count !== undefined && previousRef.current !== undefined && count < previousRef.current) ref.current?.focus();
-    previousRef.current = count;
-  }, [count]);
-  return ref;
-}
-
-function SubscribedContent({ subscriptions, channels }: SubscribedQueries) {
-  const retry = () => {
-    void subscriptions.refetch();
-    void channels.refetch();
-  };
-
-  if (subscriptions.isPending || channels.isPending) {
-    return <LoadingRows title="Loading your subscriptions…" rows={LOADING_ROWS} lines={1} />;
-  }
-  if (!subscriptions.data || !channels.data) {
-    return (
-      <ErrorState
-        title="Your subscriptions could not be loaded"
-        message={loadErrorMessage(subscriptions.error ?? channels.error)}
-        onRetry={retry}
-      />
-    );
-  }
-  if (subscriptions.data.length === 0) {
-    return (
-      <EmptyState
-        title="No subscriptions yet"
-        message="Subscribe to a channel to see its newest resources on your home page. Nothing goes into your library until you save it."
-        action={<AppLink to={routes.explore}>Explore channels</AppLink>}
-      />
-    );
-  }
-  return (
-    <Stack spacing={4}>
-      <Typography variant="body2" color="text.secondary">
-        Your library subscribes to {channelCount(subscriptions.data.length)}. Their newest resources show on your home
-        page. Nothing goes into your library until you save it.
-      </Typography>
-      <ChannelRows channels={subscribedChannels(subscriptions.data, channels.data)} titleAs="h3" withLibrary />
-    </Stack>
-  );
-}
-
-function SubscribedSection() {
-  const subscriptions = useSubscriptions();
-  const channels = useChannels();
-  const listRef = useFocusWhenFewer(subscriptions.data?.length);
-  return (
-    <Box ref={listRef} tabIndex={-1} sx={{ outline: 'none' }}>
-      <SubscribedContent subscriptions={subscriptions} channels={channels} />
-    </Box>
   );
 }
 

@@ -1,7 +1,13 @@
 import Stack from '@mui/material/Stack';
 import { loadErrorMessage } from '@/api';
 import type { Resource } from '@/entities/resource';
-import { isNewSince, useSubscribedResources, useSubscriptions } from '@/features/SubscribeChannel';
+import {
+  isNewSince,
+  isNoDatabase,
+  NO_DATABASE_MESSAGE,
+  useSubscribedResources,
+  useSubscriptions,
+} from '@/features/SubscribeChannel';
 import { routes } from '@/shared/config/routes';
 import { usePreviousVisit } from '@/shared/lib';
 import { AppLink, EmptyState, ErrorState, LoadingRows } from '@/shared/ui';
@@ -22,6 +28,9 @@ export function SubscribedResources({ rows }: { rows: number }) {
     return <LoadingRows title="Loading the resources of your subscriptions…" rows={rows} lines={3} />;
   }
   if (!subscriptions.data || !resources.data) {
+    if (isNoDatabase(subscriptions.error ?? resources.error)) {
+      return <EmptyState title="Subscriptions are off on this node" message={NO_DATABASE_MESSAGE} />;
+    }
     return (
       <ErrorState
         title="The resources of your subscriptions could not be loaded"

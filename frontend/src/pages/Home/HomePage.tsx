@@ -8,8 +8,8 @@ import { myLibraryPath, routes, searchPath, searchStateOf } from '@/shared/confi
 import { AppLink, EmptyState, ErrorState, LoadingRows, PageHeader, RowList, SearchField, TaskLink } from '@/shared/ui';
 import { ChannelRows, ChannelsLoader } from '@/widgets/ChannelList';
 import { ResourceList } from '@/widgets/ResourceList';
-import { SubscribedResources } from '@/widgets/SubscribedResources';
 import { getStarted } from './getStarted';
+import { SubscribedResources } from './SubscribedResources';
 
 const NEW_RESOURCES = 3;
 const SUBSCRIBED_RESOURCES = 3;

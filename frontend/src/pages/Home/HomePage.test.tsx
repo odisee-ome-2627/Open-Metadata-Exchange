@@ -11,14 +11,14 @@ import { useResources } from '@/entities/resource';
 import { biology, python, resultOf } from '@/entities/resource/model/fixtures';
 import { searchStateOf } from '@/shared/config/routes';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
-import { SubscribedResources } from '@/widgets/SubscribedResources';
 import { HomePage } from './HomePage';
+import { SubscribedResources } from './SubscribedResources';
 
 vi.mock('@/entities/channel', async (importOriginal) => ({
   ...(await importOriginal<typeof ChannelModule>()),
   useChannels: vi.fn(),
 }));
-vi.mock('@/widgets/SubscribedResources', () => ({ SubscribedResources: vi.fn(() => <p>Subscribed resources</p>) }));
+vi.mock('./SubscribedResources', () => ({ SubscribedResources: vi.fn(() => <p>Subscribed resources</p>) }));
 vi.mock('@/entities/resource', async (importOriginal) => ({
   ...(await importOriginal<typeof ResourceModule>()),
   useResources: vi.fn(),

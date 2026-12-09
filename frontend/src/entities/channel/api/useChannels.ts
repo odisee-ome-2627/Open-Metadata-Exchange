@@ -34,10 +34,14 @@ export function useNodeLibrary() {
   return useExploreSummary(libraryPart);
 }
 
-export function markSubscribed(queryClient: QueryClient, slug: string, subscribed: boolean): Promise<void> {
+export function refreshChannels(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: EXPLORE_KEY });
+}
+
+export function markSubscribed(queryClient: QueryClient, slug: string, subscribed: boolean): void {
   queryClient.setQueryData<ExploreParts>(
     EXPLORE_KEY,
     (parts) => parts && { ...parts, channels: withSubscribed(parts.channels, slug, subscribed) },
   );
-  return queryClient.invalidateQueries({ queryKey: EXPLORE_KEY });
+  refreshChannels(queryClient);
 }
