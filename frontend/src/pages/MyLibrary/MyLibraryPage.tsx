@@ -1,7 +1,8 @@
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import {
@@ -52,9 +53,24 @@ function subscribedChannels(subscriptions: Subscription[], onNode: Channel[]): C
   });
 }
 
-function SubscribedSection() {
-  const subscriptions = useSubscriptions();
-  const channels = useChannels();
+type SubscribedQueries = {
+  subscriptions: ReturnType<typeof useSubscriptions>;
+  channels: ReturnType<typeof useChannels>;
+};
+
+// Unsubscribing removes the row with the focused button, so the focus moves to the list
+// instead of falling back to the start of the page.
+function useFocusWhenFewer(count: number | undefined) {
+  const ref = useRef<HTMLDivElement>(null);
+  const previousRef = useRef(count);
+  useEffect(() => {
+    if (count !== undefined && previousRef.current !== undefined && count < previousRef.current) ref.current?.focus();
+    previousRef.current = count;
+  }, [count]);
+  return ref;
+}
+
+function SubscribedContent({ subscriptions, channels }: SubscribedQueries) {
   const retry = () => {
     void subscriptions.refetch();
     void channels.refetch();
@@ -89,6 +105,17 @@ function SubscribedSection() {
       </Typography>
       <ChannelRows channels={subscribedChannels(subscriptions.data, channels.data)} titleAs="h3" withLibrary />
     </Stack>
+  );
+}
+
+function SubscribedSection() {
+  const subscriptions = useSubscriptions();
+  const channels = useChannels();
+  const listRef = useFocusWhenFewer(subscriptions.data?.length);
+  return (
+    <Box ref={listRef} tabIndex={-1} sx={{ outline: 'none' }}>
+      <SubscribedContent subscriptions={subscriptions} channels={channels} />
+    </Box>
   );
 }
 

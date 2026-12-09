@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router';
 import { vi } from 'vitest';
 import { ApiError } from '@/api';
 import type * as ChannelModule from '@/entities/channel';
@@ -104,6 +104,31 @@ describe('MyLibraryPage', () => {
       'ome.gone',
     ]);
     expect(subscribed.getAllByRole('button', { name: /press to unsubscribe$/ })).toHaveLength(2);
+  });
+
+  test('after an unsubscribe the focus moves to the list instead of the start of the page', () => {
+    answering({ data: { name: 'Odisee', channel: 'ome.odisee' } });
+    const subscription = (slug: string) => ({ slug, name: slug, since: '2026-12-09T21:00:00Z' });
+    const answer = (data: ReturnType<typeof subscription>[]) =>
+      vi
+        .mocked(useSubscriptions)
+        .mockReturnValue({ ...loaded, data } as unknown as ReturnType<typeof useSubscriptions>);
+    answer([subscription('ome.a'), subscription('ome.b')]);
+    const page = () => (
+      <MemoryRouter initialEntries={['/my-library/subscribed']}>
+        <Routes>
+          <Route path="/my-library/:section" element={<MyLibraryPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const { rerender } = render(page(), { wrapper: AppWrapper });
+    screen.getAllByRole('button', { name: /press to unsubscribe$/ })[1]?.focus();
+
+    answer([subscription('ome.a')]);
+    rerender(page());
+
+    const list = screen.getByText(/Your library subscribes to 1 channel/).closest('[tabindex="-1"]');
+    expect(document.activeElement).toBe(list);
   });
 
   test('Shared lists the newest resources of the channel of this library, with a link to the rest', () => {
