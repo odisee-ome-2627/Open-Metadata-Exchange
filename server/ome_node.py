@@ -181,9 +181,10 @@ def from_post(post: NewsgroupPost) -> Post:
     )
 
 
-# Room for SEARCH_DEPTH (server/utils.py) articles of 50 channels. A node with more
-# channels drops posts during every search, which costs reads but gives no wrong answer.
-POST_CACHE_SIZE = 5000
+# A search reads every article of every channel, in the same order each time. With
+# fewer places than articles, each search pushes out the posts that the next search
+# reads first, so every search reads all of INN again.
+POST_CACHE_SIZE = 50_000
 post_cache = PostCache(POST_CACHE_SIZE)
 
 
