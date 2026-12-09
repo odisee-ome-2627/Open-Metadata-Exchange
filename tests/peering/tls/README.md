@@ -70,10 +70,9 @@ plain peering test.
 
 ## Limits (on purpose, for later)
 
-- **INN's own view of the peers is not tested yet.** The test shows that a sidecar connects from a
-  separate address per peer, and `incoming.conf` has an entry for each of them. innd now logs to
-  `docker compose logs`, so a test can look for the name of the peer in those logs, once it is known
-  which line innd writes for an incoming peer. A per-peer setting (for example `patterns`) would also do.
+- **INN sees the peers by address, not by name.** The test checks that innd accepts a connection from
+  each peer's own address as a peer ("streaming allowed"), but innd logs the address and not the name of
+  the `incoming.conf` entry.
 - **One volume holds all keys.** Every sidecar can read every key here; a real node only has its own.
 - **Watchtower.** In a real deploy the sidecar must restart when Watchtower replaces the NNTP
   container, because it shares its network. This is not tested here.

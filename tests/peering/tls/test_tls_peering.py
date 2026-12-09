@@ -188,3 +188,23 @@ def test_a_sidecar_connects_to_inn_from_an_address_per_peer(
             f"No connection of {sender} to INN from {PEER_SOURCES[sender]} in the "
             f"log of tls-c:\n{log[-2000:]}"
         )
+
+
+def test_inn_recognises_each_peer_by_its_own_address(tls_nodes: TlsNodes) -> None:
+    """In the innd log of node-c, node-a and node-b are two different peers.
+
+    innd writes "<address> connected <n> streaming allowed" when a connection matches a
+    peer in incoming.conf. A stranger does not get that far: it goes to nnrpd instead.
+    """
+    for sender in ("node-a", "node-b"):
+        message_id = f"<tls-inn-{uuid.uuid4().hex}@{sender}.invalid>"
+        tls_nodes.post(sender, message_id, f"INN check from {sender}")
+        wait_for_article(tls_nodes, sender, "node-c", message_id)
+
+    log = tls_nodes.compose("logs", "--no-color", "node-c", check=False).stdout
+    for sender in ("node-a", "node-b"):
+        address = re.escape(PEER_SOURCES[sender])
+        assert re.search(rf"innd: {address} connected \d+ streaming allowed", log), (
+            f"innd on node-c has no peer connection from {PEER_SOURCES[sender]} "
+            f"({sender}):\n{log[-2000:]}"
+        )
