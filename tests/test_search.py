@@ -233,7 +233,7 @@ def test_without_a_query_the_channel_counts_hold_every_card_that_was_read() -> N
     "params",
     [{}, {"f.search": "python"}, {"page": "2", "per_page": "1"}, {"sort": "title"}],
 )
-def test_every_search_reads_the_newest_cards_up_to_the_search_depth(
+def test_every_search_reads_every_card_of_every_channel(
     three_channels: list[int], params: dict[str, str]
 ) -> None:
     search(params)
