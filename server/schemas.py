@@ -210,6 +210,11 @@ class ResourceDetailData(BaseModel):
     visits: int
     collections: list[str]
     subjects: list[str] = []
+    messageId: str = ""
+    savedUrl: str | None = Field(
+        default=None,
+        description="The item in this library's CMS when a librarian saved the card.",
+    )
 
 
 class ChannelSummaryData(BaseModel):
@@ -265,6 +270,11 @@ class ResourcePageData(BaseModel):
     saves_count: int = 0
     downloads_count: int = 0
     history: list[str] = []
+    messageId: str = ""
+    savedUrl: str | None = Field(
+        default=None,
+        description="The item in this library's CMS when a librarian saved the card.",
+    )
 
 
 class ResourcePageResponse(BaseModel):

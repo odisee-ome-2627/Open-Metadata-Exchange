@@ -68,3 +68,25 @@ async def by_cms_id(conn: AsyncConnection, cms_id: str) -> CardMapping | None:
             [cms_id],
         )
         return await cursor.fetchone()
+
+
+async def saved_urls(conn: AsyncConnection, message_ids: list[str]) -> dict[str, str]:
+    """The CMS address of each of these articles that a librarian saved."""
+    async with conn.cursor() as cursor:
+        await cursor.execute(
+            "SELECT message_id, cms_url FROM card_mapping"
+            " WHERE source = 'saved' AND message_id = ANY(%s)",
+            [message_ids],
+        )
+        return dict(await cursor.fetchall())
+
+
+async def all_saved(conn: AsyncConnection) -> list[CardMapping]:
+    """Every card a librarian saved, the newest save first."""
+    async with conn.cursor(row_factory=class_row(CardMapping)) as cursor:
+        await cursor.execute(
+            "SELECT message_id, cms_id, cms_url, channel, source, saved_at"
+            " FROM card_mapping WHERE source = 'saved'"
+            " ORDER BY saved_at DESC, message_id",
+        )
+        return await cursor.fetchall()

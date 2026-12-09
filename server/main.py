@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated
@@ -43,6 +43,8 @@ from server.schemas import (
     ExploreSummary,
     MiniMetadata,
     Post,
+    ResourceDetailData,
+    ResourcePageData,
     ResourcePageResponse,
     SaveResponse,
     SearchParams,
@@ -56,6 +58,7 @@ from server.utils import (
     get_channel_resources,
     get_channel_summary,
     post_to_page,
+    saved_resources,
     search_resources,
     subscribed_collections,
     subscribed_resources,
@@ -489,16 +492,42 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
 
 
 # def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
+async def mark_saved_cards(
+    pool: AsyncConnectionPool | None,
+    cards: Sequence[ResourceDetailData | ResourcePageData],
+) -> None:
+    """Give each card this library saved the address of its item in the CMS.
+
+    A list of cards also works without a database, or with one that does not
+    answer: then no card shows as saved, and Save still finds a saved card.
+    """
+    message_ids = [card.messageId for card in cards if card.messageId]
+    if pool is None or not message_ids:
+        return
+    try:
+        async with pool.connection() as conn:
+            urls = await card_mapping.saved_urls(conn, message_ids)
+    except (psycopg.OperationalError, PoolTimeout) as error:
+        print(f"Cards show as not saved: {error}", flush=True)
+        return
+    for card in cards:
+        card.savedUrl = urls.get(card.messageId)
+
+
 @app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
-def get_resources(
+async def get_resources(
     params: Annotated[SearchParams, Query()],
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
 ) -> ChannelResourcesResponse:
     if params.tenant:
         try:
-            return get_channel_resources(params.tenant)
+            found = await asyncio.to_thread(get_channel_resources, params.tenant)
         except ome_node.ChannelNotFoundError as error:
             raise channel_not_found(params.tenant) from error
-    return search_resources(params)
+    else:
+        found = await asyncio.to_thread(search_resources, params)
+    await mark_saved_cards(pool, found.resources.items)
+    return found
 
 
 @app.get(
@@ -515,9 +544,32 @@ async def resources_of_subscriptions(
     It never writes into the CMS: a card goes there only when the librarian saves it.
     """
     found = await read_subscriptions(require_db(pool))
-    return await asyncio.to_thread(
+    resources = await asyncio.to_thread(
         subscribed_resources, found, page=page, per_page=per_page
     )
+    await mark_saved_cards(pool, resources.resources.items)
+    return resources
+
+
+@app.get("/api/imls/v2/resources/saved", responses={503: SUBSCRIBE_RESPONSES[503]})
+async def resources_saved(
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> ChannelResourcesResponse:
+    """The cards this library saved into its CMS, the newest save first."""
+    async with require_db(pool).connection() as conn:
+        saved = await card_mapping.all_saved(conn)
+    resources = await asyncio.to_thread(
+        saved_resources,
+        [row.message_id for row in saved],
+        page=page,
+        per_page=per_page,
+    )
+    urls = {row.message_id: row.cms_url for row in saved}
+    for card in resources.resources.items:
+        card.savedUrl = urls.get(card.messageId)
+    return resources
 
 
 @app.get(
@@ -534,10 +586,14 @@ async def resources_of_subscriptions(
         },
     },
 )
-async def get_resource(channel: str, article: int) -> ResourcePageResponse:
+async def get_resource(
+    channel: str,
+    article: int,
+    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
+) -> ResourcePageResponse:
     """One card for the resource page, with its channel for the save button."""
     try:
-        post = ome_node.get_post(channel, article)
+        post = await asyncio.to_thread(ome_node.get_post, channel, article)
     except nntp.NNTPTemporaryError as error:
         if not ome_node.is_missing(error):
             raise
@@ -548,7 +604,9 @@ async def get_resource(channel: str, article: int) -> ResourcePageResponse:
         raise HTTPException(
             422, detail="This card cannot be read by this node"
         ) from error
-    return post_to_page(post)
+    page = post_to_page(post)
+    await mark_saved_cards(pool, [page.resource])
+    return page
 
 
 app.mount(
