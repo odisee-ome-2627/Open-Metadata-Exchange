@@ -1,4 +1,3 @@
-import Check from '@mui/icons-material/Check';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { visuallyHidden } from '@mui/utils';
@@ -20,8 +19,8 @@ export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | '
   return (
     <Stack spacing={1} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
       <Button
-        variant={subscribed ? 'primary' : 'secondary'}
-        startIcon={subscribed ? <Check aria-hidden /> : undefined}
+        variant="secondary"
+        done={subscribed}
         onClick={pending ? undefined : () => setSubscribed(!subscribed)}
         // Use aria-disabled and not disabled, because a disabled button loses the keyboard focus while the request runs
         aria-disabled={pending}

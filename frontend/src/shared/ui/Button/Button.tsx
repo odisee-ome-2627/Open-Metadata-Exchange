@@ -1,9 +1,13 @@
+import Check from '@mui/icons-material/Check';
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
+import type { AnchorHTMLAttributes } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
-export interface ButtonProps extends Omit<MuiButtonProps, 'variant' | 'color'> {
+export interface ButtonProps
+  extends Omit<MuiButtonProps, 'variant' | 'color'>, Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target' | 'rel'> {
   variant?: ButtonVariant;
+  done?: boolean;
 }
 
 const muiVariant: Record<ButtonVariant, MuiButtonProps['variant']> = {
@@ -12,6 +16,13 @@ const muiVariant: Record<ButtonVariant, MuiButtonProps['variant']> = {
   ghost: 'text',
 };
 
-export function Button({ variant = 'primary', ...props }: ButtonProps) {
-  return <MuiButton variant={muiVariant[variant]} color="primary" {...props} />;
+export function Button({ variant = 'primary', done = false, startIcon, ...props }: ButtonProps) {
+  return (
+    <MuiButton
+      variant={muiVariant[done ? 'primary' : variant]}
+      color="primary"
+      startIcon={done ? <Check aria-hidden /> : startIcon}
+      {...props}
+    />
+  );
 }
