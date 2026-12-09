@@ -235,6 +235,13 @@ class InnWithoutReadableDates:
     def group(self, name: str) -> tuple[int, int, int, str]:
         return 2, 1, 2, name
 
+    def over(self, numbers: tuple[int, int]) -> list[tuple[int, dict[str, str]]]:
+        first, last = numbers
+        return [
+            (number, {"Message-ID": f"<undated-{number}@ome.test>"})
+            for number in range(first, last + 1)
+        ]
+
     def article(self, number: int) -> tuple[int, dict[str, str], str]:
         if number == 1:
             return number, {"Subject": "Python without a date"}, "Body"
