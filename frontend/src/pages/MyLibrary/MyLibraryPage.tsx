@@ -5,15 +5,18 @@ import { useEffect, useId } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { loadErrorMessage } from '@/api';
 import {
+  channelCount,
   displayName,
   hasLibrary,
   resourceCount,
+  subscribedChannelGone,
   useChannels,
   useNodeLibrary,
   type Channel,
   type NodeLibrary,
 } from '@/entities/channel';
 import { useResources } from '@/entities/resource';
+import { useSubscriptions, type Subscription } from '@/features/SubscribeChannel';
 import {
   channelPath,
   libraryPath,
@@ -24,6 +27,7 @@ import {
   type LibrarySection,
 } from '@/shared/config/routes';
 import { AppLink, EmptyState, ErrorState, LoadingRows, PageHeader, TabLinks } from '@/shared/ui';
+import { ChannelRows } from '@/widgets/ChannelList';
 import { ResourceList } from '@/widgets/ResourceList';
 import { librarySectionOf, sectionLabel } from './librarySections';
 
@@ -40,13 +44,51 @@ function SavedSection() {
   );
 }
 
+function subscribedChannels(subscriptions: Subscription[], onNode: Channel[]): Channel[] {
+  const bySlug = new Map(onNode.map((channel) => [channel.slug, channel]));
+  return subscriptions.map(({ slug, name, since }) => {
+    const channel = bySlug.get(slug);
+    return channel ? { ...channel, subscribed: true } : subscribedChannelGone(slug, name, since);
+  });
+}
+
 function SubscribedSection() {
+  const subscriptions = useSubscriptions();
+  const channels = useChannels();
+  const retry = () => {
+    void subscriptions.refetch();
+    void channels.refetch();
+  };
+
+  if (subscriptions.isPending || channels.isPending) {
+    return <LoadingRows title="Loading your subscriptions…" rows={LOADING_ROWS} lines={1} />;
+  }
+  if (!subscriptions.data || !channels.data) {
+    return (
+      <ErrorState
+        title="Your subscriptions could not be loaded"
+        message={loadErrorMessage(subscriptions.error ?? channels.error)}
+        onRetry={retry}
+      />
+    );
+  }
+  if (subscriptions.data.length === 0) {
+    return (
+      <EmptyState
+        title="No subscriptions yet"
+        message="Subscribe to a channel to see its newest resources on your home page. Nothing goes into your library until you save it."
+        action={<AppLink to={routes.explore}>Explore channels</AppLink>}
+      />
+    );
+  }
   return (
-    <EmptyState
-      title="No subscriptions yet"
-      message="Subscribing to a channel comes in a next version of OME. Until then, Explore shows every channel and its newest resources."
-      action={<AppLink to={routes.explore}>Explore channels</AppLink>}
-    />
+    <Stack spacing={4}>
+      <Typography variant="body2" color="text.secondary">
+        Your library subscribes to {channelCount(subscriptions.data.length)}. Their newest resources show on your home
+        page. Nothing goes into your library until you save it.
+      </Typography>
+      <ChannelRows channels={subscribedChannels(subscriptions.data, channels.data)} titleAs="h3" withLibrary />
+    </Stack>
   );
 }
 

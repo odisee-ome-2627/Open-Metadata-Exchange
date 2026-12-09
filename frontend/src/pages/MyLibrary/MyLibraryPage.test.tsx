@@ -9,6 +9,8 @@ import { openstax } from '@/entities/channel/model/fixtures';
 import type * as ResourceModule from '@/entities/resource';
 import { useResources } from '@/entities/resource';
 import { biology, resultOf } from '@/entities/resource/model/fixtures';
+import type * as SubscribeModule from '@/features/SubscribeChannel';
+import { useSubscriptions } from '@/features/SubscribeChannel';
 import { AppWrapper } from '@/shared/testing/AppWrapper';
 import { MyLibraryPage } from './MyLibraryPage';
 
@@ -16,6 +18,10 @@ vi.mock('@/entities/channel', async (importOriginal) => ({
   ...(await importOriginal<typeof ChannelModule>()),
   useChannels: vi.fn(),
   useNodeLibrary: vi.fn(),
+}));
+vi.mock('@/features/SubscribeChannel', async (importOriginal) => ({
+  ...(await importOriginal<typeof SubscribeModule>()),
+  useSubscriptions: vi.fn(),
 }));
 vi.mock('@/entities/resource', async (importOriginal) => ({
   ...(await importOriginal<typeof ResourceModule>()),
@@ -32,6 +38,9 @@ function answering(
   vi.mocked(useNodeLibrary).mockReturnValue({ ...loaded, ...library } as ReturnType<typeof useNodeLibrary>);
   vi.mocked(useChannels).mockReturnValue({ ...loaded, data: [openstax] } as unknown as ReturnType<typeof useChannels>);
   vi.mocked(useResources).mockReturnValue({ ...loaded, ...resources } as ReturnType<typeof useResources>);
+  vi.mocked(useSubscriptions).mockReturnValue({ ...loaded, data: [] } as unknown as ReturnType<
+    typeof useSubscriptions
+  >);
 }
 
 function renderLibrary(url: string) {
@@ -68,12 +77,33 @@ describe('MyLibraryPage', () => {
     expect(saved.getByRole('link', { name: 'Search for resources' }).getAttribute('href')).toBe('/search');
   });
 
-  test('Subscribed explains why it is empty and leads to Explore', () => {
+  test('Subscribed without subscriptions says how to subscribe and leads to Explore', () => {
     answering();
     renderLibrary('/my-library/subscribed');
     const subscribed = within(screen.getByRole('region', { name: 'Subscribed' }));
     expect(subscribed.getByText('No subscriptions yet')).toBeTruthy();
+    expect(subscribed.getByText(/Nothing goes into your library until you save it/)).toBeTruthy();
     expect(subscribed.getByRole('link', { name: 'Explore channels' }).getAttribute('href')).toBe('/explore');
+  });
+
+  test('Subscribed lists every subscription, also a channel gone from the node, each with unsubscribe', () => {
+    answering({ data: { name: 'Odisee', channel: 'ome.odisee' } });
+    vi.mocked(useSubscriptions).mockReturnValue({
+      ...loaded,
+      data: [
+        { slug: 'ome.openstax', name: 'OpenStax', since: '2026-12-09T21:00:00Z' },
+        { slug: 'ome.gone', name: 'ome.gone', since: '2026-12-01T00:00:00Z' },
+      ],
+    } as unknown as ReturnType<typeof useSubscriptions>);
+    renderLibrary('/my-library/subscribed');
+
+    const subscribed = within(screen.getByRole('region', { name: 'Subscribed' }));
+    expect(subscribed.getByText(/Your library subscribes to 2 channels/)).toBeTruthy();
+    expect(subscribed.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'OpenStax',
+      'ome.gone',
+    ]);
+    expect(subscribed.getAllByRole('button', { name: /press to unsubscribe$/ })).toHaveLength(2);
   });
 
   test('Shared lists the newest resources of the channel of this library, with a link to the rest', () => {
