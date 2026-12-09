@@ -61,6 +61,11 @@ def get_channels() -> Iterable[tuple[str, str, OMEPlugin]]:
 OME_GROUP_PREFIX = "ome."
 
 
+def known_channels() -> dict[str, tuple[str, OMEPlugin]]:
+    """The channels the loaded plugins declare, by slug, with description and plugin."""
+    return {slug: (description, p) for slug, description, p in get_channels()}
+
+
 def get_channels_on_this_node() -> Iterable[tuple[str, str, OMEPlugin | None]]:
     """The `ome.*` groups that INN carries, with the plugin that declares each.
 
@@ -71,7 +76,7 @@ def get_channels_on_this_node() -> Iterable[tuple[str, str, OMEPlugin | None]]:
     that is missing on this node is not listed, so it does not break Explore and
     Browse for all the others.
     """
-    known = {slug: (description, p) for slug, description, p in get_channels()}
+    known = known_channels()
     for channel in channels_on_inn():
         if channel.name.startswith(OME_GROUP_PREFIX):
             description, plugin = known.get(channel.name, (channel.name, None))
@@ -515,28 +520,63 @@ def subject_filter(posts: list[Post], selected_subjects: list[str]) -> list[Filt
     ]
 
 
+@dataclass(frozen=True)
+class ResourcesPage:
+    sort: SearchSort
+    page: int
+    per_page: int
+
+
+def logo_of(plugin: OMEPlugin | None) -> str | None:
+    return plugin.logo if plugin else None
+
+
+def channel_filter_item(
+    slug: str, description: str, plugin: OMEPlugin | None, count: int, *, selected: bool
+) -> FilterItem:
+    logo = logo_of(plugin)
+    return FilterItem(
+        name=description,
+        slug=slug,
+        isSelected=selected,
+        numResources=count,
+        level=0,
+        icons=[logo] if logo else [],
+    )
+
+
+def resource_filters(
+    channel_items: list[FilterItem], posts: list[Post], subjects: list[str]
+) -> list[Filter]:
+    return [
+        Filter(name="Channel", keyword="channel", items=channel_items),
+        Filter(
+            name="Subject",
+            keyword=SUBJECT_FILTER,
+            items=subject_filter(posts, subjects),
+        ),
+    ]
+
+
 def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     subjects = params.subject
     selected_channels = params.channel
-    page, per_page = params.page, params.per_page
     words = params.query.casefold().split()
     found: dict[str, list[Post]] = {}
-    counts: dict[str, int] = {}
     logos: dict[str, str | None] = {}
-    channel_filter = []
+    channel_items = []
     for slug, description, channel_plugin in get_channels_on_this_node():
-        logos[slug] = channel_plugin.logo if channel_plugin else None
+        logos[slug] = logo_of(channel_plugin)
         matching = [p for p in dated(get_all_posts(slug), slug) if matches(p, words)]
         found[slug] = matching
-        counts[slug] = len([p for p in matching if has_any_subject(p, subjects)])
-        channel_filter.append(
-            FilterItem(
-                name=description,
-                slug=slug,
-                isSelected=slug in selected_channels,
-                numResources=counts[slug],
-                level=0,
-                icons=[channel_plugin.logo] if channel_plugin else [],
+        count = len([p for p in matching if has_any_subject(p, subjects)])
+        channel_items.append(
+            channel_filter_item(
+                slug,
+                description,
+                channel_plugin,
+                count,
+                selected=slug in selected_channels,
             )
         )
     shown_channels = [
@@ -544,19 +584,11 @@ def search_resources(params: SearchParams) -> ChannelResourcesResponse:
     ]
     in_channels = [post for slug in shown_channels for post in found[slug]]
     shown = [post for post in in_channels if has_any_subject(post, subjects)]
-    total = sum(counts[slug] for slug in shown_channels)
     return resources_response(
         sorted_posts(shown, params.sort),
-        ResourcesPage(sort=params.sort, page=page, per_page=per_page, total=total),
+        ResourcesPage(sort=params.sort, page=params.page, per_page=params.per_page),
         logos,
-        [
-            Filter(name="Channel", keyword="channel", items=channel_filter),
-            Filter(
-                name="Subject",
-                keyword=SUBJECT_FILTER,
-                items=subject_filter(in_channels, subjects),
-            ),
-        ],
+        resource_filters(channel_items, in_channels, subjects),
     )
 
 
@@ -571,56 +603,37 @@ def readable_posts(channel: str) -> list[Post]:
 def subscribed_resources(
     subscriptions: list[Subscription], *, page: int, per_page: int
 ) -> ChannelResourcesResponse:
-    """The newest cards of the channels this library follows.
+    """The newest cards of the channels this library subscribes to.
 
-    It shows the whole channel, not only the cards since the subscription: a
-    channel followed a minute ago must already show its cards on Home. A channel
-    that is gone from INN gives no cards, and the own channel never shows.
+    It shows the whole channel, not only the cards since the subscription, because
+    a channel subscribed to a minute ago must already show its cards on Home. A
+    channel that is gone from INN gives no cards but stays in the channel filter
+    with 0. The own channel never shows.
     """
     own = set(site_plugin.newsgroups)
-    known = {slug: (description, p) for slug, description, p in get_channels()}
+    known = known_channels()
     posts: list[Post] = []
     logos: dict[str, str | None] = {}
-    channel_filter = []
+    channel_items = []
     for subscription in subscriptions:
         channel = subscription.channel
         if channel in own:
             continue
         description, channel_plugin = known.get(channel, (channel, None))
-        logos[channel] = channel_plugin.logo if channel_plugin else None
+        logos[channel] = logo_of(channel_plugin)
         found = readable_posts(channel)
         posts.extend(found)
-        channel_filter.append(
-            FilterItem(
-                name=description,
-                slug=channel,
-                isSelected=False,
-                numResources=len(found),
-                level=0,
-                icons=[channel_plugin.logo] if channel_plugin else [],
+        channel_items.append(
+            channel_filter_item(
+                channel, description, channel_plugin, len(found), selected=False
             )
         )
     return resources_response(
         sorted_posts(posts, "newest"),
-        ResourcesPage(sort="newest", page=page, per_page=per_page, total=len(posts)),
+        ResourcesPage(sort="newest", page=page, per_page=per_page),
         logos,
-        [
-            Filter(name="Channel", keyword="channel", items=channel_filter),
-            Filter(
-                name="Subject",
-                keyword=SUBJECT_FILTER,
-                items=subject_filter(posts, []),
-            ),
-        ],
+        resource_filters(channel_items, posts, []),
     )
-
-
-@dataclass(frozen=True)
-class ResourcesPage:
-    sort: SearchSort
-    page: int
-    per_page: int
-    total: int
 
 
 def resources_response(
@@ -642,7 +655,7 @@ def resources_response(
             sortBy=shown.sort,
             sortByOptions=list(SORTS.values()),
             pagination=PaginationOptions(
-                count=shown.total,
+                count=len(posts),
                 numPages=max(1, math.ceil(len(posts) / shown.per_page)),
                 page=shown.page,
                 perPage=shown.per_page,
