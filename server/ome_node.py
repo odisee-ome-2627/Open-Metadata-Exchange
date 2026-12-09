@@ -124,6 +124,19 @@ def create_post(post: Post) -> str | bool:
         return nntp_client.post(headers=headers, body=msg)
 
 
+def date_of(header: str | None) -> datetime:
+    """The date of an article, in UTC when its Date header names no time zone.
+
+    An article without a readable Date header gets the date of this server. A date
+    without a time zone cannot be compared with the others, so a search that sorts
+    by date would fail on it.
+    """
+    date = (dateparser.parse(header) if header else None) or datetime.now(tz=UTC)
+    if date.tzinfo is None:
+        return date.replace(tzinfo=UTC)
+    return date
+
+
 def from_post(post: NewsgroupPost) -> Post:
     headers = {str(key): value for key, value in post.headers.items()}
     header_str = "\n".join([f"{key}: {value}" for key, value in headers.items()])
@@ -152,9 +165,7 @@ def from_post(post: NewsgroupPost) -> Post:
                     )
     else:
         body = message.get_payload(decode=True)
-    # An article without a readable Date header gets the date of this server
-    ds = headers.get("Date")
-    date = (dateparser.parse(ds) if ds else None) or datetime.now(tz=UTC)
+    date = date_of(headers.get("Date"))
 
     return Post(
         id=post.id,
