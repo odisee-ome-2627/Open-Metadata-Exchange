@@ -3,13 +3,14 @@ import { loadErrorMessage } from '@/api';
 import { resourceCount } from '@/entities/channel';
 import type { Resource } from '@/entities/resource';
 import {
+  allResourcesPath,
   isNewSince,
   isNoDatabase,
   NO_DATABASE_MESSAGE,
   useSubscribedResources,
   useSubscriptions,
 } from '@/features/SubscribeChannel';
-import { routes, searchPath } from '@/shared/config/routes';
+import { routes } from '@/shared/config/routes';
 import { usePreviousVisit } from '@/shared/lib';
 import { AppLink, EmptyState, ErrorState, LoadingRows } from '@/shared/ui';
 import { ResourceList } from '@/widgets/ResourceList';
@@ -58,6 +59,7 @@ export function SubscribedResources({ rows }: { rows: number }) {
     );
   }
 
+  const allPath = allResourcesPath(resources.data);
   const since = new Map(subscriptions.data.map(({ slug, since }) => [slug, since]));
   const isNew = (resource: Resource) => {
     const subscribedAt = since.get(resource.channel);
@@ -73,11 +75,7 @@ export function SubscribedResources({ rows }: { rows: number }) {
         />
       )}
       <ResourceList result={resources.data} titleAs="h3" isNew={isNew} />
-      {resources.data.total > resources.data.resources.length && (
-        <AppLink to={searchPath({ channels: subscriptions.data.map(({ slug }) => slug) })}>
-          See all {resourceCount(resources.data.total)}
-        </AppLink>
-      )}
+      {allPath && <AppLink to={allPath}>See all {resourceCount(resources.data.total)}</AppLink>}
     </Stack>
   );
 }

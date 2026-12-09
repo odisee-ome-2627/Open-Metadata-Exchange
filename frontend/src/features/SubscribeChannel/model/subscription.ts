@@ -1,4 +1,6 @@
 import { channelCount, type Channel } from '@/entities/channel';
+import type { SearchResult } from '@/entities/resource';
+import { searchPath } from '@/shared/config/routes';
 
 export interface Subscription {
   slug: string;
@@ -25,4 +27,11 @@ export function subscribedRows(subscriptions: Subscription[], onNode: Channel[] 
 export function subscribedSummary(count: number): string {
   if (count === 0) return 'Your library subscribes to no channels.';
   return `Your library subscribes to ${channelCount(count)}.`;
+}
+
+// The filter comes from the same answer as the total, so a channel without cards, gone from the
+// node or the own channel, never becomes a filter that finds nothing.
+export function allResourcesPath({ total, resources, channels }: SearchResult): string | null {
+  if (total <= resources.length) return null;
+  return searchPath({ channels: channels.filter(({ count }) => count > 0).map(({ slug }) => slug) });
 }
