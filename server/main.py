@@ -25,6 +25,8 @@ from server.plugins.ome_plugin import (
     can_save,
 )
 from server.schemas import (
+    NEWSGROUP_NAME,
+    NEWSGROUP_NAME_MAX_LENGTH,
     AlreadySavedResponse,
     Attachment,
     BrowseResponse,
@@ -39,9 +41,9 @@ from server.schemas import (
     Post,
     ResourcePageResponse,
     SaveResponse,
+    SearchParams,
 )
 from server.utils import (
-    DEFAULT_PER_PAGE,
     browse_results,
     card_of,
     explore_summary,
@@ -111,10 +113,6 @@ async def main() -> list[Channel]:
     return list(ome_node.channels())
 
 
-# Dot-separated components of letters, digits, "+", "-" and "_" (RFC 5536 3.1.4)
-NEWSGROUP_NAME = r"^[A-Za-z0-9+_-]+(\.[A-Za-z0-9+_-]+)*$"
-# An NNTP argument is at most 497 octets (RFC 3977 3.1): INN answers 501 to more
-NEWSGROUP_NAME_MAX_LENGTH = 497
 ChannelInPath = Annotated[
     str, Path(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
 ]
@@ -265,7 +263,9 @@ async def save_card(
         raise HTTPException(501, detail="This plugin cannot save cards")
     try:
         post = await asyncio.to_thread(ome_node.get_post, name, card.id)
-    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
+    except nntp.NNTPTemporaryError as error:
+        if not ome_node.is_missing(error):
+            raise
         raise HTTPException(
             404, detail=f"Card {card.id} not found in {name}"
         ) from error
@@ -295,8 +295,9 @@ async def browse(
     return browse_results(sortby, per_page)
 
 
+# def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 @app.get("/api/imls/v2/explore-oer-exchange/")
-async def explore_oer_exchange(_request: Request) -> ExploreSummary:
+def explore_oer_exchange(_request: Request) -> ExploreSummary:
     return explore_summary()
 
 
@@ -321,23 +322,14 @@ async def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesRespo
 # def, not async def: the NNTP calls block, so FastAPI runs it in its thread pool
 @app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
 def get_resources(
-    tenant: Annotated[
-        str | None, Query(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
-    ] = None,
-    search: Annotated[str, Query(alias="f.search")] = "",
-    channel: Annotated[list[str] | None, Query()] = None,
-    per_page: Annotated[int, Query(ge=1, le=100)] = DEFAULT_PER_PAGE,
+    params: Annotated[SearchParams, Query()],
 ) -> ChannelResourcesResponse:
-    """The cards of one channel with tenant, or else a search over every channel.
-
-    The search takes a query in f.search and any number of channels in channel.
-    """
-    if tenant:
+    if params.tenant:
         try:
-            return get_channel_resources(tenant)
+            return get_channel_resources(params.tenant)
         except ome_node.ChannelNotFoundError as error:
-            raise channel_not_found(tenant) from error
-    return search_resources(search, channel or [], per_page)
+            raise channel_not_found(params.tenant) from error
+    return search_resources(params)
 
 
 @app.get(
@@ -358,7 +350,9 @@ async def get_resource(channel: str, article: int) -> ResourcePageResponse:
     """One card for the resource page, with its channel for the save button."""
     try:
         post = ome_node.get_post(channel, article)
-    except nntp.NNTPTemporaryError as error:  # 411 no such group, 423 no such article
+    except nntp.NNTPTemporaryError as error:
+        if not ome_node.is_missing(error):
+            raise
         raise HTTPException(
             404, detail=f"Card {article} not found in {channel}"
         ) from error
