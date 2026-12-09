@@ -2,11 +2,12 @@ import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
+from types import TracebackType
 
 import pytest
 from fastapi.testclient import TestClient
 
-from server import main, utils
+from server import main, ome_node, utils
 from server.main import app
 from server.schemas import ChannelSummary, Post
 
@@ -140,7 +141,7 @@ def test_per_page_of_100_is_allowed() -> None:
     assert client.get(SEARCH, params={"per_page": "100"}).status_code == HTTPStatus.OK
 
 
-def test_a_card_without_a_date_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_card_whose_date_is_none_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
     with_dates = utils.get_last_n_posts
 
     def last_posts(slug: str, num: int = 3) -> list[Post]:
@@ -228,3 +229,41 @@ def test_a_query_finds_a_card_behind_many_newer_cards(
     resources = search({"f.search": "rare", "channel": "ome.openstax"})
     assert titles(resources) == ["Rare Python"]
     assert resources["pagination"]["count"] == 1
+
+
+class InnWithoutReadableDates:
+    def group(self, name: str) -> tuple[int, int, int, str]:
+        return 2, 1, 2, name
+
+    def article(self, number: int) -> tuple[int, dict[str, str], str]:
+        if number == 1:
+            return number, {"Subject": "Python without a date"}, "Body"
+        return number, {"Subject": "Python with a bad date", "Date": "soon"}, "Body"
+
+
+class ClientWithoutReadableDates:
+    def __enter__(self) -> InnWithoutReadableDates:
+        return InnWithoutReadableDates()
+
+    def __exit__(
+        self,
+        _type: type[BaseException] | None,
+        _error: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> None:
+        return None
+
+
+def test_an_article_without_a_readable_date_is_found_with_the_date_of_the_node(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ome_node, "ClientContextManager", ClientWithoutReadableDates)
+    monkeypatch.setattr(utils, "get_all_posts", ome_node.get_all_posts)
+    before = datetime.now(tz=UTC)
+    items = search({"f.search": "python", "channel": "ome.empty"})["items"]
+    assert sorted(item["title"] for item in items) == [
+        "Python with a bad date",
+        "Python without a date",
+    ]
+    for item in items:
+        assert before <= datetime.fromisoformat(item["timestamp"]) <= datetime.now(UTC)
