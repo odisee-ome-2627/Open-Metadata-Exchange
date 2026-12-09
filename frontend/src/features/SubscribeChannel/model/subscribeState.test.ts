@@ -1,0 +1,38 @@
+import { ApiError } from '@/api';
+import { buttonName, buttonText, doneMessage, failureMessage } from './subscribeState';
+
+const httpError = (status: number) => new ApiError('failed', { kind: 'http', status, body: null });
+
+describe('failureMessage', () => {
+  test('a channel gone from the node and a node without a database get their own message', () => {
+    expect(failureMessage(httpError(404), true)).toBe('This channel is no longer on this node.');
+    expect(failureMessage(httpError(503), true)).toMatch(/^This node cannot keep subscriptions/);
+  });
+
+  test('any other failure asks to try again, for what was asked', () => {
+    expect(failureMessage(httpError(500), true)).toBe('Subscribing failed. Try again.');
+    expect(failureMessage(new ApiError('offline', { kind: 'network' }), false)).toBe(
+      'Unsubscribing failed. Try again.',
+    );
+  });
+});
+
+describe('the button', () => {
+  test('says what it will do, and what it is doing while it waits', () => {
+    expect(buttonText(false, { kind: 'idle' })).toBe('Subscribe');
+    expect(buttonText(true, { kind: 'idle' })).toBe('Subscribed');
+    expect(buttonText(false, { kind: 'pending', subscribing: true })).toBe('Subscribing…');
+    expect(buttonText(true, { kind: 'pending', subscribing: false })).toBe('Unsubscribing…');
+  });
+
+  test('its name holds its visible text and the channel', () => {
+    expect(buttonName(false, { kind: 'idle' }, 'OpenStax')).toBe('Subscribe to OpenStax');
+    expect(buttonName(true, { kind: 'idle' }, 'OpenStax')).toBe('Subscribed to OpenStax, press to unsubscribe');
+    expect(buttonName(false, { kind: 'pending', subscribing: true }, 'OpenStax')).toBe('Subscribing… OpenStax');
+  });
+
+  test('after a subscribe it says where the resources show, and never that they are imported', () => {
+    expect(doneMessage(true)).toBe('Subscribed. Its new resources show on your home page.');
+    expect(doneMessage(false)).toBe('Unsubscribed.');
+  });
+});
