@@ -8,9 +8,15 @@
     "peers": [
         {
             "name": "node-b",
-            "dns_name": "tls-a",
+            "dns_name": "127.0.0.22",
             "port": 11901,
-            "incoming_ip": "172.31.0.21"
+            "incoming_ip": "127.0.0.12"
+        },
+        {
+            "name": "node-c",
+            "dns_name": "127.0.0.23",
+            "port": 11901,
+            "incoming_ip": "127.0.0.13"
         }
     ],
     "nntp_user": {
