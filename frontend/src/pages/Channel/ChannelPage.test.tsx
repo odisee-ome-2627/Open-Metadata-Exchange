@@ -66,6 +66,8 @@ describe('ChannelPage', () => {
       .map((link) => link.getAttribute('href'));
     expect(libraryLinks).toEqual(['/libraries/OpenStax']);
     expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Save to My Library/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Your library/)).toBeNull();
     const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(breadcrumb.getByRole('link', { name: 'Explore' }).getAttribute('href')).toBe('/explore');
     expect(breadcrumb.getByRole('link', { name: 'OpenStax' }).getAttribute('href')).toBe('/libraries/OpenStax');

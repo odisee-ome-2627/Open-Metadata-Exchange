@@ -79,3 +79,15 @@ test('the own channel that was subscribed anyway can still be unsubscribed', () 
   expect(screen.getByRole('button', { name: 'Subscribed to OpenStax, press to unsubscribe' })).toBeTruthy();
   expect(screen.queryByText(/^Your library/)).toBeNull();
 });
+
+test.each<SubscribeState>([
+  { kind: 'pending', subscribing: false },
+  { kind: 'done', subscribed: false },
+])('the own channel keeps its button while and after an unsubscribe (%o)', (state) => {
+  vi.mocked(useNodeLibrary).mockReturnValue({ data: { name: 'OpenStax', channel: openstax.slug } } as ReturnType<
+    typeof useNodeLibrary
+  >);
+  inState(state, false);
+  expect(screen.getByRole('button')).toBeTruthy();
+  expect(screen.queryByText(/^Your library/)).toBeNull();
+});
