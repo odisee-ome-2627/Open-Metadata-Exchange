@@ -35,7 +35,7 @@ export function ListRow({ tile, action, children }: ListRowProps) {
     >
       {tile}
       <Stack spacing={1}>{children}</Stack>
-      {action && <Box sx={{ gridColumn: { xs: 2, sm: 3 } }}>{action}</Box>}
+      {action && <Box sx={{ gridColumn: { xs: 2, sm: 3 }, alignSelf: { sm: 'center' } }}>{action}</Box>}
     </Box>
   );
 }
