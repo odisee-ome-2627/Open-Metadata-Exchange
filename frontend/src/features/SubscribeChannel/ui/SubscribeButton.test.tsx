@@ -30,6 +30,7 @@ test('the channel of this node has no Subscribe', () => {
   >);
   inState({ kind: 'idle' });
   expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByText('Your library')).toBeTruthy();
 });
 
 test('Subscribe subscribes to the channel', async () => {
