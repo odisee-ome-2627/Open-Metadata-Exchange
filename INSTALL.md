@@ -26,9 +26,8 @@ to restart the containers, not rebuild them. The contents of the file should loo
     "hostname": "nntp.ome.acme.org",
     "peers": [
         {
-            "name": "WIDGET Org",
-            "dns_name": "nntp.ome.widget.org",
-            "incoming_ip": "172.21.0.1"
+            "name": "widget",
+            "dns_name": "nntp.ome.widget.org"
         }
     ],
 
@@ -50,16 +49,17 @@ to restart the containers, not rebuild them. The contents of the file should loo
 | organization               | Name of your organization                    |                                                                        |
 | hostname                   | publicly resolvable hostname                 |                                                                        |
 | peers                      | List of peers                                | At least one, preferably two                                           |
-| peers[i].name              | Org name of the peer                         |                                                                        |
+| peers[i].name              | Short name of the peer                       | One word: letters, digits, `-`, `_` or `.`. INN refuses a space.       |
 | peers[i].dns\_name         | hostname of the peer                         |                                                                        |
-| peers[i].incoming\_ip      | IP address.[^1]                              | The IP address of the peer you want to allow to connect.               |
+| peers[i].port              | optional                                     | Port to send articles to. Default 119                                  |
+| peers[i].incoming\_ip      | optional, IP address                         | Only when the peer connects from another address than its `dns_name`, for example behind a NAT gateway. Ask the peer.[^1] |
 | nntp\_user                 |                                              | The username/password that the FastAPI backend uses to connect to NNTP |
 | nntp\_user.username        | username                                     |                                                                        |
 | nntp\_user.password        | password                                     |                                                                        |
 | nntp\_debug\_user          |                                              | you can use this with a NNTP reader to access the NNTP directly        |
 | nntp\_debug\_user.username | debugging username                           |                                                                        |
 | nntp\_debug\_user.password | debugging password                           |                                                                        |
-| cms_plugin                 | python classpath for the plugin for your CMS | e.g. server.plugins.qubes.plugin.QubesPlugin                           |
+| cms_plugin                 | optional, python classpath for the plugin for your CMS | e.g. server.plugins.qubes.plugin.QubesPlugin. Leave it out without a CMS |
 | innfeed                    | optional                                     | How innfeed retries a peer that cannot be reached. Whole seconds, at least 1; initial not above max, or the NNTP container does not start |
 | innfeed.initial\_reconnect\_time | seconds                                | First wait before a retry, doubled after each failure. Default 30      |
 | innfeed.max\_reconnect\_time | seconds                                    | Longest wait between retries. Default 3600                             |
@@ -147,6 +147,8 @@ INN keeps its data in two Docker volumes, so a new image or `docker compose down
 |--------------|-------------------------|-----------------------------------------------------------------|
 | `nntp-db`    | `/var/lib/news`         | The newsgroups (`active`) and the history of every article      |
 | `nntp-spool` | `/var/spool/news`       | The articles, their overview, and the backlog for unreachable peers |
+
+INN never removes an article of a newsgroup (`expire.ctl`). 100,000 metadata cards take about 1 GB.
 
 The config is not in a volume: it is made again from `config.json` at every start.
 `docker compose down --volumes` deletes all articles. To keep the data in a folder of your own

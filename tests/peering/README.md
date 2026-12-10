@@ -21,11 +21,13 @@ entrypoint, peers in `config.json`) without the API or the frontend.
 | `test_healthcheck.py` | Checks that the image turns healthy, and that its healthcheck fails while innd is throttled |
 | `test_restart.py` | Stops node-b cleanly and kills it hard, and checks that it starts again with its articles |
 | `test_innfeed_config.py` | Checks that the innfeed reconnect times from the config end up in `innfeed.conf` |
+| `test_wrong_config.py` | Checks that a node with a wrong peer in `config.json` stops and names the field |
 | `test_round_trip.py` | Posts an article on one node and checks that it arrives on the other, both ways |
 | `test_volumes.py` | Checks that a new container keeps the articles, and that empty host folders work |
 | `test_logs.py` | Checks that INN's own messages reach `docker logs`: the reason a broken config stops a node, and the messages of a clean stop |
 | `test_store_and_forward.py` | Stops node-b, posts three articles on node-a, starts node-b again and checks that each arrives exactly once (#251) |
 | `test_backlog.py` | Checks that the backlog for a peer that was down survives a power cut of the sender (#308) |
+| `test_retention.py` | Runs INN's cleanup as if ten years passed, and checks that the articles of a newsgroup stay (#380) |
 | `test_stranger.py` | A container that is not a peer cannot feed, stream or post an article; a client that logs in can read and post |
 | `test_signed_newgroups.py` | A newgroup signed by a library creates the group on both nodes; unsigned, untrusted, changed or out-of-namespace messages, `rmgroup` and `checkgroups` change nothing; sending the newgroups again brings a missed group and restarts nothing; a wrong fingerprint stops the node |
 
