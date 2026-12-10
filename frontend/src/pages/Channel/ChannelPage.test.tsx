@@ -47,7 +47,7 @@ describe('ChannelPage', () => {
 
     expect(screen.queryByRole('button', { name: /^Subscribe/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Save to My Library/ })).toBeNull();
-    expect(screen.getAllByText('Your library').length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/^Your library/)).toHaveLength(1);
     expect(screen.getByText(/The library of this node shares its resources in this channel/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See what it shares in My Library' }).getAttribute('href')).toBe(
       '/my-library/shared',

@@ -30,7 +30,7 @@ test('the channel of this node has no Subscribe', () => {
   >);
   inState({ kind: 'idle' });
   expect(screen.queryByRole('button')).toBeNull();
-  expect(screen.getByText('Your library')).toBeTruthy();
+  expect(screen.getByText(/^Your library/)).toBeTruthy();
 });
 
 test('Subscribe subscribes to the channel', async () => {
@@ -69,4 +69,13 @@ test('a failure is an alert of its own and the button stays, to try again', () =
   expect(screen.getByRole('alert').textContent).toBe('Subscribing failed. Try again.');
   expect(screen.getByRole('status').textContent).toBe('');
   expect(screen.getByRole('button', { name: 'Subscribe to OpenStax' })).toBeTruthy();
+});
+
+test('the own channel that was subscribed anyway can still be unsubscribed', () => {
+  vi.mocked(useNodeLibrary).mockReturnValue({ data: { name: 'OpenStax', channel: openstax.slug } } as ReturnType<
+    typeof useNodeLibrary
+  >);
+  inState({ kind: 'idle' }, true);
+  expect(screen.getByRole('button', { name: 'Subscribed to OpenStax, press to unsubscribe' })).toBeTruthy();
+  expect(screen.queryByText(/^Your library/)).toBeNull();
 });

@@ -1,27 +1,21 @@
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import Box from '@mui/material/Box';
-import { targetSize } from '@/shared/theme/tokens';
+import Typography from '@mui/material/Typography';
+import { visuallyHidden } from '@mui/utils';
 
 export function NodeLibraryLabel() {
   return (
-    <Box
+    <Typography
       component="span"
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 2,
-        minBlockSize: targetSize,
-        paddingInline: 4,
-        borderRadius: 1,
-        border: 1,
-        borderColor: 'divider',
-        color: 'text.secondary',
-        typography: 'button',
-        whiteSpace: 'nowrap',
-      }}
+      variant="body2"
+      color="text.secondary"
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}
     >
       <HomeOutlined aria-hidden fontSize="small" />
       Your library
-    </Box>
+      <Box component="span" sx={visuallyHidden}>
+        , shared by the library of this node
+      </Box>
+    </Typography>
   );
 }

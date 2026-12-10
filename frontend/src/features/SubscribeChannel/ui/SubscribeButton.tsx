@@ -11,7 +11,7 @@ const messageSx = { maxInlineSize: '28ch' } as const;
 export function SubscribeButton({ channel }: { channel: Pick<Channel, 'name' | 'slug' | 'subscribed'> }) {
   const nodeChannel = useIsNodeChannel(channel.slug);
   const { state, setSubscribed } = useSubscribe(channel.slug);
-  if (nodeChannel) return <NodeLibraryLabel />;
+  if (nodeChannel && !channel.subscribed && state.kind === 'idle') return <NodeLibraryLabel />;
 
   const { subscribed } = channel;
   const name = displayName(channel);
