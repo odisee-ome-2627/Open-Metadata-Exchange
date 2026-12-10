@@ -19,7 +19,7 @@ export function PrivacyPage() {
           ]}
         />
         <Typography variant="body1">
-          There are no accounts in this app, so none of this is linked to a person.
+          There are no accounts in this app, so the subscriptions and saved resources are not linked to a person.
         </Typography>
       </StatementSection>
       <StatementSection title="What your browser keeps">
@@ -33,8 +33,8 @@ export function PrivacyPage() {
       </StatementSection>
       <StatementSection title="Other websites">
         <Typography variant="body1">
-          Logos of channels load from the website of their library, and a resource opens on the website of its source.
-          Those websites have their own privacy policy.
+          Logos of channels load from other websites, often that of their library, and a resource opens on the website
+          of its source. Those websites have their own privacy policy.
         </Typography>
       </StatementSection>
       <StatementSection title="Questions">

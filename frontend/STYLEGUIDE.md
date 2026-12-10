@@ -1,7 +1,8 @@
 # Frontend style guide
 
 The rules the frontend of OME follows, and the guides of the frameworks they come from. Most of
-them are checked by a tool, on every pull request that changes `frontend/`.
+them are checked by a tool. The end-to-end tests run on every pull request that changes
+`frontend/`, lint, typecheck and the unit tests on every pull request to `main`.
 
 ## Stack
 
@@ -55,7 +56,7 @@ imports from the layers below it.
   literal anywhere else.
 - Build with the components in `shared/ui` (`Button`, `AppLink`, `ExternalLink`, `SearchField`,
   `ListRow`...) before writing a new one. `npm start` shows them all on `/dev/components`.
-- Logical properties (`marginInline`, `insetBlockEnd`), so a layout also works from right to left.
+- Logical properties (`marginInline`, `insetBlockEnd`) in place of left, right, top and bottom.
 - Inside a CMS page the styles only apply in the element of OME, and the class names start with
   `ome-`.
 
