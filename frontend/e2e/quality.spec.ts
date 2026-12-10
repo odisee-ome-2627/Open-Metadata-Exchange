@@ -312,6 +312,12 @@ async function expectNoAxeViolations(page: Page): Promise<void> {
   expect(summary, 'axe violations').toEqual([]);
 }
 
+// axe skips hidden elements, so it misses an aria-hidden element in a list, which the HTML validator rejects
+async function expectListsHoldOnlyItems(page: Page): Promise<void> {
+  const strayChildren = await page.locator('ul > :not(li, script, template), ol > :not(li, script, template)').count();
+  expect(strayChildren, 'elements in a list that are not a list item').toBe(0);
+}
+
 test.use({ playRecordedApi: false });
 
 test.beforeEach(async ({ page }) => {
@@ -330,6 +336,7 @@ for (const width of WIDTHS) {
         await expect(ready(page)).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAxeViolations(page);
+        await expectListsHoldOnlyItems(page);
       });
     }
   });
