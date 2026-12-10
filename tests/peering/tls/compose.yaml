@@ -1,11 +1,13 @@
-# Two INN nodes that peer over mutual TLS (stunnel sidecars), for testing only.
-# Run from this folder: docker compose up -d --build
+# Three INN nodes that peer over mutual TLS, with the real sidecar image (Dockerfile-stunnel), for
+# testing only. Run from this folder: docker compose up -d --build
 #
-#   node-a --plain--> tls-a ==TLS (mutual)==> tls-b --plain--> node-b
+#   node-a --plain, loopback--> sidecar ==== TLS (mutual) ====> sidecar --plain, loopback--> node-b
 #
-# innfeed of a node connects to its own sidecar (tls-a:11901). The sidecar forwards
-# the traffic over TLS to the sidecar of the peer, which hands it to INN on port 119.
-# INN therefore sees the address of its own sidecar as the peer (see node-*.json).
+# Every node has "tls": {"enabled": true} in node-*.json. The NNTP container and its sidecar
+# render their config from that same file, as on a real node (see "TLS between peers" in
+# INSTALL.md): innfeed sends to 127.0.2.N:11901, the sidecar connects to innd from 127.0.1.N.
+# Each sidecar shares the network of its node, as in deploy/compose.tls.yaml, so the plain legs
+# only exist on the loopback of that node. Only the TLS port (5119) is open to the network.
 
 name: ome-peering-tls-test
 
@@ -18,22 +20,25 @@ x-nntp-node: &nntp-node
 
 x-sidecar: &sidecar
   build:
+    context: ../../..
+    dockerfile: Dockerfile-stunnel
+  image: ome-stunnel:peering-test
+
+x-tools: &tools
+  build:
     context: .
     dockerfile: Dockerfile
-  image: ome-stunnel:peering-test
+  image: ome-peering-tools:test
 
 services:
   # Writes the self-signed certificates to the shared volume, then exits.
   certgen:
-    <<: *sidecar
+    <<: *tools
     entrypoint: ["sh", "/gen-certs.sh", "/certs"]
-    command: []
     volumes:
       - certs:/certs
       - ./gen-certs.sh:/gen-certs.sh:ro
     restart: "no"
-    networks:
-      - peering
 
   node-a:
     <<: *nntp-node
@@ -42,9 +47,9 @@ services:
       OME_CONFIG: /run/secrets/node_a_config
     secrets:
       - node_a_config
-    networks:
-      peering:
-        ipv4_address: 172.31.0.11
+    volumes:
+      - node-a-db:/var/lib/news
+      - node-a-spool:/var/spool/news
 
   node-b:
     <<: *nntp-node
@@ -53,59 +58,84 @@ services:
       OME_CONFIG: /run/secrets/node_b_config
     secrets:
       - node_b_config
-    networks:
-      peering:
-        ipv4_address: 172.31.0.12
+    volumes:
+      - node-b-db:/var/lib/news
+      - node-b-spool:/var/spool/news
 
+  node-c:
+    <<: *nntp-node
+    hostname: node-c
+    environment:
+      OME_CONFIG: /run/secrets/node_c_config
+    secrets:
+      - node_c_config
+    volumes:
+      - node-c-db:/var/lib/news
+      - node-c-spool:/var/spool/news
+
+  # The sidecars read the same config.json as their node; "tls.cert_dir" points at the folder
+  # of that node in the certificate volume.
   tls-a:
     <<: *sidecar
-    hostname: tls-a
+    network_mode: "service:node-a"
+    environment:
+      OME_CONFIG: /run/secrets/node_a_config
+    secrets:
+      - node_a_config
     depends_on:
       certgen:
         condition: service_completed_successfully
+      node-a:
+        condition: service_started
     volumes:
       - certs:/certs:ro
-      - ./stunnel-a.conf:/etc/stunnel/stunnel.conf:ro
-    networks:
-      peering:
-        ipv4_address: 172.31.0.21
 
   tls-b:
     <<: *sidecar
-    hostname: tls-b
+    network_mode: "service:node-b"
+    environment:
+      OME_CONFIG: /run/secrets/node_b_config
+    secrets:
+      - node_b_config
     depends_on:
       certgen:
         condition: service_completed_successfully
+      node-b:
+        condition: service_started
     volumes:
       - certs:/certs:ro
-      - ./stunnel-b.conf:/etc/stunnel/stunnel.conf:ro
-    networks:
-      peering:
-        ipv4_address: 172.31.0.22
 
-  # A third party in the same network, with every certificate at hand: the test uses
-  # it to try connections that must be refused.
+  tls-c:
+    <<: *sidecar
+    network_mode: "service:node-c"
+    environment:
+      OME_CONFIG: /run/secrets/node_c_config
+    secrets:
+      - node_c_config
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+      node-c:
+        condition: service_started
+    volumes:
+      - certs:/certs:ro
+
+  # A third party in the same network, with every certificate at hand: the test uses it to
+  # try connections that must be refused.
   intruder:
-    <<: *sidecar
+    <<: *tools
     hostname: intruder
-    entrypoint: ["sleep", "infinity"]
-    command: []
     depends_on:
       certgen:
         condition: service_completed_successfully
     volumes:
       - certs:/certs:ro
-    networks:
-      peering:
-        ipv4_address: 172.31.0.31
 
-  # Looks at the network traffic of tls-a: the plain leg (innfeed to sidecar) and the
-  # TLS leg (sidecar to sidecar). It shares the network of tls-a.
+  # Looks at the traffic of node-a (and so of its sidecar, which shares its network): the plain
+  # leg on the loopback, and the TLS leg on eth0.
   sniffer:
-    <<: *sidecar
-    entrypoint: ["sleep", "infinity"]
-    command: []
-    network_mode: "service:tls-a"
+    <<: *tools
+    network_mode: "service:node-a"
     cap_add:
       - NET_RAW
     depends_on:
@@ -113,15 +143,17 @@ services:
 
 volumes:
   certs:
+  node-a-db:  # INN's data, as in the plain peering test
+  node-a-spool:
+  node-b-db:
+  node-b-spool:
+  node-c-db:
+  node-c-spool:
 
 secrets:
   node_a_config:
     file: ./node-a.json
   node_b_config:
     file: ./node-b.json
-
-networks:
-  peering:
-    ipam:
-      config:
-        - subnet: 172.31.0.0/24
+  node_c_config:
+    file: ./node-c.json

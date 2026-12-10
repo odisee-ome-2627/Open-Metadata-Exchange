@@ -8,11 +8,17 @@
     "peers": [
         {
             "name": "node-b",
-            "dns_name": "tls-a",
-            "port": 11901,
-            "incoming_ip": "172.31.0.21"
+            "dns_name": "node-b"
+        },
+        {
+            "name": "node-c",
+            "dns_name": "node-c"
         }
     ],
+    "tls": {
+        "enabled": true,
+        "cert_dir": "/certs/node-a"
+    },
     "nntp_user": {
         "username": "ome",
         "password": "test-only-a"

@@ -1,0 +1,38 @@
+# Optional: NNTP between peers over TLS (mutual TLS with pinned certificates, with stunnel).
+# Use it next to compose.yaml, with "tls": {"enabled": true} in config.json:
+#   docker compose -f compose.yaml -f compose.tls.yaml up -d
+# See "TLS between peers" in INSTALL.md. Without this file nothing changes: the node uses plain
+# NNTP on OME_NNTP_PORT, as before.
+#
+# Extra settings (environment or .env, all optional):
+#   OME_TLS_DIR   folder with own.crt, own.key and peers/<peer name>.crt   (default ./tls)
+#   OME_TLS_PORT  host port for the peers: the same as "tls.port" in config.json   (default 5119)
+
+services:
+  nntp-tls:
+    image: ${OME_REGISTRY:-ghcr.io/odisee-ome-2627}/ome-stunnel:${OME_VERSION:-stable}
+    restart: unless-stopped
+    # The network of the NNTP container: the sidecar reaches innd on 127.0.0.1 and innd sees
+    # each peer come from its own loopback address. Plain NNTP never leaves the container.
+    network_mode: service:nntp-server
+    depends_on:
+      nntp-server:
+        condition: service_healthy
+        restart: true
+    secrets:
+      - ome_config
+    volumes:
+      - ${OME_TLS_DIR:-./tls}:/certs:ro
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  nntp-server:
+    # Only the TLS port is published (by this service: the sidecar shares its network). The plain
+    # port of compose.yaml is replaced, so a peer can no longer reach innd without TLS.
+    ports: !override
+      - "0.0.0.0:${OME_TLS_PORT:-5119}:${OME_TLS_PORT:-5119}"
