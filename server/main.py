@@ -33,11 +33,8 @@ from server.schemas import (
     NEWSGROUP_NAME_MAX_LENGTH,
     AlreadySavedResponse,
     Attachment,
-    BrowseResponse,
     CardRef,
-    Channel,
     ChannelResourcesResponse,
-    ChannelSummaryResponse,
     ErrorResponse,
     ExploreSummary,
     MiniMetadata,
@@ -47,20 +44,20 @@ from server.schemas import (
     ResourcePageResponse,
     SaveResponse,
     SearchParams,
+    SubscribedChannels,
+    SubscribedChannelsParams,
     SubscriptionState,
 )
 from server.subscriptions import Subscription
 from server.utils import (
-    browse_results,
+    OME_GROUP_PREFIX,
     card_of,
     explore_summary,
-    get_channel_resources,
-    get_channel_summary,
     own_channel,
     post_to_page,
     saved_resources,
     search_resources,
-    subscribed_collections,
+    subscribed_channel_page,
     subscribed_resources,
 )
 
@@ -120,18 +117,13 @@ def show_channel_details(request: Request, channel_name: str) -> HTMLResponse:
     )
 
 
-@app.get("/api/list")
-def main() -> list[Channel]:
-    return list(ome_node.channels())
-
-
 ChannelInPath = Annotated[
     str, Path(pattern=NEWSGROUP_NAME, max_length=NEWSGROUP_NAME_MAX_LENGTH)
 ]
 CHANNEL_RESPONSES = {
     404: {
         "model": ErrorResponse,
-        "description": "No group with this name on INN",
+        "description": "No ome.* group with this name on INN",
         "content": {
             "application/json": {
                 "example": {"detail": "Channel ome.does-not-exist not found"}
@@ -143,14 +135,6 @@ CHANNEL_RESPONSES = {
 
 def channel_not_found(channel: str) -> HTTPException:
     return HTTPException(404, detail=f"Channel {channel} not found")
-
-
-@app.get("/api/channel/{name}", responses=CHANNEL_RESPONSES)
-def get_channel_synopsis(name: ChannelInPath) -> ChannelSummaryResponse:
-    try:
-        return get_channel_summary(name)
-    except ome_node.ChannelNotFoundError as error:
-        raise channel_not_found(name) from error
 
 
 def node_db(request: Request) -> AsyncConnectionPool | None:
@@ -470,13 +454,6 @@ async def save_card(
     return SaveResponse(**saved.model_dump())
 
 
-@app.get("/api/imls/v2/collections/browse/")
-def browse(
-    sortby: str = "timestamp", per_page: Annotated[int, Query(ge=1, le=100)] = 10
-) -> BrowseResponse:
-    return browse_results(sortby, per_page)
-
-
 @app.get("/api/imls/v2/explore-oer-exchange/")
 async def explore_oer_exchange(
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
@@ -485,40 +462,34 @@ async def explore_oer_exchange(
     return await asyncio.to_thread(explore_summary, subscribed)
 
 
-@app.get("/api/imls/v2/collections/subscribed")
+@app.get("/api/imls/v2/channels/subscribed", responses={503: SUBSCRIBE_RESPONSES[503]})
 async def subscribed(
+    params: Annotated[SubscribedChannelsParams, Query()],
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
-    page: Annotated[int, Query(ge=1)] = 1,
-    per_page: Annotated[int, Query(ge=1, le=100)] = 9,
-    search: Annotated[str, Query(alias="f.search", max_length=200)] = "",
-    tenant: Annotated[list[str] | None, Query()] = None,
-) -> BrowseResponse:
-    """The channels this library subscribes to, for "Subscribed Content"."""
+) -> SubscribedChannels:
+    """Paged, the newest subscription first.
+
+    A channel that is gone from INN still shows, so the librarian can unsubscribe.
+    """
     found = await read_subscriptions(require_db(pool))
     return await asyncio.to_thread(
-        subscribed_collections,
-        found,
-        page=page,
-        per_page=per_page,
-        search=search,
-        channels=tenant,
+        subscribed_channel_page, found, page=params.page, per_page=params.per_page
     )
 
 
-@app.post(
-    "/api/imls/v2/collections/{channel}/{_id}/subscribe",
-    responses=SUBSCRIBE_RESPONSES,
-)
+@app.post("/api/imls/v2/channels/{channel}/subscribe", responses=SUBSCRIBE_RESPONSES)
 async def subscribe(
     channel: ChannelInPath,
-    _id: int,
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
 ) -> SubscriptionState:
     """Subscribe this library to a channel of the network.
 
-    `_id` is in the path because the frontend sends it; a channel is enough.
+    Only an `ome.*` group is a channel: the other groups of INN never show on
+    Explore, so they cannot be subscribed to either.
     """
     pool = require_db(pool)
+    if not channel.startswith(OME_GROUP_PREFIX):
+        raise channel_not_found(channel)
     try:
         await asyncio.to_thread(ome_node.channel_summary, channel)
     except ome_node.ChannelNotFoundError as error:
@@ -529,12 +500,11 @@ async def subscribe(
 
 
 @app.post(
-    "/api/imls/v2/collections/{channel}/{_id}/unsubscribe",
+    "/api/imls/v2/channels/{channel}/unsubscribe",
     responses={503: SUBSCRIBE_RESPONSES[503]},
 )
 async def unsubscribe(
     channel: ChannelInPath,
-    _id: int,
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
 ) -> SubscriptionState:
     """Stop the subscription to a channel. Also fine when there was none,
@@ -543,33 +513,6 @@ async def unsubscribe(
     async with pool.connection() as conn:
         await subscriptions.unsubscribe(conn, channel)
     return SubscriptionState(channel=channel, subscribed=False, since=None)
-
-
-@app.get("/api/imls/v2/collections/{channel}/{_id}", responses=CHANNEL_RESPONSES)
-async def channel_summary(
-    channel: ChannelInPath,
-    _id: int,
-    pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
-) -> ChannelSummaryResponse:
-    try:
-        summary = await asyncio.to_thread(get_channel_summary, channel)
-    except ome_node.ChannelNotFoundError as error:
-        raise channel_not_found(channel) from error
-    if pool is not None:
-        async with pool.connection() as conn:
-            found = await subscriptions.find(conn, channel)
-        summary.collection.subscribed = found is not None
-    return summary
-
-
-@app.get(
-    "/api/imls/v2/collections/{channel}/{_id}/resources", responses=CHANNEL_RESPONSES
-)
-def get_channel(channel: ChannelInPath, _id: int) -> ChannelResourcesResponse:
-    try:
-        return get_channel_resources(channel)
-    except ome_node.ChannelNotFoundError as error:
-        raise channel_not_found(channel) from error
 
 
 async def mark_saved_cards(
@@ -597,18 +540,12 @@ def set_saved_urls(
         card.savedUrl = urls.get(card.messageId)
 
 
-@app.get("/api/imls/v2/resources/", responses=CHANNEL_RESPONSES)
+@app.get("/api/imls/v2/resources/")
 async def get_resources(
     params: Annotated[SearchParams, Query()],
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
 ) -> ChannelResourcesResponse:
-    if params.tenant:
-        try:
-            found = await asyncio.to_thread(get_channel_resources, params.tenant)
-        except ome_node.ChannelNotFoundError as error:
-            raise channel_not_found(params.tenant) from error
-    else:
-        found = await asyncio.to_thread(search_resources, params)
+    found = await asyncio.to_thread(search_resources, params)
     await mark_saved_cards(pool, found.resources.items)
     return found
 
