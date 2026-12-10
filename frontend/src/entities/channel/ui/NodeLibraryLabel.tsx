@@ -9,7 +9,7 @@ export function NodeLibraryLabel() {
       component="span"
       variant="body2"
       color="text.secondary"
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', verticalAlign: 'bottom' }}
     >
       <HomeOutlined aria-hidden fontSize="small" />
       Your library
