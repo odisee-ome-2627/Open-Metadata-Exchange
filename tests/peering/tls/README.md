@@ -1,32 +1,30 @@
-# TLS peering test (proof of concept)
+# TLS peering test
 
-Three INN nodes peer with each other over **mutual TLS**, with a stunnel sidecar next to each
-node. It shows that NNTP peering can be encrypted and authenticated without changing INN or the
-templates, that other containers cannot use the plain legs, and that INN can tell the peers apart.
-It is a proof of concept, not a production setup (see "Limits").
+Three INN nodes peer with each other over **mutual TLS**, with the opt-in TLS of #116 (see
+"TLS between peers" in `INSTALL.md`): the real sidecar image (`Dockerfile-stunnel` in the root),
+and `"tls": {"enabled": true}` in `node-*.json`. The NNTP container and its sidecar both render
+their config from that file, as on a real node. The test shows that peering is encrypted and
+authenticated, that other containers cannot use the plain legs, and that INN tells the peers apart.
 
 ```text
 node-a --plain, loopback--> sidecar of a ==== TLS, mutual ====> sidecar of b --plain, loopback--> node-b
-  innfeed connects to           one TLS port (5119), the name a peer sends (SNI)           connects to INN from
-  127.0.0.22:11901              picks the service that accepts only its certificate        127.0.0.11 (its own
-                                                                                           address for node-a)
+  innfeed sends peer N to       one TLS port (5119), the name a peer sends (SNI)           connects to INN from
+  127.0.2.N:11901               picks the service that accepts only its certificate        127.0.1.N (N: the place
+                                                                                           of the peer in "peers")
 ```
 
 - **The sidecar shares the network of its node** (`network_mode: service:node-a`). The plain legs
   (innfeed to the sidecar, and the sidecar to INN) only use the loopback of that container, so no
   other container can reach them. Only the TLS port is open to the network.
 - **One TLS port for all peers.** A peer sends its own name as SNI. The sidecar has one service
-  per peer. It pins the certificate of that peer, and it connects to INN from an address of its own
-  (`127.0.0.11` for node-a, `.12` for node-b, `.13` for node-c). In `node-*.json` that address is
-  the `incoming_ip` of the peer, so `incoming.conf` has one entry per peer again.
+  per peer. It pins the certificate of that peer, and it connects to INN from an address of its own,
+  `127.0.1.N`. `incoming.conf` trusts exactly that address for that peer.
 - **The master service refuses everyone.** A client with no name, or with an unknown name, ends up
-  there. It pins `nobody.crt`, whose key is thrown away, and it connects to a port where nothing
-  listens.
+  there. It pins a certificate that the entrypoint makes and of which it throws the key away, and it
+  connects to a port where nothing listens.
 - **Self-signed, pinned certificates.** Each node trusts exactly the certificates of its peers. There
-  is no CA. `gen-certs.sh` makes them per test run in a Docker volume; no keys are committed.
-- **Outgoing.** `dns_name` of a peer in `node-*.json` is the loopback address where innfeed connects
-  to the sidecar (`127.0.0.21` for node-a, `.22` for node-b, `.23` for node-c), and `port` is 11901.
-  That way the templates need no change. The opt-in `tls` section of #116 replaces this.
+  is no CA. `gen-certs.sh` makes them per test run in a Docker volume, with a folder per node as a
+  real node has it (`tls.cert_dir`: `own.crt`, `own.key`, `peers/<peer>.crt`); no keys are committed.
 
 ## Run the test
 
@@ -56,23 +54,21 @@ plain peering test.
 | `test_a_third_party_is_refused` | Refused: an unknown certificate (with or without a name), no certificate, the certificate of node-a with the name of node-c, no name, an unknown name. |
 | `test_plain_nntp_on_the_tls_port_is_refused` | Plain NNTP on the TLS port gets no answer. |
 | `test_a_sidecar_connects_to_inn_from_an_address_per_peer` | On node-c, node-a and node-b connect to INN from two addresses. |
+| `test_inn_recognises_each_peer_by_its_own_address` | innd of node-c logs node-a and node-b as peers, each from its own address. |
+| `test_both_containers_use_the_config_rendered_from_config_json` | innfeed, `incoming.conf` and `stunnel.conf` of each node use the same addresses for each peer. |
 
 ## Files
 
 | File | Purpose |
 | ---- | ------- |
-| `compose.yaml` | Nodes, sidecars (sharing the network of their node), `certgen`, `intruder` and `sniffer` |
-| `Dockerfile` | One image for the sidecars and the tools: stunnel, openssl, netcat, tcpdump |
-| `gen-certs.sh` | Makes the certificates of the nodes, the `intruder` and `nobody` in the shared volume |
-| `stunnel-a.conf`, `stunnel-b.conf`, `stunnel-c.conf` | One client service per peer, a master service and one server service per peer |
-| `node-a.json`, `node-b.json`, `node-c.json` | INN config of each node, with the loopback addresses of the peers |
+| `compose.yaml` | Nodes, sidecars (real image, sharing the network of their node), `certgen`, `intruder` and `sniffer` |
+| `Dockerfile` | The tools image (not a sidecar): openssl, netcat, tcpdump |
+| `gen-certs.sh` | Makes the certificates of the nodes and the `intruder` in the shared volume |
+| `node-a.json`, `node-b.json`, `node-c.json` | `config.json` of each node, read by the NNTP container and its sidecar |
 | `helpers.py`, `conftest.py`, `test_tls_peering.py` | `TlsNodes` helper, session fixture, tests |
 
 ## Limits (on purpose, for later)
 
-- **INN sees the peers by address, not by name.** The test checks that innd accepts a connection from
-  each peer's own address as a peer ("streaming allowed"), but innd logs the address and not the name of
-  the `incoming.conf` entry.
 - **One volume holds all keys.** Every sidecar can read every key here; a real node only has its own.
 - **Watchtower.** In a real deploy the sidecar must restart when Watchtower replaces the NNTP
   container, because it shares its network. This is not tested here.

@@ -5,6 +5,7 @@ TlsNodes reuses everything of the plain peering test (compose, post, find, heade
 and only points it at the TLS compose file.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,11 +14,24 @@ from tests.peering.nodes import PeeringNodes
 TLS_COMPOSE_FILE = Path(__file__).parent / "compose.yaml"
 TLS_NODES = ("node-a", "node-b", "node-c")
 SIDECARS = ("tls-a", "tls-b", "tls-c")
-TLS_PORT = 5119  # the only port of a node that is open to the network
+TLS_PORT = 5119  # the only port of a node that is open to the network: tls.port default
 PLAIN_PORT = 11901  # where innfeed connects to its sidecar, on the loopback of the node
-# The address INN sees for a peer: its sidecar connects from it.
-# See "local" in stunnel-*.conf.
-PEER_SOURCES = {"node-a": "127.0.0.11", "node-b": "127.0.0.12", "node-c": "127.0.0.13"}
+
+
+def peer_number(node: str, peer: str) -> int:
+    """N of a peer on a node: its place in "peers" of node-*.json, from 1.
+
+    The templates number the peers that way: innfeed sends to 127.0.2.N, the sidecar
+    serves them as [to-peer-N] and [from-peer-N], and connects to innd from 127.0.1.N.
+    """
+    config = json.loads((Path(__file__).parent / f"{node}.json").read_text())
+    names = [entry["name"] for entry in config["peers"]]
+    return names.index(peer) + 1
+
+
+def peer_source(node: str, peer: str) -> str:
+    """The address innd of node sees for peer: the sidecar connects to it from there."""
+    return f"127.0.1.{peer_number(node, peer)}"
 
 
 @dataclass(frozen=True)
