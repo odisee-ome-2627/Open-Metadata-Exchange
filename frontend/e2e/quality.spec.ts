@@ -298,6 +298,16 @@ const REBUILT_PAGES: RebuiltPage[] = [
     ready: (page) => page.getByRole('heading', { level: 1, name: 'Page not found' }),
   },
   {
+    name: 'the accessibility statement',
+    path: '/accessibility',
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'Accessibility statement' }),
+  },
+  {
+    name: 'the privacy statement',
+    path: '/privacy',
+    ready: (page) => page.getByRole('heading', { level: 1, name: 'Privacy statement' }),
+  },
+  {
     name: 'the error screen',
     path: '/explore',
     prepare: (page) => page.route('**/assets/Explore-*.js', (route) => route.abort()),
