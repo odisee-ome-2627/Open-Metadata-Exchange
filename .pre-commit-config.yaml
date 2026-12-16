@@ -34,6 +34,9 @@ repos:
       - id: check-xml
       - id: check-yaml
         args: [--allow-multiple-documents]  # Kubernetes manifests: several objects per file
+        # Compose tags such as !override are unknown to a plain YAML parser.
+        # test_tls_peers.py reads this file with "docker compose config" instead.
+        exclude: ^deploy/compose\.tls\.yaml$
       - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-private-key

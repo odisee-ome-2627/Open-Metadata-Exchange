@@ -1,5 +1,5 @@
 """
-Fixture for the TLS peering test: three INN nodes with stunnel sidecars.
+Fixture for the TLS peering test: three INN nodes with the real sidecar image.
 
 Started once per test session and always removed again, also when a test fails.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.peering.nodes import BUILD_TIMEOUT, NEWSGROUP
+from tests.peering.nodes import BUILD_TIMEOUT, NEWSGROUP, READY_TIMEOUT, wait_for
 
 from .helpers import SIDECARS, TLS_NODES, TlsNodes
 
@@ -43,6 +43,21 @@ def save_logs(nodes: TlsNodes) -> None:
         print(f"Could not save TLS peering logs to {logs_dir}: {error}")
 
 
+def wait_sidecar(nodes: TlsNodes, sidecar: str) -> None:
+    """Wait until stunnel runs, or fail with its log, which says why it stopped."""
+
+    def started() -> bool | None:
+        logs = nodes.compose("logs", "--no-color", sidecar, check=False).stdout
+        return True if "Configuration successful" in logs else None
+
+    if wait_for(started, READY_TIMEOUT) is None:
+        logs = nodes.compose("logs", "--no-color", sidecar, check=False)
+        pytest.fail(
+            f"The sidecar {sidecar} did not start within {READY_TIMEOUT} s:\n"
+            f"{logs.stdout}{logs.stderr}"
+        )
+
+
 @pytest.fixture(scope="session")
 def tls_nodes() -> Iterator[TlsNodes]:
     """Start the TLS setup, wait until INN is ready, create the test group, clean up."""
@@ -56,6 +71,8 @@ def tls_nodes() -> Iterator[TlsNodes]:
             nodes.wait_ready(node)
             # A node only stores articles in groups it knows.
             nodes.exec(node, "ctlinnd", "newgroup", NEWSGROUP)
+        for sidecar in SIDECARS:
+            wait_sidecar(nodes, sidecar)
         yield nodes
     finally:
         save_logs(nodes)

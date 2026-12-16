@@ -39,7 +39,13 @@
             "$ref": "#/$defs/host"
           },
           "port": {
-            "description": "The port on which the peer is reached: a number from 1 to 65535, without quotes. Optional, 119 by default.",
+            "description": "The port on which the peer is reached: a number from 1 to 65535, without quotes. Optional, 119 by default. Not used when tls is enabled: see tls_port.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "tls_port": {
+            "description": "The TLS port of the peer, only when it is not the same as tls.port of this node: a number from 1 to 65535, without quotes. Optional.",
             "type": "integer",
             "minimum": 1,
             "maximum": 65535
@@ -67,6 +73,29 @@
     "innfeed": {
       "description": "How innfeed retries a peer, between { and }. Optional, see INSTALL.md.",
       "type": "object"
+    },
+    "tls": {
+      "description": "NNTP between peers over TLS, between { and }. Optional, see INSTALL.md.",
+      "type": "object",
+      "required": ["enabled"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "true to use TLS between peers (with the TLS container), false to leave it off.",
+          "type": "boolean"
+        },
+        "port": {
+          "description": "The TLS port of this node, for all peers: a number from 1 to 65535, without quotes. Optional, 5119 by default.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "cert_dir": {
+          "description": "The folder in the TLS container with own.crt, own.key and peers/<peer name>.crt. Optional, /certs by default.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "libraries": {
       "description": "A list of libraries whose signed newsgroups this node accepts. Optional.",

@@ -1,6 +1,7 @@
 """
-Prove that three INN nodes peer over mutual TLS, with stunnel sidecars that share the
-network of their node.
+Prove that three INN nodes peer over mutual TLS with the opt-in TLS of #116: the real
+sidecar image (Dockerfile-stunnel), sharing the network of its node, and the NNTP and
+sidecar config rendered from "tls": {"enabled": true} in node-*.json.
 
 Skipped by default. Run it with:
     uv run pytest tests/peering/tls -m peering -v
@@ -14,17 +15,30 @@ What is proven:
      with the certificate of one peer but the name of another, with no name or an
      unknown name, and with plain NNTP on the TLS port;
   5. the same probe with a trusted certificate and the right name is let in (control);
-  6. a sidecar connects to INN from a separate address for each peer.
+  6. a sidecar connects to INN from a separate address for each peer, and innd
+     knows each peer by that address;
+  7. both containers of a node use the config rendered from its config.json;
+  8. peering still works after Docker restarts an NNTP container by itself: the watchdog
+     in its sidecar notices, and the sidecar comes back in the new network of the node.
 """
 
 import re
+import subprocess
 import uuid
 
 import pytest
 
 from tests.peering.nodes import wait_for
 
-from .helpers import PEER_SOURCES, PLAIN_PORT, TLS_NODES, TLS_PORT, TlsNodes
+from .helpers import (
+    PLAIN_PORT,
+    SIDECARS,
+    TLS_NODES,
+    TLS_PORT,
+    TlsNodes,
+    peer_number,
+    peer_source,
+)
 
 pytestmark = [
     pytest.mark.peering,
@@ -171,40 +185,136 @@ def test_plain_nntp_on_the_tls_port_is_refused(tls_nodes: TlsNodes) -> None:
     )
 
 
-def test_a_sidecar_connects_to_inn_from_an_address_per_peer(
-    tls_nodes: TlsNodes,
-) -> None:
-    """On node-c, node-a and node-b connect to INN from two different addresses."""
+def send_to_node_c(tls_nodes: TlsNodes) -> None:
+    """One article from node-a and one from node-b, both arrived on node-c."""
     for sender in ("node-a", "node-b"):
         message_id = f"<tls-source-{uuid.uuid4().hex}@{sender}.invalid>"
         tls_nodes.post(sender, message_id, f"Source check from {sender}")
         wait_for_article(tls_nodes, sender, "node-c", message_id)
 
+
+def test_a_sidecar_connects_to_inn_from_an_address_per_peer(
+    tls_nodes: TlsNodes,
+) -> None:
+    """On node-c, node-a and node-b connect to INN from two different addresses."""
+    send_to_node_c(tls_nodes)
+
     log = tls_nodes.compose("logs", "--no-color", "tls-c", check=False).stdout
     for sender in ("node-a", "node-b"):
-        pattern = rf"Service \[from-{sender}\] connected remote server from "
-        pattern += re.escape(PEER_SOURCES[sender])
+        service = f"from-peer-{peer_number('node-c', sender)}"
+        source = peer_source("node-c", sender)
+        pattern = rf"Service \[{service}\] connected remote server from "
+        pattern += re.escape(source)
         assert re.search(pattern, log), (
-            f"No connection of {sender} to INN from {PEER_SOURCES[sender]} in the "
+            f"No connection of {sender} to INN from {source} in the "
             f"log of tls-c:\n{log[-2000:]}"
         )
 
 
 def test_inn_recognises_each_peer_by_its_own_address(tls_nodes: TlsNodes) -> None:
-    """In the innd log of node-c, node-a and node-b are two different peers.
-
-    innd writes "<address> connected <n> streaming allowed" when a connection matches a
-    peer in incoming.conf. A stranger does not get that far: it goes to nnrpd instead.
-    """
-    for sender in ("node-a", "node-b"):
-        message_id = f"<tls-inn-{uuid.uuid4().hex}@{sender}.invalid>"
-        tls_nodes.post(sender, message_id, f"INN check from {sender}")
-        wait_for_article(tls_nodes, sender, "node-c", message_id)
+    """innd of node-c accepts node-a and node-b as peers, each from its own address."""
+    send_to_node_c(tls_nodes)
 
     log = tls_nodes.compose("logs", "--no-color", "node-c", check=False).stdout
     for sender in ("node-a", "node-b"):
-        address = re.escape(PEER_SOURCES[sender])
-        assert re.search(rf"innd: {address} connected \d+ streaming allowed", log), (
-            f"innd on node-c has no peer connection from {PEER_SOURCES[sender]} "
-            f"({sender}):\n{log[-2000:]}"
+        source = peer_source("node-c", sender)
+        pattern = rf"innd: {re.escape(source)} connected \d+ streaming allowed"
+        assert re.search(pattern, log), (
+            f"innd of node-c did not accept {sender} from {source}:\n{log[-2000:]}"
         )
+
+
+@pytest.mark.parametrize(
+    ("node", "sidecar"), list(zip(TLS_NODES, SIDECARS, strict=True))
+)
+def test_both_containers_use_the_config_rendered_from_config_json(
+    tls_nodes: TlsNodes, node: str, sidecar: str
+) -> None:
+    """innfeed sends peer N to 127.0.2.N, where the sidecar serves [to-peer-N]."""
+    innfeed = tls_nodes.exec(node, "cat", "/etc/news/innfeed.conf", check=False).stdout
+    incoming = tls_nodes.exec(node, "cat", "/etc/news/incoming.conf", check=False)
+    stunnel = tls_nodes.run_in(sidecar, "cat /etc/stunnel/stunnel.conf")
+    peers = [peer for peer in TLS_NODES if peer != node]
+    for peer in peers:
+        number = peer_number(node, peer)
+        assert f"ip-name: 127.0.2.{number}" in innfeed, innfeed[-1500:]
+        assert f'hostname: "{peer_source(node, peer)}"' in incoming.stdout
+        assert f"[to-peer-{number}]" in stunnel, stunnel
+        assert f"accept = 127.0.2.{number}:{PLAIN_PORT}" in stunnel, stunnel
+        assert f"sni = tls-in:{peer}" in stunnel, stunnel
+        assert f"CAfile = /certs/{node}/peers/{peer}.crt" in stunnel, stunnel
+
+
+def restart_count(nodes: TlsNodes, container: str) -> int:
+    """How often Docker restarted a container by its restart policy."""
+    result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [nodes.docker, "inspect", "--format", "{{.RestartCount}}", container],
+        capture_output=True, text=True, check=True, timeout=30,
+    )  # fmt: skip
+    return int(result.stdout.strip())
+
+
+def count_in_logs(nodes: TlsNodes, service: str, pattern: str) -> int:
+    """How often a pattern occurs in the logs of a service, over all its restarts."""
+    logs = nodes.compose("logs", "--no-color", service, check=False).stdout
+    return len(re.findall(pattern, logs))
+
+
+# Keep this test last: it restarts node-a, and the sniffer, which shares the network of
+# node-a and has no watchdog, stays behind in the old network.
+def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -> None:
+    """Restart node-a the way Docker does after a crash: not through Compose.
+
+    depends_on with restart: true does not cover this, so without the watchdog the
+    sidecar stays in the old network of node-a and nothing arrives any more.
+    """
+    node = tls_nodes.compose("ps", "--quiet", "node-a").stdout.strip()
+    sidecar = tls_nodes.compose("ps", "--quiet", "tls-a").stdout.strip()
+    before = restart_count(tls_nodes, sidecar)
+    # innd of the receiver logs each connection of the sender's innfeed, from the
+    # address of the sender. A new line after the restart: the link works again.
+    links = {
+        (sender, receiver): (
+            rf"innd: {re.escape(peer_source(receiver, sender))} connected \d+ "
+            "streaming allowed"
+        )
+        for sender, receiver in (("node-a", "node-b"), ("node-b", "node-a"))
+    }
+    seen = {
+        (sender, receiver): count_in_logs(tls_nodes, receiver, pattern)
+        for (sender, receiver), pattern in links.items()
+    }
+
+    subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [tls_nodes.docker, "restart", node],
+        capture_output=True, check=True, timeout=120,
+    )  # fmt: skip
+    tls_nodes.wait_ready("node-a")
+
+    restarted = wait_for(
+        lambda: True if restart_count(tls_nodes, sidecar) > before else None,
+        ARRIVAL_TIMEOUT,
+    )
+    assert restarted, (
+        f"The sidecar tls-a did not restart after node-a restarted.\n\n"
+        f"{tls_nodes.sidecar_diagnostics()}"
+    )
+
+    # Wait until innfeed is connected again in both directions before posting. An
+    # article posted earlier goes to the backlog of innfeed, which sends it much later.
+    for (sender, receiver), pattern in links.items():
+        reconnected = wait_for(
+            lambda r=receiver, p=pattern, n=seen[sender, receiver]: (
+                True if count_in_logs(tls_nodes, r, p) > n else None
+            ),
+            ARRIVAL_TIMEOUT,
+        )
+        assert reconnected, (
+            f"innfeed on {sender} did not connect to {receiver} again after the "
+            f"restart.\n\n{tls_nodes.sidecar_diagnostics()}"
+        )
+
+    for sender, receiver in links:
+        message_id = f"<tls-restart-{uuid.uuid4().hex}@{sender}.invalid>"
+        tls_nodes.post(sender, message_id, f"After a restart, from {sender}")
+        wait_for_article(tls_nodes, sender, receiver, message_id)

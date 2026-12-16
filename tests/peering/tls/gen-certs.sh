@@ -1,30 +1,38 @@
 #!/bin/sh
 # Generate the self-signed certificates for the TLS peering test. Test use only.
 #
-#   <out>/node-a.crt, node-a.key   certificate and key of node-a (the name is also the SAN)
-#   <out>/node-b.*, <out>/node-c.* the same for node-b and node-c
-#   <out>/intruder.crt, .key       a certificate that nobody trusts (negative tests)
-#   <out>/nobody.crt               pinned by the master service of every sidecar. Its key is
-#                                  thrown away: it exists so that the master refuses everyone
+#   <out>/<node>/own.crt, own.key, peers/<peer>.crt
+#                                  the folder of each node, as a real node has it ("tls.cert_dir"
+#                                  in node-*.json): its own certificate and key, and the
+#                                  certificate of each peer
+#   <out>/<name>.crt, <name>.key   the same certificates in one place, for the intruder probes
+#                                  (node-a, node-b, node-c, and intruder, which nobody trusts)
 #
 # There is no CA: each node trusts exactly the certificates of its peers.
-# Every sidecar can read every file here because the test uses one volume; a real node only
+# Every container can read every file here because the test uses one volume; a real node only
 # has its own key. Usage: gen-certs.sh <output directory>
 set -eu
 
 out="${1:?usage: gen-certs.sh <output directory>}"
+nodes="node-a node-b node-c"
 mkdir -p "${out}"
 
-make_cert() { # name
+for name in ${nodes} intruder; do
 	openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
-		-keyout "${out}/$1.key" -out "${out}/$1.crt" \
-		-days 30 -subj "/CN=$1" -addext "subjectAltName=DNS:$1" 2>/dev/null
-	chmod 0644 "${out}/$1.crt"
-	chmod 0600 "${out}/$1.key"
-}
-
-for name in node-a node-b node-c intruder nobody; do
-	make_cert "${name}"
+		-keyout "${out}/${name}.key" -out "${out}/${name}.crt" \
+		-days 30 -subj "/CN=${name}" -addext "subjectAltName=DNS:${name}" 2>/dev/null
+	chmod 0644 "${out}/${name}.crt"
+	chmod 0600 "${out}/${name}.key"
 done
-rm -f "${out}/nobody.key"
+
+for node in ${nodes}; do
+	mkdir -p "${out}/${node}/peers"
+	cp -p "${out}/${node}.crt" "${out}/${node}/own.crt"
+	cp -p "${out}/${node}.key" "${out}/${node}/own.key"
+	for peer in ${nodes}; do
+		if [ "${peer}" != "${node}" ]; then
+			cp -p "${out}/${peer}.crt" "${out}/${node}/peers/${peer}.crt"
+		fi
+	done
+done
 echo "Certificates written to ${out}"
