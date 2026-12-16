@@ -19,6 +19,7 @@
 	"username": "debugreader",
 	"password": "debugreader"
     },
+    "api_key": "change-me",
     "cms_plugin": "server.plugins.qubes.plugin.QubesPlugin",
 
     "dspace": {
