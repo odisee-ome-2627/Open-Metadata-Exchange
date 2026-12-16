@@ -5,7 +5,8 @@
 #
 # Each sidecar shares the network of its node (network_mode: service:node-x). The plain legs
 # (innfeed to the sidecar, and the sidecar to INN) only use the loopback of that container, so
-# no other container can reach them. Only the TLS port (5119) is open to the network.
+# no other container can reach them. Port 119 of INN is still reachable on the test network,
+# but INN refuses a feeder it does not know.
 # One TLS port serves all peers: the name a peer sends (SNI) picks the service that accepts
 # only the certificate of that peer, and that connects to INN from an address of its own
 # (127.0.0.11, .12, .13), so INN can tell the peers apart.

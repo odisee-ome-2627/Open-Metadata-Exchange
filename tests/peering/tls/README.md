@@ -14,7 +14,8 @@ node-a --plain, loopback--> sidecar of a ==== TLS, mutual ====> sidecar of b --p
 
 - **The sidecar shares the network of its node** (`network_mode: service:node-a`). The plain legs
   (innfeed to the sidecar, and the sidecar to INN) only use the loopback of that container, so no
-  other container can reach them. Only the TLS port is open to the network.
+  other container can reach them. The plain legs are closed to other containers. Port 119 of INN is still reachable on the
+  test network, but INN refuses a feeder it does not know.
 - **One TLS port for all peers.** A peer sends its own name as SNI. The sidecar has one service
   per peer. It pins the certificate of that peer, and it connects to INN from an address of its own
   (`127.0.0.11` for node-a, `.12` for node-b, `.13` for node-c). In `node-*.json` that address is

@@ -13,7 +13,7 @@ from tests.peering.nodes import PeeringNodes
 TLS_COMPOSE_FILE = Path(__file__).parent / "compose.yaml"
 TLS_NODES = ("node-a", "node-b", "node-c")
 SIDECARS = ("tls-a", "tls-b", "tls-c")
-TLS_PORT = 5119  # the only port of a node that is open to the network
+TLS_PORT = 5119  # the port the peers use; plain NNTP to INN is refused for strangers
 PLAIN_PORT = 11901  # where innfeed connects to its sidecar, on the loopback of the node
 # The address INN sees for a peer: its sidecar connects from it.
 # See "local" in stunnel-*.conf.
