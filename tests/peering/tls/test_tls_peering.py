@@ -17,10 +17,13 @@ What is proven:
   5. the same probe with a trusted certificate and the right name is let in (control);
   6. a sidecar connects to INN from a separate address for each peer, and innd
      knows each peer by that address;
-  7. both containers of a node use the config rendered from its config.json.
+  7. both containers of a node use the config rendered from its config.json;
+  8. peering still works after Docker restarts an NNTP container by itself: the watchdog
+     in its sidecar notices, and the sidecar comes back in the new network of the node.
 """
 
 import re
+import subprocess
 import uuid
 
 import pytest
@@ -240,3 +243,45 @@ def test_both_containers_use_the_config_rendered_from_config_json(
         assert f"accept = 127.0.2.{number}:{PLAIN_PORT}" in stunnel, stunnel
         assert f"sni = tls-in:{peer}" in stunnel, stunnel
         assert f"CAfile = /certs/{node}/peers/{peer}.crt" in stunnel, stunnel
+
+
+def restart_count(nodes: TlsNodes, container: str) -> int:
+    """How often Docker restarted a container by its restart policy."""
+    result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [nodes.docker, "inspect", "--format", "{{.RestartCount}}", container],
+        capture_output=True, text=True, check=True, timeout=30,
+    )  # fmt: skip
+    return int(result.stdout.strip())
+
+
+# Keep this test last: it restarts node-a, and the sniffer, which shares the network of
+# node-a and has no watchdog, stays behind in the old network.
+def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -> None:
+    """Restart node-a the way Docker does after a crash: not through Compose.
+
+    depends_on with restart: true does not cover this, so without the watchdog the
+    sidecar stays in the old network of node-a and nothing arrives any more.
+    """
+    node = tls_nodes.compose("ps", "--quiet", "node-a").stdout.strip()
+    sidecar = tls_nodes.compose("ps", "--quiet", "tls-a").stdout.strip()
+    before = restart_count(tls_nodes, sidecar)
+
+    subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [tls_nodes.docker, "restart", node],
+        capture_output=True, check=True, timeout=120,
+    )  # fmt: skip
+    tls_nodes.wait_ready("node-a")
+
+    restarted = wait_for(
+        lambda: True if restart_count(tls_nodes, sidecar) > before else None,
+        ARRIVAL_TIMEOUT,
+    )
+    assert restarted, (
+        f"The sidecar tls-a did not restart after node-a restarted.\n\n"
+        f"{tls_nodes.sidecar_diagnostics()}"
+    )
+
+    for sender, receiver in (("node-a", "node-b"), ("node-b", "node-a")):
+        message_id = f"<tls-restart-{uuid.uuid4().hex}@{sender}.invalid>"
+        tls_nodes.post(sender, message_id, f"After a restart, from {sender}")
+        wait_for_article(tls_nodes, sender, receiver, message_id)

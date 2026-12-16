@@ -24,6 +24,9 @@ x-sidecar: &sidecar
     context: ../../..
     dockerfile: Dockerfile-stunnel
   image: ome-stunnel:peering-test
+  # As in deploy/compose.tls.yaml: when the NNTP container restarts on its own, the watchdog in
+  # the sidecar exits, and this policy starts it again in the new network of the node.
+  restart: unless-stopped
 
 x-tools: &tools
   build:
