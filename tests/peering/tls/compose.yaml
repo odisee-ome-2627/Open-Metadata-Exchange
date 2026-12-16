@@ -7,7 +7,8 @@
 # render their config from that same file, as on a real node (see "TLS between peers" in
 # INSTALL.md): innfeed sends to 127.0.2.N:11901, the sidecar connects to innd from 127.0.1.N.
 # Each sidecar shares the network of its node, as in deploy/compose.tls.yaml, so the plain legs
-# only exist on the loopback of that node. Only the TLS port (5119) is open to the network.
+# only exist on the loopback of that node. Port 119 of INN is still reachable on the test
+# network, but INN refuses a feeder it does not know.
 
 name: ome-peering-tls-test
 
