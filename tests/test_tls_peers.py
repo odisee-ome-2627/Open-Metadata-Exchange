@@ -292,6 +292,8 @@ def test_sidecar_shares_the_network_of_innd() -> None:
     assert not sidecar.get("ports"), "ports belong to the service that owns the network"
     assert sidecar["image"] == "ghcr.io/odisee-ome-2627/ome-stunnel:stable"
     assert sidecar["depends_on"]["nntp-server"]["restart"] is True
+    # The watchdog exits when the NNTP container restarted; this brings it back.
+    assert sidecar["restart"] == "unless-stopped"
     assert sidecar["labels"]["com.centurylinklabs.watchtower.enable"] == "true"
 
 

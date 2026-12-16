@@ -11,6 +11,9 @@
 services:
   nntp-tls:
     image: ${OME_REGISTRY:-ghcr.io/odisee-ome-2627}/ome-stunnel:${OME_VERSION:-stable}
+    # Needed for the watchdog in the entrypoint: when Docker restarts nntp-server by itself (a
+    # crash, "docker restart"), Compose does not restart this container, and it would stay in the
+    # old network. The watchdog then exits, and this policy starts it in the new one.
     restart: unless-stopped
     # The network of the NNTP container: the sidecar reaches innd on 127.0.0.1 and innd sees
     # each peer come from its own loopback address. Plain NNTP never leaves the container.
