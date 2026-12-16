@@ -42,6 +42,7 @@ to restart the containers, not rebuild them. The contents of the file should loo
     "local_newsgroups": [
         "ome.odisee"
     ],
+    "api_key": "a-long-random-key",
     "cms_plugin": "server.plugins.qubes.plugin.QubesPlugin"
 }
 ```
@@ -63,8 +64,55 @@ to restart the containers, not rebuild them. The contents of the file should loo
 | `nntp_debug_user.username`    | Debugging username              |                                                                              |
 | `nntp_debug_user.password`    | Debugging password              |                                                                              |
 | `cms_plugin`                  | Python classpath of CMS plugin  | E.g. `server.plugins.qubes.plugin.QubesPlugin`.                              |
+| `api_key`                     | A long random string            | The key that scripts on the server send to publish. See [API credentials](#api-credentials). |
 
 [^1]: The IP address that is seen inside your Docker container might be NATted. e.g., 172.21.0.1, the gateway of the docker network.
+
+## API credentials
+
+The routes that write refuse a call without credentials (ADR 0011 §6). Routes that only read
+stay open. Each caller sends an `Authorization: Bearer <token>` header:
+
+| Route | Called by | Sends |
+|-------|-----------|-------|
+| `POST /api/channel/{name}/save` | the frontend, for a librarian | the librarian's login token of the CMS |
+| `POST /api/imls/v2/collections/{channel}/{id}/subscribe` and `.../unsubscribe` | the frontend, for a librarian | the librarian's login token of the CMS |
+| `POST /api/publish_url` | scripts on the server, such as `publish_collection.py` | the node's API key |
+| `POST /api/channel/{name}/import` | scripts on the server | the node's API key |
+
+Without the header the node answers `401`, and with a token or key that it refuses `403`. When
+the CMS does not answer the check, it answers `502`.
+
+**Librarians** need no OME account. The frontend sends the token of their own login in the CMS,
+and the plugin asks the CMS whether that user may add items, so the rights in the CMS decide.
+For DSpace the user needs the right to submit to the collection of `dspace.collection_handle`:
+see `server/plugins/dspace/README.md`. A plugin without a CMS login refuses every token.
+
+**Scripts** send the node's API key, `api_key` in `config.json`. Like the rest of the file it is
+a Docker secret, never in the image or the repository. Make a long random key:
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+To change it, edit `api_key` in `config.json` and restart the backend, which reads it as
+`OME_API_KEY`. Then give the new key to the scripts:
+
+```sh
+docker compose restart fastapi-server
+```
+
+A script outside the container reads the key from `OME_API_KEY`, never from an option, so it
+does not show in the process list or the shell history.
+
+### Updating an existing node
+
+A node updated from a version before #434 needs two things:
+
+1. Add `api_key` to `config.json` and restart the backend. Without it the node starts, but
+   refuses every script, so `publish_collection.py` fails with `403`.
+2. Saving and subscribing now need the librarian's login token. A frontend that does not send
+   it gets `401` on those buttons.
 
 ## The node database
 
