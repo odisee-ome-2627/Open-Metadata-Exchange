@@ -254,6 +254,12 @@ def restart_count(nodes: TlsNodes, container: str) -> int:
     return int(result.stdout.strip())
 
 
+def count_in_logs(nodes: TlsNodes, service: str, pattern: str) -> int:
+    """How often a pattern occurs in the logs of a service, over all its restarts."""
+    logs = nodes.compose("logs", "--no-color", service, check=False).stdout
+    return len(re.findall(pattern, logs))
+
+
 # Keep this test last: it restarts node-a, and the sniffer, which shares the network of
 # node-a and has no watchdog, stays behind in the old network.
 def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -> None:
@@ -265,6 +271,19 @@ def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -
     node = tls_nodes.compose("ps", "--quiet", "node-a").stdout.strip()
     sidecar = tls_nodes.compose("ps", "--quiet", "tls-a").stdout.strip()
     before = restart_count(tls_nodes, sidecar)
+    # innd of the receiver logs each connection of the sender's innfeed, from the
+    # address of the sender. A new line after the restart: the link works again.
+    links = {
+        (sender, receiver): (
+            rf"innd: {re.escape(peer_source(receiver, sender))} connected \d+ "
+            "streaming allowed"
+        )
+        for sender, receiver in (("node-a", "node-b"), ("node-b", "node-a"))
+    }
+    seen = {
+        (sender, receiver): count_in_logs(tls_nodes, receiver, pattern)
+        for (sender, receiver), pattern in links.items()
+    }
 
     subprocess.run(  # noqa: S603 - fixed arguments, no shell
         [tls_nodes.docker, "restart", node],
@@ -281,7 +300,21 @@ def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -
         f"{tls_nodes.sidecar_diagnostics()}"
     )
 
-    for sender, receiver in (("node-a", "node-b"), ("node-b", "node-a")):
+    # Wait until innfeed is connected again in both directions before posting. An
+    # article posted earlier goes to the backlog of innfeed, which sends it much later.
+    for (sender, receiver), pattern in links.items():
+        reconnected = wait_for(
+            lambda r=receiver, p=pattern, n=seen[sender, receiver]: (
+                True if count_in_logs(tls_nodes, r, p) > n else None
+            ),
+            ARRIVAL_TIMEOUT,
+        )
+        assert reconnected, (
+            f"innfeed on {sender} did not connect to {receiver} again after the "
+            f"restart.\n\n{tls_nodes.sidecar_diagnostics()}"
+        )
+
+    for sender, receiver in links:
         message_id = f"<tls-restart-{uuid.uuid4().hex}@{sender}.invalid>"
         tls_nodes.post(sender, message_id, f"After a restart, from {sender}")
         wait_for_article(tls_nodes, sender, receiver, message_id)
