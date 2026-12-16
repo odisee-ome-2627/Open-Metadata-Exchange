@@ -1,17 +1,46 @@
 """
-Fixture for the TLS peering test: two INN nodes with stunnel sidecars.
+Fixture for the TLS peering test: three INN nodes with stunnel sidecars.
 
 Started once per test session and always removed again, also when a test fails.
 """
 
+import os
 import shutil
+import subprocess
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
-from tests.peering.nodes import BUILD_TIMEOUT, NEWSGROUP, NODES
+from tests.peering.nodes import BUILD_TIMEOUT, NEWSGROUP
 
-from .helpers import TlsNodes
+from .helpers import SIDECARS, TLS_NODES, TlsNodes
+
+
+def save_logs(nodes: TlsNodes) -> None:
+    """Write the logs of all services to $PEERING_LOGS_DIR/tls, if it is set.
+
+    Called before "down", because the logs are gone with the containers. The folder
+    is "tls", so the logs of the plain peering test next to it are not overwritten.
+    Saving logs must never fail the test, so every error is ignored.
+    """
+    if not (logs_dir := os.environ.get("PEERING_LOGS_DIR")):
+        return
+    try:
+        target = Path(logs_dir) / "tls"
+        target.mkdir(parents=True, exist_ok=True)
+        for service in (*TLS_NODES, *SIDECARS):
+            logs = nodes.compose("logs", "--no-color", service, check=False)
+            (target / f"{service}.log").write_text(
+                logs.stdout + logs.stderr, encoding="utf-8"
+            )
+        for node in TLS_NODES:
+            innfeed = nodes.exec(node, "cat", "/var/log/news/innfeed.log", check=False)
+            (target / f"{node}-innfeed.log").write_text(
+                innfeed.stdout + innfeed.stderr, encoding="utf-8"
+            )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Could not save TLS peering logs to {logs_dir}: {error}")
 
 
 @pytest.fixture(scope="session")
@@ -23,11 +52,12 @@ def tls_nodes() -> Iterator[TlsNodes]:
     nodes = TlsNodes(docker)
     try:
         nodes.compose("up", "--detach", "--build", timeout=BUILD_TIMEOUT)
-        for node in NODES:
+        for node in TLS_NODES:
             nodes.wait_ready(node)
             # A node only stores articles in groups it knows.
             nodes.exec(node, "ctlinnd", "newgroup", NEWSGROUP)
         yield nodes
     finally:
-        # --volumes: the only volume of this project holds the throwaway certificates.
+        save_logs(nodes)
+        # --volumes: the volumes of this project hold the certificates and INN's data.
         nodes.compose("down", "--remove-orphans", "--volumes", check=False)

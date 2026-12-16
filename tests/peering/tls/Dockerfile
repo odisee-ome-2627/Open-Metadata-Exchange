@@ -1,5 +1,5 @@
-# Sidecar for the TLS peering test: stunnel, plus the tools the test needs
-# (openssl for certificates and handshakes, netcat for a plain connection, tcpdump for the sniffer).
+# Image for the sidecars and the tools of the TLS peering test: stunnel, plus openssl to make
+# certificates and try handshakes, netcat for a plain connection, and tcpdump for the sniffer.
 FROM debian:stable
 
 RUN apt-get update \
