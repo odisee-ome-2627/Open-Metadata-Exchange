@@ -278,6 +278,17 @@ opens it for your peers.
    The first file loads the rule at boot. The second makes Docker wait for it: if the rule cannot
    be loaded, Docker does not start either, so port 119 is never open without the rule.
 
+5. **Port 80, only without a firewall in front.** Docker opens port 80 (the website and the API)
+   past your firewall too. Is the server reachable from the internet, with no firewall of your
+   provider or router in front of it? Then publish port 80 on the server itself only:
+
+   ```shell
+   echo "OME_HTTP_PORT=127.0.0.1:80" | sudo tee -a /opt/ome/.env
+   ```
+
+   You then reach the website through an SSH tunnel (step 6). See "Port 80" in
+   [FIREWALL.md](FIREWALL.md#port-80-the-website-and-the-api) for the other cases.
+
 Check it:
 
 ```shell
