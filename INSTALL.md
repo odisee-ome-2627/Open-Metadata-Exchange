@@ -469,6 +469,53 @@ From then on, every article reaches the other node within a few minutes. When a 
 reached, your node keeps the articles for it and sends them later. There is no need to post a
 test article: articles are never removed, so it would stay on every node of the network.
 
+## TLS between peers (optional)
+
+By default nodes peer over plain NNTP: anybody on the way can read the articles, and only the
+address of a peer tells who it is. With TLS, nodes peer through a small extra container (a
+stunnel sidecar). Both sides show a certificate and accept only the certificate of the peer they
+expect: mutual TLS with pinned, self-signed certificates. Only peering uses it: the website, the
+API and the readers are not changed. A peer that does not use TLS cannot peer with a node that does.
+
+1. **Make a key and a self-signed certificate** for your node, with the `hostname` of your
+   `config.json` as name (also as subject alternative name):
+
+   ```shell
+   cd /opt/ome
+   sudo mkdir -p tls/peers
+   sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 365 \
+     -keyout tls/own.key -out tls/own.crt -subj "/CN=YOUR_DNS_NAME" \
+     -addext "subjectAltName=DNS:YOUR_DNS_NAME"
+   ```
+
+2. **Exchange certificates.** Send `own.crt` (never `own.key`) to each peer, over a way you trust.
+   Save the certificate you get from each peer as `tls/peers/PEER_NAME.crt`, with the `name` of
+   that peer in `config.json`. The certificate must be for the `dns_name` of that peer.
+
+3. **Switch it on.** Add `"tls": {"enabled": true}` to `config.json` (see
+   [Reference: the config file](#reference-the-config-file)), and agree the TLS port with your
+   peers. 5119 is the default for now. Not 563: INN uses that for NNTPS to readers.
+
+4. **Start the node with both compose files:**
+
+   ```shell
+   sudo curl -fsSLO https://raw.githubusercontent.com/odisee-ome-2627/Open-Metadata-Exchange/main/deploy/compose.tls.yaml
+   sudo docker compose -f compose.yaml -f compose.tls.yaml up -d
+   ```
+
+   [`deploy/compose.tls.yaml`](deploy/compose.tls.yaml) starts the TLS container and publishes
+   only the TLS port (`OME_TLS_PORT`, default 5119) instead of port 119. The folder with the
+   certificates is `./tls`, or `OME_TLS_DIR`. Use both files for every later `docker compose`
+   command too.
+
+Each peer gets its own address inside the node, so INN can still tell the peers apart. The TLS
+container stops at start with a message when a certificate is missing or is not for the right name.
+A certificate is valid for the time you gave it: renew it before it ends and send the new one to
+your peers, because they pin the old one. This is not automated yet.
+
+The firewall rule of step 4 only covers port 119, not the TLS port. A node without a pinned
+certificate cannot peer, but it can still reach the TLS port. A rule for the TLS port follows.
+
 ## Update the node
 
 ```shell
@@ -480,6 +527,8 @@ sudo docker compose up -d
 `pull` downloads the latest release and `up -d` restarts only the containers that have a new
 image. The articles stay. Read the release notes first: they say when a release needs a change in
 `config.json`.
+
+With TLS between peers, add `-f compose.yaml -f compose.tls.yaml` to both commands.
 
 To stay on one release instead of following `stable`, put it in a file `.env` next to
 `compose.yaml`, such as `OME_VERSION=2026.11.25`. See [Settings](#settings).
@@ -558,6 +607,11 @@ names the field.
 | innfeed                    | optional                                     | How innfeed retries a peer that cannot be reached. Whole seconds, at least 1; initial not above max, or the NNTP container does not start |
 | innfeed.initial\_reconnect\_time | seconds                                | First wait before a retry, doubled after each failure. Default 30      |
 | innfeed.max\_reconnect\_time | seconds                                    | Longest wait between retries. Default 3600                             |
+| tls                        | optional                                     | NNTP between peers over TLS. See [TLS between peers](#tls-between-peers-optional). Without it, peers use plain NNTP |
+| tls.enabled                | `true` or `false`                            | Required in the `tls` block. `true` makes INN talk to the TLS container instead of directly to the peers |
+| tls.port                   | optional                                     | The TLS port of this node, for all peers. Default 5119                 |
+| tls.cert\_dir              | optional                                     | Folder of the certificates in the TLS container. Default `/certs`       |
+| peers[i].tls\_port         | optional                                     | The TLS port of that peer, when it is not `tls.port`                   |
 | libraries                  | optional list                                | The libraries whose signed newgroups this node accepts, your own included. How to create newsgroups is to be documented. Default: none |
 | libraries[i].name          | name of the library                          |                                                                        |
 | libraries[i].namespace     | such as `ome.odisee`                         | The library may create groups under it (`ome.odisee.*`) and nowhere else. Lower case, at least two parts, no overlap with another library |
@@ -580,5 +634,7 @@ Settings of `compose.yaml` go in a file `.env` next to it. All are optional.
 | `OME_CONFIG`    | `./config.json`            | Path to `config.json`                             |
 | `OME_HTTP_PORT` | `80`                       | Port of the website and the API. An address in front, such as `127.0.0.1:80`, publishes it on that address only |
 | `OME_NNTP_PORT` | `119`                      | Port for the peers. Open this port at your cloud provider or router instead of 119; the rule of [FIREWALL.md](FIREWALL.md) stays the same |
+| `OME_TLS_PORT`  | `5119`                     | With TLS between peers: the port for the peers, the same as `tls.port` in `config.json` |
+| `OME_TLS_DIR`   | `./tls`                    | With TLS between peers: the folder with `own.crt`, `own.key` and `peers/` |
 
 After a change in `.env`, run `sudo docker compose up -d`.
