@@ -42,10 +42,13 @@ Other platforms (Kubernetes, a NAS) and tools (Ansible, OpenTofu, cloud-init) ar
    | 80/tcp | In | Your library's own network only, never the internet | The website and the API |
    | 22/tcp | In | You | SSH, to manage the server |
    | 119/tcp | Out | Your peers | Your node sends articles to its peers |
-   | 443/tcp | Out | `ghcr.io`, `github.com`, `download.docker.com` | Docker and the OME images |
+   | 80/tcp, 443/tcp | Out | The internet | To install Docker and download the OME images |
 
    Port 80 serves the website over plain HTTP, without encryption, and the API has no login of
    its own yet. So do not open it to the internet. HTTPS is planned.
+
+   Does your network only allow outgoing traffic to a list of hosts? See
+   [FIREWALL.md](FIREWALL.md#outgoing-traffic).
 
    Is the server behind a router (in your own building)? Then the router must forward port 119
    to the server. Step 4 explains how to let only your peers in.
