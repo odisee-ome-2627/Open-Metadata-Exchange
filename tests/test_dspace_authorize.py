@@ -151,6 +151,31 @@ def test_an_unknown_collection_names_the_setting() -> None:
         check_token(TOKEN, SETTINGS, transport)
 
 
+def test_known_collection_uris_save_a_call() -> None:
+    """The UUID of the collection does not change (review of #511)."""
+    known: dict[AuthSettings, str] = {}
+    first: list[httpx2.Request] = []
+    check_token(TOKEN, SETTINGS, fake_dspace(first), known)
+    second: list[httpx2.Request] = []
+    assert check_token(TOKEN, SETTINGS, fake_dspace(second), known) == CMSUser(
+        name=EMAIL
+    )
+    assert len(first) == 3
+    assert [request.url.path for request in second] == [
+        "/server/api/authn/status",
+        "/server/api/authz/authorizations/search/object",
+    ]
+    assert second[-1].url.params["uri"] == first[-1].url.params["uri"]
+
+
+def test_an_unknown_collection_is_not_kept() -> None:
+    known: dict[AuthSettings, str] = {}
+    transport = fake_dspace([], answers={"/pid/find": httpx2.Response(404)})
+    with pytest.raises(RuntimeError):
+        check_token(TOKEN, SETTINGS, transport, known)
+    assert known == {}
+
+
 def test_the_collection_is_needed_to_check_a_login() -> None:
     with pytest.raises(RuntimeError, match="DSPACE_COLLECTION_HANDLE"):
         check_token(
@@ -162,10 +187,10 @@ def test_the_collection_is_needed_to_check_a_login() -> None:
 def test_the_plugin_checks_with_the_settings_of_config_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seen: list[tuple[str, AuthSettings]] = []
+    seen: list[tuple[str, AuthSettings, dict]] = []
 
-    def fake_check(token: str, settings: AuthSettings) -> CMSUser:
-        seen.append((token, settings))
+    def fake_check(token: str, settings: AuthSettings, known: dict) -> CMSUser:
+        seen.append((token, settings, known))
         return CMSUser(name=EMAIL)
 
     monkeypatch.setenv("DSPACE_SERVER_URL", "http://dspace:8080/server/")
@@ -173,7 +198,9 @@ def test_the_plugin_checks_with_the_settings_of_config_json(
     monkeypatch.setenv("DSPACE_PUBLIC_SERVER_URL", "http://localhost:8080/server")
     monkeypatch.setattr(dspace_plugin, "check_token", fake_check)
     assert DSpacePlugin().authorize(TOKEN) == CMSUser(name=EMAIL)
-    assert seen == [(TOKEN, SETTINGS)]
+    # The plugin keeps the collection URI between requests
+    assert seen == [(TOKEN, SETTINGS, dspace_plugin.COLLECTION_URIS)]
+    assert seen[0][2] is dspace_plugin.COLLECTION_URIS
 
 
 @pytest.mark.thread_unsafe(reason="changes the environment of the process")

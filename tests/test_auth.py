@@ -146,6 +146,19 @@ def test_a_node_without_an_api_key_refuses_every_key(
         assert client.post(url, json=body, headers=headers).status_code == 403
 
 
+@pytest.mark.parametrize("key", ["change-me", "a-long-random-key", "x" * 31])
+@pytest.mark.thread_unsafe(reason="changes the environment of the process")
+def test_a_node_with_a_short_api_key_refuses_it(
+    key: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A placeholder copied from an example must not open the node (review of #511)."""
+    monkeypatch.setenv("OME_API_KEY", key)
+    url, body = FOR_A_SCRIPT["/api/publish_url"]
+    response = client.post(url, json=body, headers={"Authorization": f"Bearer {key}"})
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert "shorter than 32 characters" in caplog.text
+
+
 class UnreachableCMS(LibrarianPlugin):
     @override
     def authorize(self, token: str) -> CMSUser | None:

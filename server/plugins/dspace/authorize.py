@@ -8,6 +8,12 @@ The frontend sends the JWT of the librarian's DSpace login as a Bearer token (AD
    EPerson. A wrong or expired token gets 200 with ``"authenticated": false``.
 2. ``GET /api/authz/authorizations/search/object`` with ``feature=canSubmit`` on the
    collection the node saves into: no result means the user may not add items.
+
+The token is the librarian's full DSpace login, not only the right to submit: whoever
+reads it can act as that librarian in DSpace until it expires. So the node never logs
+it or puts it in an error message, and it only goes to DSpace. Until the node has
+HTTPS, the frontend sends it over plain HTTP: see "Who may save and subscribe" in the
+README.
 """
 
 import os
@@ -17,6 +23,9 @@ import httpx2
 
 from server.plugins.ome_plugin import CMSUnreachableError, CMSUser
 from server.sword import UNREACHABLE_STATUSES
+
+# A librarian waits for the answer, and DSpace answers in about 60 ms (ADR 0011 §6).
+TIMEOUT = 5  # seconds, per call
 
 
 @dataclass(frozen=True)
@@ -51,8 +60,18 @@ def _get(client: httpx2.Client, url: str, **kwargs: object) -> httpx2.Response:
     return response
 
 
-def collection_uri(client: httpx2.Client, settings: AuthSettings) -> str:
-    """The REST URI of the collection, as DSpace names it in an authorization."""
+def collection_uri(
+    client: httpx2.Client,
+    settings: AuthSettings,
+    known: dict[AuthSettings, str] | None = None,
+) -> str:
+    """The REST URI of the collection, as DSpace names it in an authorization.
+
+    The UUID of a collection does not change, so a URI in `known` is used without
+    asking DSpace, and a URI DSpace gives is added to it. An error is never kept.
+    """
+    if known is not None and (uri := known.get(settings)):
+        return uri
     if not (settings.server_url and settings.collection_handle):
         msg = (
             "DSPACE_SERVER_URL and DSPACE_COLLECTION_HANDLE are needed to check a login"
@@ -72,7 +91,10 @@ def collection_uri(client: httpx2.Client, settings: AuthSettings) -> str:
         )
         raise RuntimeError(msg)
     base = settings.public_server_url or settings.server_url
-    return f"{base}/api/core/collections/{uuid}"
+    uri = f"{base}/api/core/collections/{uuid}"
+    if known is not None:
+        known[settings] = uri
+    return uri
 
 
 def _eperson_name(status: dict) -> str:
@@ -94,11 +116,15 @@ def check_token(
     token: str,
     settings: AuthSettings,
     transport: httpx2.BaseTransport | None = None,
+    known: dict[AuthSettings, str] | None = None,
 ) -> CMSUser | None:
-    """The user of a DSpace token, when the user may add items to the collection."""
+    """The user of a DSpace token, when the user may add items to the collection.
+
+    `known` keeps the collection URI between calls: see `collection_uri()`.
+    """
     api = f"{settings.server_url}/api"
     login = {"Authorization": f"Bearer {token}"}
-    with httpx2.Client(transport=transport, timeout=30) as client:
+    with httpx2.Client(transport=transport, timeout=TIMEOUT) as client:
         # Without embed=eperson DSpace only links to the EPerson (DSpace 10.1)
         status = _get(
             client, f"{api}/authn/status", params={"embed": "eperson"}, headers=login
@@ -108,7 +134,10 @@ def check_token(
         found = _get(
             client,
             f"{api}/authz/authorizations/search/object",
-            params={"uri": collection_uri(client, settings), "feature": "canSubmit"},
+            params={
+                "uri": collection_uri(client, settings, known),
+                "feature": "canSubmit",
+            },
             headers=login,
         )
         if found.is_error or _count(found) == 0:

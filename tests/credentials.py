@@ -10,7 +10,7 @@ from typing import override
 
 from server.plugins.ome_plugin import CMSUser, OMEPlugin
 
-TEST_TOKEN = "test-token"  # noqa: S105
+TEST_TOKEN = "test-token-long-enough-for-an-api-key"  # noqa: S105
 AUTH = {"Authorization": f"Bearer {TEST_TOKEN}"}
 LIBRARIAN = CMSUser(name="librarian@ome.test")
 

@@ -64,7 +64,7 @@ to restart the containers, not rebuild them. The contents of the file should loo
 | `nntp_debug_user.username`    | Debugging username              |                                                                              |
 | `nntp_debug_user.password`    | Debugging password              |                                                                              |
 | `cms_plugin`                  | Python classpath of CMS plugin  | E.g. `server.plugins.qubes.plugin.QubesPlugin`.                              |
-| `api_key`                     | A long random string            | The key that scripts on the server send to publish. See [API credentials](#api-credentials). |
+| `api_key`                     | A long random string            | The key that scripts on the server send to publish, at least 32 characters. See [API credentials](#api-credentials). |
 
 [^1]: The IP address that is seen inside your Docker container might be NATted. e.g., 172.21.0.1, the gateway of the docker network.
 
@@ -94,6 +94,9 @@ a Docker secret, never in the image or the repository. Make a long random key:
 ```sh
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
+
+A key shorter than 32 characters, like the `change-me` of the examples, is refused: the node
+then refuses every script and logs a warning, so a copied example never opens the node.
 
 To change it, edit `api_key` in `config.json` and restart the backend, which reads it as
 `OME_API_KEY`. Then give the new key to the scripts:

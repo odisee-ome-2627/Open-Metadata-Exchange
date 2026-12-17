@@ -49,6 +49,13 @@ What the plugin checks, with the same token:
 
 So give a librarian the right to submit to that collection in DSpace, for example as a member of its submitters group. An admin may always submit. A token that fails a check gets `403`, and when DSpace does not answer the node gives `502`. The plugin needs no secret of DSpace for this.
 
+The token is the librarian's full DSpace login, not only the right to submit: whoever has it can do in DSpace what that librarian can, until it expires or the librarian logs out. So:
+
+* The node never logs the token or puts it in an error message, and sends it only to DSpace.
+* Until the node has HTTPS, the frontend sends the token to the backend over plain HTTP on port 80. `INSTALL.md` keeps that port inside the library's network, but there the token can still be read. HTTPS for the frontend and the API closes that.
+
+To keep a click fast, the plugin waits at most 5 seconds per call to DSpace, and asks the UUID of the collection only once: it does not change. The check itself is asked every time, so a logout or a right taken away in DSpace counts at once.
+
 ### Which links can be published
 
 A librarian publishes an item by pasting its link. The plugin accepts three kinds:

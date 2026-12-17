@@ -13,10 +13,14 @@ Every route that writes depends on one of two checks. Routes that only read stay
 Both read ``Authorization: Bearer <token>``. A header, not a cookie, so another site
 cannot make the browser send it. Without the header the route answers 401, with a
 token or key that is refused 403.
+
+Never log the token or put it in an error message: a librarian's token is their full
+login in the CMS, and the API key lets anyone publish as this node.
 """
 
 import asyncio
 import hmac
+import logging
 import os
 from typing import Annotated
 
@@ -25,6 +29,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from server import ome_node
 from server.plugins.ome_plugin import CMSUnreachableError, CMSUser, OMEPlugin
+
+# The examples ("change-me") are shorter, so a node with a copied example refuses every
+# script instead of letting anyone who read the repository publish.
+# secrets.token_urlsafe(32) gives 43 characters.
+MIN_API_KEY_LENGTH = 32
+
+logger = logging.getLogger(__name__)
 
 bearer = HTTPBearer(
     auto_error=False,
@@ -71,15 +82,28 @@ def _token(credentials: HTTPAuthorizationCredentials | None) -> str:
 
 
 def api_key() -> str:
-    """The node's API key, from `api_key` in config.json. Empty when it has none."""
-    return os.getenv("OME_API_KEY", "")
+    """The node's API key, from `api_key` in config.json.
+
+    Empty when it has none, or one shorter than MIN_API_KEY_LENGTH.
+    """
+    key = os.getenv("OME_API_KEY", "")
+    if len(key) >= MIN_API_KEY_LENGTH:
+        return key
+    if key:
+        logger.warning(
+            "api_key in config.json is shorter than %d characters: the node refuses"
+            " every script until it gets a longer one",
+            MIN_API_KEY_LENGTH,
+        )
+    return ""
 
 
 def require_api_key(credentials: Credentials) -> None:
     """Let a script on the server through with the node's API key.
 
-    A node without an API key refuses every call. The comparison takes the same time
-    for every wrong key, so the time of an answer does not give the key away.
+    A node without an API key, or with a key that is too short, refuses every call.
+    The comparison takes the same time for every wrong key, so the time of an answer
+    does not give the key away.
     """
     token = _token(credentials)
     expected = api_key()

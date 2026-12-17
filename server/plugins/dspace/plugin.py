@@ -37,6 +37,9 @@ from server.plugins.ome_plugin import (
 )
 from server.sword import UNREACHABLE_STATUSES
 
+# The REST URI of the collection per setting, so a login check asks DSpace for it once.
+COLLECTION_URIS: dict[AuthSettings, str] = {}
+
 # The three kinds of item links a librarian can paste:
 # a handle URL on the DSpace UI, e.g. http://localhost:4001/handle/123456789/3
 HANDLE_IN_URL = re.compile(r"^/handle/(?P<handle>[^/]+/[^/]+)/?$")
@@ -311,7 +314,8 @@ class DSpacePlugin(OMEPlugin):
         if not (endpoint := oai_url()):
             msg = "Neither DSPACE_SERVER_URL nor DSPACE_OAI_URL is set"
             raise RuntimeError(msg)
-        return check_token(token, AuthSettings.from_env(server_url(endpoint)))
+        settings = AuthSettings.from_env(server_url(endpoint))
+        return check_token(token, settings, known=COLLECTION_URIS)
 
     def save_resource(self, resource: EducationResource, ome_id: str) -> SavedItem:
         """Deposit a card from the network as a new DSpace item, through SWORD v2.
