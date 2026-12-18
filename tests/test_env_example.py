@@ -34,6 +34,7 @@ _ENV_EXAMPLE_REQUIRED_KEYS = (
     "DSPACE_HOST",
     "DSPACE_DEPOSIT_EMAIL",
     "DSPACE_DEPOSIT_PASSWORD",
+    "OME_API_KEY",
 )
 
 # KEY=value or export KEY=value, also when commented out as an example: # KEY=value

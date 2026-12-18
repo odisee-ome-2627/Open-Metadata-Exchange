@@ -40,6 +40,7 @@ from server.plugins.ome_plugin import (
     SavedItem,
 )
 from server.schemas import Attachment, Post
+from tests.credentials import AUTH, LibrarianPlugin
 
 URL = os.getenv("OME_DATABASE_URL")
 needs_database = pytest.mark.skipif(not URL, reason="set OME_DATABASE_URL")
@@ -230,7 +231,11 @@ def node_log(
 
 
 def client() -> TestClient:
-    return TestClient(app, backend_options={"loop_factory": asyncio.SelectorEventLoop})
+    return TestClient(
+        app,
+        headers=AUTH,
+        backend_options={"loop_factory": asyncio.SelectorEventLoop},
+    )
 
 
 @contextmanager
@@ -406,7 +411,7 @@ def card_post() -> Post:
     )
 
 
-class SavingPlugin(OMEPlugin):
+class SavingPlugin(LibrarianPlugin):
     """Saves every card as ITEM and counts the calls, like a CMS would."""
 
     calls: ClassVar[list[str]] = []
@@ -461,7 +466,7 @@ def test_a_card_this_node_published_gives_409(
         assert calls == []
 
 
-class AlreadyInCmsPlugin(OMEPlugin):
+class AlreadyInCmsPlugin(LibrarianPlugin):
     @override
     def save_resource(self, resource: EducationResource, ome_id: str) -> SavedItem:
         raise CardAlreadySavedError(ITEM)

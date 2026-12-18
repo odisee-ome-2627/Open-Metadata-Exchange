@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 from http import HTTPStatus
 
 import nntp
@@ -6,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server import ome_node, utils
-from server.main import NEWSGROUP_NAME, NEWSGROUP_NAME_MAX_LENGTH, app
+from server.main import NEWSGROUP_NAME, NEWSGROUP_NAME_MAX_LENGTH, app, current_plugin
+from tests.credentials import AUTH, LibrarianPlugin
 
 UNKNOWN = "ome.does-not-exist"
 LONGEST = "ome." + "a" * (NEWSGROUP_NAME_MAX_LENGTH - len("ome."))
@@ -27,12 +29,20 @@ def test_a_group_on_inn_gives_its_summary() -> None:
     assert ome_node.channel_summary("local.test").name == "local.test"
 
 
+@pytest.fixture
+def librarian() -> Iterator[None]:
+    app.dependency_overrides[current_plugin] = LibrarianPlugin
+    yield
+    app.dependency_overrides.pop(current_plugin, None)
+
+
+@pytest.mark.usefixtures("librarian")
 @pytest.mark.parametrize("path", CHANNEL_ROUTES)
 @pytest.mark.parametrize(
     "name", ["ome..dspace", ".ome", "ome dspace", "ome.*", f"{LONGEST}a"]
 )
 def test_a_bad_name_gives_422(path: str, name: str) -> None:
-    response = client.post(path.format(channel=name))
+    response = client.post(path.format(channel=name), headers=AUTH)
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 

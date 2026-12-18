@@ -14,9 +14,10 @@ from server.plugins.ome_plugin import (
     can_save,
 )
 from server.schemas import SaveResponse
+from tests.credentials import AUTH, LibrarianPlugin
 
 SAVE_URL = "/api/channel/ome.dspace/save"
-client = TestClient(app)
+client = TestClient(app, headers=AUTH)
 
 
 class SavingPlugin(OMEPlugin):
@@ -26,7 +27,8 @@ class SavingPlugin(OMEPlugin):
 
 @pytest.fixture
 def plugin_that_cannot_save() -> Iterator[None]:
-    app.dependency_overrides[current_plugin] = OMEPlugin
+    """The librarian logs in, but the plugin keeps the default save_resource()."""
+    app.dependency_overrides[current_plugin] = LibrarianPlugin
     yield
     app.dependency_overrides.clear()
 
@@ -50,6 +52,8 @@ def test_a_plugin_that_cannot_save_gives_501() -> None:
 
 
 @pytest.mark.parametrize("body", [None, {}, {"id": "seven"}])
+@pytest.mark.usefixtures("plugin_that_cannot_save")
+@pytest.mark.thread_unsafe(reason="dependency_overrides belongs to the one app")
 def test_a_card_without_a_number_gives_422(body: dict | None) -> None:
     assert (
         client.post(SAVE_URL, json=body).status_code == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -61,7 +65,16 @@ def test_the_contract_is_in_the_openapi_docs() -> None:
         "post"
     ]
     assert [p["name"] for p in operation["parameters"]] == ["name"]
-    assert set(operation["responses"]) == {"200", "404", "409", "422", "501", "502"}
+    assert set(operation["responses"]) == {
+        "200",
+        "401",
+        "403",
+        "404",
+        "409",
+        "422",
+        "501",
+        "502",
+    }
 
 
 def test_every_documented_answer_has_an_example_for_the_frontend_mocks() -> None:

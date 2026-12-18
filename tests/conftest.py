@@ -1,11 +1,19 @@
+"""Settings every test shares. Imports nothing that connects to INN."""
+
+import os
 from collections.abc import AsyncIterator, Iterator
 
 import pytest
 from psycopg_pool import AsyncConnectionPool
 
 from server.get_ome_plugins import get_ome_plugins
+from tests.credentials import TEST_TOKEN
 
 UNREACHABLE_DATABASE = "postgresql://ome@127.0.0.1:1/ome"
+
+# Set before any test runs, so the routes that write accept tests.credentials.AUTH
+# on every thread.
+os.environ["OME_API_KEY"] = TEST_TOKEN
 
 
 @pytest.fixture

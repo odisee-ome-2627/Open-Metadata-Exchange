@@ -17,9 +17,10 @@ import pytest
 from psycopg_pool import AsyncConnectionPool
 
 from server import ome_node, subscriptions, utils
-from server.main import NEWSGROUP_NAME_MAX_LENGTH, app, node_db
+from server.main import NEWSGROUP_NAME_MAX_LENGTH, app, current_plugin, node_db
 from server.schemas import ChannelSummary
 from server.subscriptions import Subscription
+from tests.credentials import LibrarianPlugin
 from tests.test_card_mapping import (
     client,
     fresh_database,
@@ -155,8 +156,11 @@ def test_no_subscriptions_give_one_empty_page() -> None:
 
 
 @pytest.fixture
-def fake_inn(monkeypatch: pytest.MonkeyPatch) -> None:
-    """INN carries the channels of ON_INN, with that many articles."""
+def fake_inn(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """INN carries the channels of ON_INN, with that many articles.
+
+    The plugin of the node lets the librarian of the tests subscribe (#434).
+    """
 
     def channel_summary(name: str) -> ChannelSummary:
         if name not in ON_INN:
@@ -174,6 +178,9 @@ def fake_inn(monkeypatch: pytest.MonkeyPatch) -> None:
     # The site of this node needs a newsgroup, whatever plugin config.json names
     _slug, _description, plugin = next(iter(utils.get_channels()))
     monkeypatch.setattr(utils, "site_plugin", plugin)
+    app.dependency_overrides[current_plugin] = LibrarianPlugin
+    yield
+    app.dependency_overrides.pop(current_plugin, None)
 
 
 SUBSCRIBED = "/api/imls/v2/channels/subscribed"

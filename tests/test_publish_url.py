@@ -16,6 +16,7 @@ from server.plugins.ome_plugin import (
     NotAnItemLinkError,
 )
 from server.schemas import Post
+from tests.credentials import AUTH
 
 ITEM_URL = "http://localhost:4001/handle/123456789/3"
 
@@ -55,7 +56,9 @@ def test_publish_url_answers_true_when_inn_returns_a_message_id(
     inn_answers: Callable,
 ) -> None:
     posts = inn_answers(lambda _post: "<abc123@nntp.example>")
-    response = TestClient(app).post("/api/publish_url", json={"url": ITEM_URL})
+    response = TestClient(app, headers=AUTH).post(
+        "/api/publish_url", json={"url": ITEM_URL}
+    )
     assert response.status_code == HTTPStatus.OK
     assert response.json() is True
     assert len(posts) == 1
@@ -68,7 +71,9 @@ def test_publish_url_answers_true_when_inn_returns_no_message_id(
 ) -> None:
     """Without a Message-ID in INN's reply, pynntp returns True."""
     inn_answers(lambda _post: True)
-    response = TestClient(app).post("/api/publish_url", json={"url": ITEM_URL})
+    response = TestClient(app, headers=AUTH).post(
+        "/api/publish_url", json={"url": ITEM_URL}
+    )
     assert response.status_code == HTTPStatus.OK
     assert response.json() is True
 
@@ -80,7 +85,7 @@ def test_publish_url_fails_when_inn_refuses_the_post(inn_answers: Callable) -> N
         raise NNTPTemporaryError(441, "Posting failed")
 
     posts = inn_answers(refuse)
-    client = TestClient(app, raise_server_exceptions=False)
+    client = TestClient(app, headers=AUTH, raise_server_exceptions=False)
     response = client.post("/api/publish_url", json={"url": ITEM_URL})
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.text != "true"
@@ -107,7 +112,9 @@ def test_publish_url_explains_a_bad_link(
 
     posts = inn_answers(lambda _post: True)
     monkeypatch.setattr(ome_node.plugin, "make_metadata_card_from_url", refuse)
-    response = TestClient(app).post("/api/publish_url", json={"url": ITEM_URL})
+    response = TestClient(app, headers=AUTH).post(
+        "/api/publish_url", json={"url": ITEM_URL}
+    )
     assert response.status_code == status
     assert response.json() == {"detail": str(error)}
     assert posts == []  # nothing reaches INN
@@ -124,7 +131,9 @@ def test_publish_url_answers_502_when_the_cms_is_unreachable(
 
     posts = inn_answers(lambda _post: True)
     monkeypatch.setattr(ome_node.plugin, "make_metadata_card_from_url", unreachable)
-    response = TestClient(app).post("/api/publish_url", json={"url": ITEM_URL})
+    response = TestClient(app, headers=AUTH).post(
+        "/api/publish_url", json={"url": ITEM_URL}
+    )
     assert response.status_code == HTTPStatus.BAD_GATEWAY
     assert response.json() == {"detail": "The CMS is unreachable"}
     assert posts == []  # nothing reaches INN
