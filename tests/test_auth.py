@@ -208,7 +208,7 @@ def test_the_default_plugin_refuses_every_token() -> None:
 
 
 @pytest.mark.parametrize("path", sorted(EVERY_ROUTE))
-def test_the_openapi_docs_name_401_and_403(path: str) -> None:
-    operation = client.get("/openapi.json").json()["paths"][path]["post"]
+def test_the_openapi_docs_name_401_and_403(openapi: dict, path: str) -> None:
+    operation = openapi["paths"][path]["post"]
     assert {"401", "403"} <= set(operation["responses"])
     assert operation["security"] == [{"HTTPBearer": []}]
