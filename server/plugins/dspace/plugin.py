@@ -309,7 +309,7 @@ class DSpacePlugin(OMEPlugin):
 
     def authorize(self, token: str) -> CMSUser | None:
         """The user of a DSpace login token, when the user may add items to the
-        collection this node saves into (#434). See `check_token()` in
+        collection this node saves into. See `check_token()` in
         `authorize.py`."""
         if not (endpoint := oai_url()):
             msg = "Neither DSPACE_SERVER_URL nor DSPACE_OAI_URL is set"

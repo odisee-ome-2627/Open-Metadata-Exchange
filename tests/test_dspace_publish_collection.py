@@ -203,7 +203,7 @@ def test_publish_raises_when_the_node_refuses(
 
 
 def test_publish_items_sends_the_api_key(tmp_path: Path) -> None:
-    """The node only publishes for a caller with its API key (#434)."""
+    """The node only publishes for a caller with its API key."""
     requests: list[httpx2.Request] = []
 
     def handle(request: httpx2.Request) -> httpx2.Response:

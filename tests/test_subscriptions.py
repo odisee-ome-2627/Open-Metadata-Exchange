@@ -159,7 +159,7 @@ def test_no_subscriptions_give_one_empty_page() -> None:
 def fake_inn(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """INN carries the channels of ON_INN, with that many articles.
 
-    The plugin of the node lets the librarian of the tests subscribe (#434).
+    The plugin of the node lets the librarian of the tests subscribe.
     """
 
     def channel_summary(name: str) -> ChannelSummary:

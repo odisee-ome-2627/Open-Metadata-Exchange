@@ -1,5 +1,5 @@
 """
-Every route that writes checks who calls it (ADR 0011 §6, #434, #435).
+Every route that writes checks who calls it.
 
 The walk over the routes fails as soon as someone adds a route that writes without a
 check, so CI turns red before such a route is merged. That the routes still work
@@ -150,7 +150,7 @@ def test_a_node_without_an_api_key_refuses_every_key(
 def test_a_node_with_a_short_api_key_refuses_it(
     key: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A placeholder copied from an example must not open the node (review of #511)."""
+    """A placeholder copied from an example must not open the node."""
     monkeypatch.setenv("OME_API_KEY", key)
     url, body = FOR_A_SCRIPT["/api/publish_url"]
     response = client.post(url, json=body, headers={"Authorization": f"Bearer {key}"})

@@ -1,5 +1,5 @@
 """
-Who may call the routes that write (ADR 0011 §6, #434).
+Who may call the routes that write.
 
 Every route that writes depends on one of two checks. Routes that only read stay open.
 
@@ -69,7 +69,7 @@ LIBRARIAN_RESPONSES = {
 
 
 def current_plugin() -> OMEPlugin:
-    """The plugin of this node. Later a middleware picks it per library (ADR 0011)."""
+    """The plugin of this node, as a dependency so a test can give another one."""
     return ome_node.plugin
 
 

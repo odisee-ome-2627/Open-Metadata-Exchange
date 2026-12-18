@@ -1,7 +1,7 @@
 """
-The DSpace plugin checks a librarian's login with DSpace itself (#434).
+The DSpace plugin checks a librarian's login with DSpace itself.
 
-A fake DSpace answers like DSpace 10.1 did in the test of 08-12-2026 (ADR 0011 §6):
+A fake DSpace answers like DSpace 10.1 did in the test of 08-12-2026:
 `/authn/status` gives ``authenticated`` and the EPerson, and the authorization search
 for ``canSubmit`` finds one result for a user who may add items, none otherwise.
 """
@@ -93,7 +93,7 @@ def test_without_a_public_server_url_the_collection_uri_uses_server_url() -> Non
 
 
 def test_a_wrong_or_expired_token_is_refused_without_asking_more() -> None:
-    """DSpace answers 200 with "authenticated": false, not 401 (ADR 0011 §6)."""
+    """DSpace answers 200 with "authenticated": false, not 401."""
     requests: list[httpx2.Request] = []
     assert (
         check_token(TOKEN, SETTINGS, fake_dspace(requests, authenticated=False)) is None
@@ -152,7 +152,7 @@ def test_an_unknown_collection_names_the_setting() -> None:
 
 
 def test_known_collection_uris_save_a_call() -> None:
-    """The UUID of the collection does not change (review of #511)."""
+    """The UUID of the collection does not change."""
     known: dict[AuthSettings, str] = {}
     first: list[httpx2.Request] = []
     check_token(TOKEN, SETTINGS, fake_dspace(first), known)

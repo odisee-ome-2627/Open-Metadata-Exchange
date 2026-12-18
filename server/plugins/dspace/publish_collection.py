@@ -23,7 +23,7 @@ When the node refuses an item, the run goes on with the next one and exits with
 status 1 at the end. The refused item is not remembered, so the next run tries
 it again.
 
-The node only publishes for a caller with its API key (#434): set ``OME_API_KEY``
+The node only publishes for a caller with its API key: set ``OME_API_KEY``
 to ``api_key`` of config.json. Inside the backend container it is already set. It
 is not an option, so the key does not show in the process list or the shell history.
 
@@ -115,7 +115,7 @@ def publish_items(  # noqa: PLR0913 (the last two are keyword-only and optional)
     Publish the new items. An item the node refuses does not stop the others.
 
     With *dry_run*, only print the items: ``published`` then counts how many
-    would be published. *api_key* is the node's API key (#434). *transport* is for
+    would be published. *api_key* is the node's API key. *transport* is for
     the tests.
     """
     published = load_published(state_file)

@@ -52,7 +52,7 @@ class SavedItem(BaseModel):
 
 
 class CMSUser(BaseModel):
-    """A user of the library's CMS who may save and subscribe (ADR 0011 §6)."""
+    """A user of the library's CMS who may save and subscribe."""
 
     name: str  # how the CMS names the user, e.g. an e-mail address
 
@@ -118,13 +118,13 @@ class OMEPlugin:
         raise NotImplementedError(msg)
 
     def authorize(self, token: str) -> CMSUser | None:
-        """The CMS user of a login token, when that user may add items (#434).
+        """The CMS user of a login token, when that user may add items.
 
         The frontend sends the token of the librarian's login in the CMS. Ask the
         CMS whether the token is valid and whether its user may add items, and
         return None when not. Raise `CMSUnreachableError` when the CMS does not
         answer. The default knows no CMS, so it refuses every token: the routes
-        that save and subscribe then answer 403 (ADR 0011 §6).
+        that save and subscribe then answer 403.
         """
         del token  # no CMS to ask
         return None

@@ -1,5 +1,5 @@
 """
-Check the DSpace login of a librarian before the node saves or subscribes (#434).
+Check the DSpace login of a librarian before the node saves or subscribes.
 
 The frontend sends the JWT of the librarian's DSpace login as a Bearer token (ADR
 0011 §6). DSpace checks it, so the node needs no secret of DSpace:
@@ -24,7 +24,7 @@ import httpx2
 from server.plugins.ome_plugin import CMSUnreachableError, CMSUser
 from server.sword import UNREACHABLE_STATUSES
 
-# A librarian waits for the answer, and DSpace answers in about 60 ms (ADR 0011 §6).
+# A librarian waits for the answer, and DSpace answers in about 60 ms.
 TIMEOUT = 5  # seconds, per call
 
 

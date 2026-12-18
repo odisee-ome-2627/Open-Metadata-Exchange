@@ -1,5 +1,5 @@
 """
-One credential for the tests of the routes that write (#434).
+One credential for the tests of the routes that write.
 
 `tests/conftest.py` sets the node's API key to TEST_TOKEN, and `LibrarianPlugin`
 accepts it as the login of a librarian. So the one AUTH header passes both checks of

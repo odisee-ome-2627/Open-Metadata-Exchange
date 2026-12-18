@@ -38,7 +38,7 @@ The website address, for the item pages, is not a setting: DSpace names it as `d
 
 ### Who may save and subscribe
 
-Saving a card and subscribing to a channel need a librarian of this library (#434, ADR 0011 §6). OME has no login of its own: DSpace decides.
+Saving a card and subscribing to a channel need a librarian of this library. OME has no login of its own: DSpace decides.
 
 What the frontend sends: the JWT of the librarian's DSpace login, as `Authorization: Bearer <token>`. DSpace gives that token at `POST <server>/api/authn/login`, in the `Authorization` header of the answer. The DSpace UI keeps it in the cookie `dsAuthInfo`; that cookie is not part of the REST contract of DSpace, so a new DSpace UI may change it. By default the token expires after 30 minutes (`jwt.login.token.expiration`), and after `POST <server>/api/authn/logout` it is no longer valid.
 
@@ -97,7 +97,7 @@ DSPACE_OAI_URL=http://localhost:8080/server/oai/request DSPACE_COLLECTION_HANDLE
     uv run python -m server.plugins.dspace.publish_collection --dry-run
 ```
 
-Drop `--dry-run` to post the items. The node only publishes for a caller with its API key (#434), so set `OME_API_KEY` to `api_key` of `config.json` first; inside the backend container it is already set. Without it the script stops before it reads DSpace. Use `--api-url` for a backend other than `http://localhost:5001`.
+Drop `--dry-run` to post the items. The node only publishes for a caller with its API key, so set `OME_API_KEY` to `api_key` of `config.json` first; inside the backend container it is already set. Without it the script stops before it reads DSpace. Use `--api-url` for a backend other than `http://localhost:5001`.
 
 > [!NOTE]
 >
