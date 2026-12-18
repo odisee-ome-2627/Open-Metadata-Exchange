@@ -66,6 +66,10 @@
       "description": "A user to read INN with a newsreader: a username and a password.",
       "$ref": "#/$defs/user"
     },
+    "api_key": {
+      "description": "The key that scripts on the server send to publish, at least 32 characters. Optional: without it the node refuses every script. See INSTALL.md.",
+      "type": "string"
+    },
     "cms_plugin": {
       "description": "The Python class of the plugin for your CMS. Leave it out without a CMS.",
       "type": "string"

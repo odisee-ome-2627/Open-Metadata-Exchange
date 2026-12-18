@@ -41,6 +41,7 @@ def test_valid_config_has_no_problems() -> None:
     [
         {"peers": []},
         {"cms_plugin": ""},
+        {"api_key": "change-me"},
         {"schema_version": 1},
         {"dspace": {"url": "https://dspace.example"}},  # A plugin's own block
         {"peers": [{**VALID["peers"][0], "port": 1119, "incoming_ip": "203.0.113.5"}]},
@@ -102,6 +103,7 @@ def set_peer(**fields: object) -> Callable[[dict], None]:
         (lambda c: c.update(hostname=""), "hostname is not valid."),
         (lambda c: c.update(schema_version=2), "schema_version is not valid."),
         (lambda c: c.update(cms_plugin=None), "cms_plugin is not valid."),
+        (lambda c: c.update(api_key=123), "api_key is not valid."),
         (
             lambda c: c["nntp_user"].update(username="a b"),
             "nntp_user.username is not valid.",

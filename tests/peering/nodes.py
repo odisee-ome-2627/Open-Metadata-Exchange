@@ -114,6 +114,21 @@ class PeeringNodes:
                 f"{logs.stdout}{logs.stderr}"
             )
 
+    def has_group(self, node: str) -> bool | None:
+        """True when the test group is in the active file, else None (keep waiting)."""
+        result = self.exec(
+            node, "grep", "-q", f"^{NEWSGROUP} ", "/var/lib/news/active", check=False
+        )
+        return True if result.returncode == 0 else None
+
+    def wait_group(self, node: str) -> None:
+        """Wait until preseed.sh created the test group on this node, or fail."""
+        if not wait_for(lambda: self.has_group(node), READY_TIMEOUT):
+            pytest.fail(
+                f"preseed.sh did not create {NEWSGROUP} on {node} within "
+                f"{READY_TIMEOUT} s.\n\n{self.diagnostics(node)}"
+            )
+
     def stop(self, node: str) -> None:
         """Stop a node like `docker compose stop`: SIGTERM, then time to shut down."""
         self.compose("stop", node)
