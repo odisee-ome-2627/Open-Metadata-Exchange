@@ -8,6 +8,8 @@ RUN npm run build:prod
 
 # Production Stage
 FROM nginx:latest AS production
+# Debian's security fixes reach the base image later than the security archive.
+RUN apt-get update && apt-get upgrade --yes && rm -rf /var/lib/apt/lists/*
 COPY --from=build_image /app/build/ /var/www/html/imls
 COPY server_config/frontend_server/dev/etc/nginx /etc/nginx
 COPY frontend/public/tweaks.css /var/www/html/imls/css/
