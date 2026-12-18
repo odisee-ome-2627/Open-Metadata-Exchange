@@ -11,6 +11,12 @@
 # Use Astral's uv Debian Trixie Slim Python 3.12 base image
 FROM ghcr.io/astral-sh/uv:python3.13-trixie-slim
 
+# Debian's security fixes reach the base image later than the security archive. pip is not used
+# (uv installs everything) and carries its own old copies of urllib3 and setuptools: remove it.
+RUN apt-get update && apt-get upgrade --yes && rm -rf /var/lib/apt/lists/* \
+	&& python3 -m pip uninstall --yes --root-user-action=ignore pip \
+	&& rm -rf /usr/local/lib/python3.13/ensurepip/_bundled
+
 RUN uv venv && uv pip install "fastapi[standard]" httpx2 jinja2 jsonschema pydantic pynntp beautifulsoup4 dateparser pondpond && mkdir -p /app/server
 
 # .env is rendered at container start from the mounted config.json
