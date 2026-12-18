@@ -25,7 +25,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 NGINX_CONFIG = REPO_ROOT / "server_config" / "frontend_server" / "dev" / "etc" / "nginx"
 START_PAGE = REPO_ROOT / "static" / "index.html"
-NGINX_IMAGE = "nginx:latest"  # The same base image as Dockerfile-fe
+NGINX_IMAGE = "nginx:alpine"  # The same base image as Dockerfile-fe
 API_IMAGE = "python:3.13-alpine"
 DOCKER = shutil.which("docker")
 

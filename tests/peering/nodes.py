@@ -30,7 +30,7 @@ def wait_for[T](check: Callable[[], T | None], timeout: float) -> T | None:
 
 
 def _text(output: bytes | str | None) -> str:
-    """Command output as text: run() and TimeoutExpired give it as bytes."""
+    """Output as text: without text mode, subprocess gives bytes."""
     if isinstance(output, bytes):
         return output.decode(errors="replace")
     return output or ""
@@ -38,9 +38,14 @@ def _text(output: bytes | str | None) -> str:
 
 @dataclass(frozen=True)
 class PeeringNodes:
-    """Run Docker Compose commands against the two peering nodes."""
+    """Run Docker Compose commands against the two peering nodes.
+
+    files: compose.yaml first, then overrides (conftest.py adds the configs with the
+    library keys of this test run).
+    """
 
     docker: str
+    files: tuple[Path, ...] = (COMPOSE_FILE,)
 
     def compose(
         self,
@@ -49,18 +54,21 @@ class PeeringNodes:
         check: bool = True,
         timeout: float = 60,
     ) -> subprocess.CompletedProcess[str]:
-        command = [self.docker, "compose", "-f", str(COMPOSE_FILE), *args]
+        files = [arg for path in self.files for arg in ("-f", str(path))]
+        command = [self.docker, "compose", *files, *args]
         try:
-            result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+            raw = subprocess.run(  # noqa: S603 - fixed arguments, no shell
                 command,
-                # Bytes, not text: in text mode Windows turns LF into CRLF and
-                # inews rejects the article. Decoded below with _text().
+                # Bytes, not text: in text mode Python on Windows turns every "\n"
+                # into "\r\n", and inews then refuses the article.
                 input=input_text.encode() if input_text is not None else None,
                 capture_output=True,
                 check=False,
                 timeout=timeout,
             )
-            result.stdout, result.stderr = _text(result.stdout), _text(result.stderr)
+            result = subprocess.CompletedProcess(
+                command, raw.returncode, _text(raw.stdout), _text(raw.stderr)
+            )
         except subprocess.TimeoutExpired as error:
             # A hanging command counts as a failed attempt, so wait_for keeps
             # waiting and the normal failure message with the logs still shows up.
@@ -170,8 +178,8 @@ class PeeringNodes:
     def diagnostics(self, *nodes: str) -> str:
         """The innfeed log of the given nodes, to show why an article did not arrive.
 
-        innd itself logs to syslog, which the image does not run, so news.notice
-        stays empty. innfeed writes its own log: drop its "queue:" debug noise.
+        innd's own messages go to `docker compose logs` (syslog to stdout). innfeed
+        also writes its own log, with more detail: drop its "queue:" debug noise.
         """
         parts = [self.compose("ps", "--all", check=False).stdout]
         for node in nodes:

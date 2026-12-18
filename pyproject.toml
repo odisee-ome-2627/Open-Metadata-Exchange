@@ -24,6 +24,7 @@ dev = [
   "beautifulsoup4>=4.15",
   "dateparser>=1.4.2",
   "httpx2>=2.12",
+  "jsonschema>=4.26",
   "pytest>=9.1.1",
   "pytest-run-parallel>=0.10",
 ]
@@ -57,7 +58,7 @@ lint.per-file-ignores."tests/*" = [ "S101" ]  # Use of assert detected
 lint.pylint.allow-magic-value-types = [ "int", "str" ]
 
 [tool.codespell]
-ignore-words-list = "astroid,dependant,formend,oen,thur"
+ignore-words-list = "astroid,dependant,formend,fpr,oen,thur"
 skip = """\
   *.csv,*.ctl,*.eml,*.har,*/ERIC_open_records.json,*/oapen_python_books.json,*/package-lock.json,*/whg.json,./fe*/node_\
   modules/*\

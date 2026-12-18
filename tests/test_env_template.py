@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 from jinja2 import Environment, StrictUndefined
 
+from tests.test_render_config import render_config
+
 ENV_TEMPLATE = Path(__file__).resolve().parent.parent / "env.j2"
 
 CONFIG = {
@@ -33,6 +35,7 @@ def render_text(config: dict) -> str:
     # j2 offers env() to read the container's environment variables.
     environment = Environment(undefined=StrictUndefined, autoescape=False)  # noqa: S701
     environment.globals["env"] = lambda name: f"<{name}>"
+    environment.filters["dotenv"] = render_config.dotenv
     return environment.from_string(ENV_TEMPLATE.read_text()).render(**config)
 
 
@@ -84,7 +87,7 @@ def test_dspace_settings_come_from_config() -> None:
 
 
 def test_the_api_key_comes_from_config() -> None:
-    """The key that scripts send to the routes that write (#434)."""
+    """The key that scripts send to the routes that write."""
     env = render(CONFIG | {"api_key": ESCAPED})
     assert env["OME_API_KEY"] == ESCAPED
 

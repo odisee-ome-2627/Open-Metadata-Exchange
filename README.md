@@ -2,12 +2,13 @@
 
 Distributed / Decentralized Network for Open Metadata Exchange
 
+* Project: <https://www.iskme.org/open-metadata-exchange-ome>
 * Documentation: <https://iskme.github.io/Open-Metadata-Exchange>
 
 [![ci](https://github.com/ISKME/Open-Metadata-Exchange/actions/workflows/ci.yml/badge.svg)](https://github.com/ISKME/Open-Metadata-Exchange/actions/workflows/ci.yml)
 [![ome_docs](https://github.com/ISKME/Open-Metadata-Exchange/actions/workflows/sphinx.yml/badge.svg)](https://github.com/ISKME/Open-Metadata-Exchange/actions/workflows/sphinx.yml)
 
-## High Level "what connects to what"
+## High-level "what connects to what"
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +31,8 @@ sequenceDiagram
 
 ## Run the components
 
-Create `config.json` and the file `ome_db_password` first, see [INSTALL.md](./INSTALL.md).
+For local development and testing, create `config.json` and the file `ome_db_password` first,
+see [INSTALL.md](./INSTALL.md). Then start the node with:
 
 ```bash
 docker compose build
