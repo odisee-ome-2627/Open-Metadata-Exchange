@@ -28,6 +28,7 @@ from server.plugins.ome_plugin import (
     SavedItem,
 )
 from server.schemas import Attachment, NewsgroupPost, Post
+from tests.credentials import AUTH, LibrarianPlugin
 
 CHANNEL = "ome.odisee"
 SAVE_URL = f"/api/channel/{CHANNEL}/save"
@@ -36,7 +37,7 @@ CARD = EducationResource(
     title="Mobile App Development, les 7",
     source_url="https://uce-odisee.be/ad/les07/theorie/",
 )
-client = TestClient(app)
+client = TestClient(app, headers=AUTH)
 
 
 def card_post(metadata: bytes | None = None) -> Post:
@@ -58,7 +59,7 @@ def card_post(metadata: bytes | None = None) -> Post:
     )
 
 
-class SavingPlugin(OMEPlugin):
+class SavingPlugin(LibrarianPlugin):
     """Saves every card and remembers what it got."""
 
     calls: ClassVar[list[tuple[str, str]]] = []
@@ -78,7 +79,7 @@ EXISTING = SavedItem(
 )
 
 
-class AlreadySavedPlugin(OMEPlugin):
+class AlreadySavedPlugin(LibrarianPlugin):
     """The CMS already has every card, so nothing new is saved."""
 
     calls: ClassVar[list[str]] = []
@@ -89,7 +90,7 @@ class AlreadySavedPlugin(OMEPlugin):
         raise CardAlreadySavedError(EXISTING)
 
 
-class UnreachablePlugin(OMEPlugin):
+class UnreachablePlugin(LibrarianPlugin):
     @override
     def save_resource(self, resource: EducationResource, ome_id: str) -> SavedItem:
         raise CMSUnreachableError
@@ -162,6 +163,10 @@ def test_an_unreachable_cms_gives_502() -> None:
     assert response.json() == {"detail": "The CMS is unreachable"}
 
 
+class LibrarianDSpacePlugin(LibrarianPlugin, DSpacePlugin):
+    """The real DSpace plugin, with the login of the tests."""
+
+
 @pytest.fixture
 def dspace_stopped(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """The real DSpace plugin, with every setting, while DSpace does not answer."""
@@ -176,7 +181,7 @@ def dspace_stopped(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("DSPACE_DEPOSIT_PASSWORD", "secret")
     monkeypatch.setattr(httpx2, "get", no_answer)
     dspace_plugin.ui_url.cache_clear()
-    yield from use(DSpacePlugin)
+    yield from use(LibrarianDSpacePlugin)
     dspace_plugin.ui_url.cache_clear()
 
 

@@ -16,6 +16,7 @@ The plugin is composed of at least three code files.
 * `plugin.py`: Defines `mimetypes`, `newsgroups`, and a `make_metadata_card()` function that translates a DSpace item into an OME EducationalResource. The SPDX license comes from the license table in `oapen_books/oapen_models.py`. `make_metadata_card_from_url()` reads one item by its link (see [Which links can be published](#which-links-can-be-published)). `cms_item_from_url()` gives the item's UUID and its page `<website>/items/<uuid>`, which the node keeps next to the Message-ID of the article (#228): the UUID is in an `/items/` link already, for a handle the plugin asks `<server>/api/pid/find?id=hdl:<handle>`. `summarize()` writes the body of the INN article.
 * `dspace_models.py`: Pydantic models for one DSpace item (the OAI-PMH header and its `dim` fields), generated with `datamodel-codegen` from `dspace_item.json` and extended with helpers to read the fields and the OAI-PMH XML.
 * `save.py`: Saves a card from another library as a new item in the DSpace collection (`save_resource()` on the plugin). It maps the card to Dublin Core terms, checks on the card's `source_url` that the item is not there yet (an item whose `dc.relation` or `dc.identifier.uri` is exactly that URL), and deposits it through SWORD v2. The OME Message-ID goes in `dc.source`, so the export can skip items that came from OME. The saved item's `cms_id` is its UUID, from the edit IRI of the deposit receipt, and its `cms_url` is `<website>/items/<uuid>` (ADR 0011 §4). That also works for a collection with a review workflow, where the item only gets a handle after approval.
+* `authorize.py`: Checks the DSpace login of a librarian before the node saves or subscribes (`authorize()` on the plugin). See [Who may save and subscribe](#who-may-save-and-subscribe).
 * `bulk_import.py`: Utilities to read a whole DSpace collection (`verb=ListRecords&metadataPrefix=dim&set=col_<handle>`, following the resumption token, with `from` to read only what changed) and convert its items into OME EducationalResources.
 * `publish_collection.py`: Publishes every new item of the collection to the node with `POST /api/publish_url`, once. See [Publish the whole collection](#publish-the-whole-collection).
 
@@ -34,6 +35,26 @@ The settings come from the `dspace` block in `config.json`, through `env.j2` (se
 * `DSPACE_DEPOSIT_EMAIL`, `DSPACE_DEPOSIT_PASSWORD`: as whom `save.py` deposits. The deposit account, never the admin.
 
 The website address, for the item pages, is not a setting: DSpace names it as `dspaceUI` in its REST API root (see below).
+
+### Who may save and subscribe
+
+Saving a card and subscribing to a channel need a librarian of this library (#434, ADR 0011 §6). OME has no login of its own: DSpace decides.
+
+What the frontend sends: the JWT of the librarian's DSpace login, as `Authorization: Bearer <token>`. DSpace gives that token at `POST <server>/api/authn/login`, in the `Authorization` header of the answer. The DSpace UI keeps it in the cookie `dsAuthInfo`; that cookie is not part of the REST contract of DSpace, so a new DSpace UI may change it. By default the token expires after 30 minutes (`jwt.login.token.expiration`), and after `POST <server>/api/authn/logout` it is no longer valid.
+
+What the plugin checks, with the same token:
+
+1. `GET <server>/api/authn/status`: `"authenticated": true` and the EPerson. A wrong or expired token gets `200` with `"authenticated": false`, not `401`.
+2. `GET <server>/api/authz/authorizations/search/object?uri=<collection>&feature=canSubmit`: at least one result means the user may add items to the collection of `DSPACE_COLLECTION_HANDLE`. `<collection>` is the REST URI of that collection under `DSPACE_PUBLIC_SERVER_URL` (or `DSPACE_SERVER_URL`), because DSpace only knows it under its own `dspace.server.url`.
+
+So give a librarian the right to submit to that collection in DSpace, for example as a member of its submitters group. An admin may always submit. A token that fails a check gets `403`, and when DSpace does not answer the node gives `502`. The plugin needs no secret of DSpace for this.
+
+The token is the librarian's full DSpace login, not only the right to submit: whoever has it can do in DSpace what that librarian can, until it expires or the librarian logs out. So:
+
+* The node never logs the token or puts it in an error message, and sends it only to DSpace.
+* Until the node has HTTPS, the frontend sends the token to the backend over plain HTTP on port 80. `INSTALL.md` keeps that port inside the library's network, but there the token can still be read. HTTPS for the frontend and the API closes that.
+
+To keep a click fast, the plugin waits at most 5 seconds per call to DSpace, and asks the UUID of the collection only once: it does not change. The check itself is asked every time, so a logout or a right taken away in DSpace counts at once.
 
 ### Which links can be published
 
@@ -76,7 +97,7 @@ DSPACE_OAI_URL=http://localhost:8080/server/oai/request DSPACE_COLLECTION_HANDLE
     uv run python -m server.plugins.dspace.publish_collection --dry-run
 ```
 
-Drop `--dry-run` to post the items. Use `--api-url` for a backend other than `http://localhost:5001`.
+Drop `--dry-run` to post the items. The node only publishes for a caller with its API key (#434), so set `OME_API_KEY` to `api_key` of `config.json` first; inside the backend container it is already set. Without it the script stops before it reads DSpace. Use `--api-url` for a backend other than `http://localhost:5001`.
 
 > [!NOTE]
 >

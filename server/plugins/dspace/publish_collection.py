@@ -24,12 +24,17 @@ When the node refuses an item, the run goes on with the next one and exits with
 status 1 at the end. The refused item is not remembered, so the next run tries
 it again.
 
+The node only publishes for a caller with its API key (#434): set ``OME_API_KEY``
+to ``api_key`` of config.json. Inside the backend container it is already set. It
+is not an option, so the key does not show in the process list or the shell history.
+
 Run ``dspace oai import`` in the DSpace container first, otherwise new items
 are missing from OAI-PMH (ADR 0010).
 """
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Iterable
@@ -98,22 +103,26 @@ class PublishResult:
     failed: list[str] = field(default_factory=list)
 
 
-def publish_items(
+def publish_items(  # noqa: PLR0913 (the last two are keyword-only and optional)
     items: Iterable[DSpaceItem],
     state_file: Path,
     api_url: str = DEFAULT_API_URL,
     *,
     dry_run: bool = False,
+    api_key: str = "",
+    transport: httpx2.BaseTransport | None = None,
 ) -> PublishResult:
     """
     Publish the new items. An item the node refuses does not stop the others.
 
     With *dry_run*, only print the items: ``published`` then counts how many
-    would be published.
+    would be published. *api_key* is the node's API key (#434). *transport* is for
+    the tests.
     """
     published = load_published(state_file)
     result = PublishResult()
-    with httpx2.Client(timeout=60) as client:
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    with httpx2.Client(timeout=60, headers=headers, transport=transport) as client:
         for item in items:
             url = item.get_metadata_value("dc.identifier.uri")
             if reason := reason_to_skip(item, published):
@@ -159,9 +168,14 @@ def main() -> None:
         "--dry-run", action="store_true", help="only show what would be published"
     )
     args = parser.parse_args()
+    api_key = os.getenv("OME_API_KEY", "")
+    if not (api_key or args.dry_run):
+        sys.exit("Set OME_API_KEY to api_key of config.json: the node refuses without")
 
     items = read_items(args.oai_url, args.collection)
-    result = publish_items(items, args.state, args.api_url, dry_run=args.dry_run)
+    result = publish_items(
+        items, args.state, args.api_url, dry_run=args.dry_run, api_key=api_key
+    )
     if args.dry_run:
         print(
             f"{result.published} item(s) would be published (dry run: nothing posted)"

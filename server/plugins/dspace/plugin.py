@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 import httpx2
 
 from server import oai_pmh
+from server.plugins.dspace.authorize import AuthSettings, check_token
 from server.plugins.dspace.dspace_models import (
     DSpaceItem,
     item_from_oai_record,
@@ -27,6 +28,7 @@ from server.plugins.dspace.save import DepositSettings, save_to_dspace
 from server.plugins.oapen_books.oapen_models import OAPEN_LICENSE_TO_SPDX
 from server.plugins.ome_plugin import (
     CMSUnreachableError,
+    CMSUser,
     EducationResource,
     ItemNotFoundError,
     NotAnItemLinkError,
@@ -34,6 +36,9 @@ from server.plugins.ome_plugin import (
     SavedItem,
 )
 from server.sword import UNREACHABLE_STATUSES
+
+# The REST URI of the collection per setting, so a login check asks DSpace for it once.
+COLLECTION_URIS: dict[AuthSettings, str] = {}
 
 # The three kinds of item links a librarian can paste:
 # a handle URL on the DSpace UI, e.g. http://localhost:4001/handle/123456789/3
@@ -301,6 +306,16 @@ class DSpacePlugin(OMEPlugin):
             msg = f"DSpace gave no UUID for handle {handle}"
             raise RuntimeError(msg)
         return uuid
+
+    def authorize(self, token: str) -> CMSUser | None:
+        """The user of a DSpace login token, when the user may add items to the
+        collection this node saves into (#434). See `check_token()` in
+        `authorize.py`."""
+        if not (endpoint := oai_url()):
+            msg = "Neither DSPACE_SERVER_URL nor DSPACE_OAI_URL is set"
+            raise RuntimeError(msg)
+        settings = AuthSettings.from_env(server_url(endpoint))
+        return check_token(token, settings, known=COLLECTION_URIS)
 
     def save_resource(self, resource: EducationResource, ome_id: str) -> SavedItem:
         """Deposit a card from the network as a new DSpace item, through SWORD v2.

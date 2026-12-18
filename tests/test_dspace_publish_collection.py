@@ -200,3 +200,39 @@ def test_publish_raises_when_the_node_refuses(
 ) -> None:
     with fake_node(status, answer, []) as client, pytest.raises(error):
         publish_collection.publish(client, API_URL, f"{HANDLE_URL}/1/1")
+
+
+def test_publish_items_sends_the_api_key(tmp_path: Path) -> None:
+    """The node only publishes for a caller with its API key (#434)."""
+    requests: list[httpx2.Request] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, json=True)
+
+    result = publish_collection.publish_items(
+        [item("1/1")],
+        tmp_path / "state.json",
+        API_URL,
+        api_key="key-of-the-node",
+        transport=httpx2.MockTransport(handle),
+    )
+    assert result.published == 1
+    [request] = requests
+    assert request.headers["Authorization"] == "Bearer key-of-the-node"
+
+
+def test_main_stops_without_an_api_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def read_items(*_args: object) -> list[DSpaceItem]:
+        pytest.fail("read DSpace although the node would refuse every item")
+
+    monkeypatch.delenv("OME_API_KEY", raising=False)
+    monkeypatch.setattr(publish_collection, "read_items", read_items)
+    monkeypatch.setattr(
+        "sys.argv", ["publish_collection", "--state", str(tmp_path / "state.json")]
+    )
+    with pytest.raises(SystemExit) as exit_info:
+        publish_collection.main()
+    assert "OME_API_KEY" in str(exit_info.value.code)

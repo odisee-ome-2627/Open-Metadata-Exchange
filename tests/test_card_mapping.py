@@ -38,6 +38,7 @@ from server.plugins.ome_plugin import (
     SavedItem,
 )
 from server.schemas import Attachment, Post
+from tests.credentials import AUTH, LibrarianPlugin
 
 URL = os.getenv("OME_DATABASE_URL")
 needs_database = pytest.mark.skipif(not URL, reason="set OME_DATABASE_URL")
@@ -218,7 +219,11 @@ def test_create_post_refers_to_an_earlier_article(
 
 
 def client() -> TestClient:
-    return TestClient(app, backend_options={"loop_factory": asyncio.SelectorEventLoop})
+    return TestClient(
+        app,
+        headers=AUTH,
+        backend_options={"loop_factory": asyncio.SelectorEventLoop},
+    )
 
 
 @contextmanager
@@ -373,7 +378,7 @@ def card_post() -> Post:
     )
 
 
-class SavingPlugin(OMEPlugin):
+class SavingPlugin(LibrarianPlugin):
     """Saves every card as ITEM and counts the calls, like a CMS would."""
 
     calls: ClassVar[list[str]] = []

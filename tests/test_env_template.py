@@ -83,6 +83,17 @@ def test_dspace_settings_come_from_config() -> None:
     assert env["CMS_PLUGIN"] == "server.plugins.dspace.plugin.DSpacePlugin"
 
 
+def test_the_api_key_comes_from_config() -> None:
+    """The key that scripts send to the routes that write (#434)."""
+    env = render(CONFIG | {"api_key": ESCAPED})
+    assert env["OME_API_KEY"] == ESCAPED
+
+
+def test_a_node_without_an_api_key_still_renders() -> None:
+    """The node starts, and refuses every script until config.json has a key."""
+    assert render(CONFIG)["OME_API_KEY"] == ""
+
+
 @pytest.mark.parametrize("dspace", [None, {}])
 def test_a_node_without_dspace_settings_still_renders(dspace: dict | None) -> None:
     """No dspace block (or an empty one) must not stop the container."""

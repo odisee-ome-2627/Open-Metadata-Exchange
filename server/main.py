@@ -16,6 +16,13 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import ValidationError
 
 from server import card_mapping, db, ome_node, subscriptions
+from server.auth import (
+    AUTH_RESPONSES,
+    LIBRARIAN_RESPONSES,
+    current_plugin,
+    require_api_key,
+    require_librarian,
+)
 from server.helpers import MocAPI
 from server.plugins.ome_plugin import (
     CardAlreadySavedError,
@@ -183,7 +190,11 @@ def require_db(pool: AsyncConnectionPool | None) -> AsyncConnectionPool:
     return pool
 
 
-@app.post("/api/publish_url")
+@app.post(
+    "/api/publish_url",
+    dependencies=[Depends(require_api_key)],
+    responses=AUTH_RESPONSES,
+)
 async def create_post(
     meta: MiniMetadata,
     pool: Annotated[AsyncConnectionPool | None, Depends(node_db)],
@@ -243,14 +254,13 @@ async def create_post(
     return bool(sent)
 
 
-@app.post("/api/channel/{name}/import")
+@app.post(
+    "/api/channel/{name}/import",
+    dependencies=[Depends(require_api_key)],
+    responses=AUTH_RESPONSES,
+)
 async def import_post(name: str, card: CardRef) -> bool:
     return ome_node.import_post(name, card.id)
-
-
-def current_plugin() -> OMEPlugin:
-    """The plugin of this node. Later a middleware picks it per library (ADR 0011)."""
-    return ome_node.plugin
 
 
 EXAMPLE_SAVED_ITEM = {
@@ -258,6 +268,7 @@ EXAMPLE_SAVED_ITEM = {
     "cms_url": "https://repo.example.org/items/6bb452d9-d7e5-4f34-a534-630dbb6d4d31",
 }
 SAVE_RESPONSES = {
+    **LIBRARIAN_RESPONSES,
     404: {
         "model": ErrorResponse,
         "description": "No card with this number in the channel",
@@ -300,7 +311,11 @@ SAVE_RESPONSES = {
 }
 
 
-@app.post("/api/channel/{name}/save", responses=SAVE_RESPONSES)
+@app.post(
+    "/api/channel/{name}/save",
+    dependencies=[Depends(require_librarian)],
+    responses=SAVE_RESPONSES,
+)
 async def save_card(
     name: str,
     card: CardRef,
@@ -390,7 +405,8 @@ async def subscribed(
 
 @app.post(
     "/api/imls/v2/collections/{channel}/{_id}/subscribe",
-    responses=SUBSCRIBE_RESPONSES,
+    dependencies=[Depends(require_librarian)],
+    responses={**LIBRARIAN_RESPONSES, **SUBSCRIBE_RESPONSES},
 )
 async def subscribe(
     channel: ChannelInPath,
@@ -413,7 +429,8 @@ async def subscribe(
 
 @app.post(
     "/api/imls/v2/collections/{channel}/{_id}/unsubscribe",
-    responses={503: SUBSCRIBE_RESPONSES[503]},
+    dependencies=[Depends(require_librarian)],
+    responses={**LIBRARIAN_RESPONSES, 503: SUBSCRIBE_RESPONSES[503]},
 )
 async def unsubscribe(
     channel: ChannelInPath,
