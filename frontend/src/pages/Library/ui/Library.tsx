@@ -1,11 +1,12 @@
 // @ts-ignore
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import cls from './Library.module.scss';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import CollectionsBookmarkIcon from '@mui/icons-material/CollectionsBookmark';
 import ShareIcon from '@mui/icons-material/Share';
+import cls from './Library.module.scss';
 
 interface LibraryProps {
   className?: string;
@@ -20,6 +21,13 @@ const subTabs = [
   ['Search', 'Preferences', 'Updates'],
   ['Search', 'Preferences', 'Updates'],
 ];
+
+// Rounded corners for the sub tabs: left on the first, none on the second, right on the last
+const subTabRadius = (idx: number) => {
+  if (idx === 0) return '8px 0 0 8px !important';
+  if (idx === 1) return '0 !important';
+  return '0 8px 8px 0 !important';
+};
 
 export function Library({ className }: LibraryProps) {
   const [mainTab, setMainTab] = useState(0);
@@ -57,14 +65,17 @@ export function Library({ className }: LibraryProps) {
   return (
     <Box className={cls.library_wrapper}>
       <Box id="my_library" className={cls.library}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '36px' }}>
+        <Typography variant="h4" component="h1" className={cls.library_title} sx={{ fontWeight: 700, textAlign: 'center', mt: 4 }}>
+          My Library
+        </Typography>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
           {mainTabs.map((tab, idx) => (
             <Button
               key={tab.label}
               startIcon={tab.icon}
               variant={mainTab === idx ? 'contained' : 'outlined'}
               size="large"
-              sx={{ borderRadius: idx == 0 ? '8px 0 0 8px !important' : '0 8px 8px 0 !important' }}
+              sx={{ borderRadius: idx === 0 ? '8px 0 0 8px !important' : '0 8px 8px 0 !important' }}
               onClick={() => handleMainTabChange(idx)}
             >
               {tab.label}
@@ -77,13 +88,13 @@ export function Library({ className }: LibraryProps) {
               key={label || idx}
               variant={subTab === idx ? 'contained' : 'outlined'}
               sx={{
-                borderRadius: idx == 0 ? '8px 0 0 8px !important' : (idx == 1 ? '0 !important' : '0 8px 8px 0 !important'),
-                borderLeft: idx === 1 ? 'none': '',
-                borderRight: idx === 1 ? 'none': '',
+                borderRadius: subTabRadius(idx),
+                borderLeft: idx === 1 ? 'none' : '',
+                borderRight: idx === 1 ? 'none' : '',
                 '&:hover': {
-                  borderLeft: idx === 1 ? 'none': '',
-                  borderRight: idx === 1 ? 'none': '',
-                }
+                  borderLeft: idx === 1 ? 'none' : '',
+                  borderRight: idx === 1 ? 'none' : '',
+                },
               }}
               onClick={() => handleSubTabChange(idx)}
             >
