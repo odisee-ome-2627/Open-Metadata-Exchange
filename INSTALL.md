@@ -469,6 +469,21 @@ From then on, every article reaches the other node within a few minutes. When a 
 reached, your node keeps the articles for it and sends them later. There is no need to post a
 test article: articles are never removed, so it would stay on every node of the network.
 
+**The articles from before.** Within a minute after the restart, your node also sends the new
+peer everything it already has: first the newsgroups, then their articles. It does that again
+for every peer once a day, so a newsgroup that the peer creates later still gets its older
+articles. The peer refuses what it already has, so nothing arrives twice. To send everything
+now, for example after the peer lost its data:
+
+```shell
+cd /opt/ome
+sudo docker compose exec nntp-server ome-seed PEER_NAME
+```
+
+`PEER_NAME` is the `name` of the peer in your `config.json`; without it, all peers. A
+newsgroup that was made by hand on your node (`ctlinnd newgroup`) does not reach the peer: its
+admin creates it too, and the next round brings its articles.
+
 ## TLS between peers (optional)
 
 By default nodes peer over plain NNTP: anybody on the way can read the articles, and only the
