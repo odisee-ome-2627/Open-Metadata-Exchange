@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tools.ome_control.control import Signer, newgroup
+
 from .nodes import INN_BIN, PeeringNodes, wait_for
 
 pytestmark = [pytest.mark.peering, pytest.mark.thread_unsafe, pytest.mark.iterations(1)]
@@ -126,6 +128,48 @@ def test_any_peer_creates_a_shared_channel(peering_nodes: PeeringNodes) -> None:
     kept = nodes.exec("node-a", "grep", "-rl", f"Control: newgroup {group}",
                       "/var/spool/news/articles/control/newgroup")  # fmt: skip
     assert kept.stdout.strip()
+
+
+def xref(nodes: PeeringNodes, node: str, message_id: str) -> dict[str, str]:
+    """Where a card is filed on a node: channel -> article number, from its Xref."""
+    token = nodes.find(node, message_id)
+    if token is None:
+        return {}
+    filed = nodes.header(node, token, "Xref").split()[1:]
+    return dict(entry.split(":", 1) for entry in filed)
+
+
+def test_one_card_in_three_kinds_of_channel(
+    peering_nodes: PeeringNodes, libraries: dict[str, Signer]
+) -> None:
+    """Anoop's example (11-12): one card cross-posted to a library channel (signed by
+    ISKME, which runs neither node), a subject channel and a type channel. node-b
+    files it in all three and stores it once: one file with a name per channel."""
+    nodes = peering_nodes
+    tag = uuid.uuid4().hex[:8]
+    library = f"ome.iskme.oercommons{tag}"
+    subject = f"ome.compsci.algo{tag}"
+    kind = f"ome.full_course.compsci{tag}"
+    inject(nodes, "node-a", newgroup(libraries["iskme"], library, "ISKME: OER Commons"))
+    nodes.exec("node-a", "ome-newgroup", subject, "Algorithms")
+    nodes.exec("node-a", "ome-newgroup", kind, "Full courses: computer science")
+    channels = (library, subject, kind)
+    assert until(lambda: all(status(nodes, "node-b", g) for g in channels)), why(nodes)
+
+    card = f"<cross-{tag}@node-a.invalid>"
+    nodes.exec("node-a", "inews", "-h", input_text=(
+        f"Newsgroups: {','.join(channels)}\nFrom: test@node-a.invalid\n"
+        f"Subject: Introduction to algorithms\nMessage-ID: {card}\n\nOne course.\n"
+    ))  # fmt: skip
+    assert until(lambda: set(xref(nodes, "node-b", card)) == set(channels)), (
+        f"filed on node-b in: {xref(nodes, 'node-b', card)}\n{why(nodes)}"
+    )
+
+    files = [f"/var/spool/news/articles/{g.replace('.', '/')}/{number}"
+             for g, number in xref(nodes, "node-b", card).items()]  # fmt: skip
+    inodes = nodes.exec("node-b", "stat", "-c", "%i %h", *files).stdout.split("\n")
+    assert len({line for line in inodes if line}) == 1, inodes
+    assert inodes[0].split()[1] == "3", f"links of the stored card: {inodes}"
 
 
 @pytest.mark.parametrize(
