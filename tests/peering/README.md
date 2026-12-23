@@ -29,6 +29,7 @@ entrypoint, peers in `config.json`) without the API or the frontend.
 | `test_backlog.py` | Checks that the backlog for a peer that was down survives a power cut of the sender (#308) |
 | `test_retention.py` | Runs INN's cleanup as if ten years passed, and checks that the articles of a newsgroup stay (#380) |
 | `test_stranger.py` | A container that is not a peer cannot feed, stream or post an article; a client that logs in can read and post |
+| `test_peer_channels.py` | `ome-newgroup` on one node creates a channel on both; a peer cannot create one outside `ome.` or in a namespace protected by a key, cannot make a channel moderated or remove one; the API user cannot create a channel (#506) |
 | `test_signed_newgroups.py` | A newgroup signed by a library creates the group on both nodes; unsigned, untrusted, changed or out-of-namespace messages, `rmgroup` and `checkgroups` change nothing; sending the newgroups again brings a missed group and restarts nothing; a wrong fingerprint stops the node |
 
 Each config is mounted as a Docker secret in `/run/secrets/`, and `OME_CONFIG` tells the
