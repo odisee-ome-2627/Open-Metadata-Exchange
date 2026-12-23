@@ -100,6 +100,11 @@
     "jest-environment-jsdom": {
       "jsdom": "^31.3.0",
       "@types/jsdom": "^30.0.0"
+    },
+    "domutils": "^4.1.2",
+    "renderkid": {
+      "css-select": "^7.0.0",
+      "htmlparser2": "^12.0.0"
     }
   }
 }
