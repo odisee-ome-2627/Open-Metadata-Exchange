@@ -60,6 +60,23 @@ case "${flush_interval}" in
 	;;
 esac
 
+# Seeding (#362): this node sends every newsgroup and card to its peers, so a peer that
+# joins late gets them. A new peer soon after the start, then every peer once a day; an
+# unreachable peer is tried again at every check. The peering tests set shorter times.
+seed_first_wait="${OME_SEED_FIRST_WAIT:-30}"
+seed_retry="${OME_SEED_RETRY:-300}"
+seed_interval="${OME_SEED_INTERVAL:-86400}"
+seed_group_wait="${OME_SEED_GROUP_WAIT:-30}"
+for setting in "OME_SEED_FIRST_WAIT=${seed_first_wait}" "OME_SEED_RETRY=${seed_retry}" \
+	"OME_SEED_INTERVAL=${seed_interval}" "OME_SEED_GROUP_WAIT=${seed_group_wait}"; do
+	case "${setting#*=}" in
+	'' | *[!0-9]* | 0*)
+		echo "${setting%%=*} must be whole seconds, 1 or more: got '${setting#*=}'" >&2
+		exit 1
+		;;
+	esac
+done
+
 . /usr/lib/news/innshellvars
 
 # A container that was killed (power cut, crash, a Docker stop timeout that ran out) keeps these
@@ -99,12 +116,16 @@ innd_pid=$!
 ) &
 flusher_pid=$!
 
+python3 /usr/local/lib/ome/seed_peers.py --loop --first-wait "${seed_first_wait}" \
+	--retry "${seed_retry}" --interval "${seed_interval}" --group-wait "${seed_group_wait}" &
+seeder_pid=$!
+
 stopping=
 # shellcheck disable=SC2317,SC2329  # Called by the trap below (SC2317 before shellcheck 0.11)
 stop_innd() {
 	[ -n "${stopping}" ] && return  # A second signal: the shutdown is already running
 	stopping=1
-	kill "${flusher_pid}" 2>/dev/null  # No flush in the middle of the shutdown
+	kill "${flusher_pid}" "${seeder_pid}" 2>/dev/null  # No flush or seeding during the shutdown
 	ctlinnd shutdown "container stop" >/dev/null 2>&1 || kill "${innd_pid}"
 }
 trap stop_innd TERM INT
@@ -121,7 +142,7 @@ if [ -n "${stopping}" ]; then
 		rc=$?
 	done
 fi
-kill "${flusher_pid}" 2>/dev/null  # Also when innd stopped by itself
+kill "${flusher_pid}" "${seeder_pid}" 2>/dev/null  # Also when innd stopped by itself
 
 # innd tells innfeed to stop. innfeed then saves its backlog, removes innfeed.pid and exits.
 # Wait for that (at most 20 s), or the kernel kills innfeed when this script ends. The pid file,

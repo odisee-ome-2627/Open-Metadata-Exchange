@@ -18,9 +18,13 @@ services:
     # container, and the host's search domain could then send the name to an outside server.
     extra_hosts:
       - "node-b:172.30.0.12"
+      - "node-c:172.30.0.13"
     environment:
       OME_CONFIG: /run/secrets/node_a_config
       OME_INNFEED_FLUSH_INTERVAL: 15  # seconds; 300 in production (#308)
+      OME_SEED_FIRST_WAIT: 5  # seconds; 30 in production (seeding, #362)
+      OME_SEED_RETRY: 5  # seconds; 300 in production
+      OME_SEED_GROUP_WAIT: 5  # seconds; 30 in production
     secrets:
       - node_a_config
     volumes:
@@ -39,6 +43,9 @@ services:
     environment:
       OME_CONFIG: /run/secrets/node_b_config
       OME_INNFEED_FLUSH_INTERVAL: 15  # seconds; 300 in production (#308)
+      OME_SEED_FIRST_WAIT: 5  # seconds; 30 in production (seeding, #362)
+      OME_SEED_RETRY: 5  # seconds; 300 in production
+      OME_SEED_GROUP_WAIT: 5  # seconds; 30 in production
     secrets:
       - node_b_config
     volumes:
@@ -48,11 +55,33 @@ services:
       peering:
         ipv4_address: 172.30.0.12
 
+  # A node that joins late, for the seeding test only (test_seeding.py starts it). It peers
+  # with node-a only, and keeps its data in the container: removed with it.
+  node-c:
+    <<: *nntp-node
+    profiles: [late]
+    hostname: node-c
+    extra_hosts:
+      - "node-a:172.30.0.11"
+    environment:
+      OME_CONFIG: /run/secrets/node_c_config
+      OME_INNFEED_FLUSH_INTERVAL: 15
+      OME_SEED_FIRST_WAIT: 5  # seconds; 30 in production (seeding, #362)
+      OME_SEED_RETRY: 5  # seconds; 300 in production
+      OME_SEED_GROUP_WAIT: 5  # seconds; 30 in production
+    secrets:
+      - node_c_config
+    networks:
+      peering:
+        ipv4_address: 172.30.0.13
+
 secrets:
     node_a_config:
       file: ./node-a.json
     node_b_config:
       file: ./node-b.json
+    node_c_config:
+      file: ./node-c.json
 
 volumes:  # INN's data, as in docker-compose.yml
   node-a-db:

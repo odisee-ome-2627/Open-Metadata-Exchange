@@ -1,0 +1,5 @@
+#!/bin/sh
+# Send every newsgroup and card of this node to its peers now (#362). See seed_peers.py.
+#   docker compose exec nntp-server ome-seed            all peers
+#   docker compose exec nntp-server ome-seed PEER ...   only these peers (names from config.json)
+exec python3 /usr/local/lib/ome/seed_peers.py "$@"
