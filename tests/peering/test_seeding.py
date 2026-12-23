@@ -129,8 +129,13 @@ def test_a_node_that_joins_late_gets_everything(
     assert has_group(nodes, LATE_NODE, signed)
 
     # The seeding runs as news, like innd, never as root: its files are owned by news.
-    owner = nodes.exec(NODE, "stat", "-c", "%U", f"/var/lib/news/ome-seed/{LATE_NODE}")
-    assert owner.stdout.strip() == "news"
+    # It marks the round done only after innxmit ends, so the card can arrive first.
+    def owner() -> str | None:
+        marker = f"/var/lib/news/ome-seed/{LATE_NODE}"
+        result = nodes.exec(NODE, "stat", "-c", "%U", marker, check=False)
+        return result.stdout.strip() or None
+
+    assert wait_for(owner, WAIT) == "news", logs(nodes, NODE)[-3000:]
 
     # A newsgroup made by hand has no newgroup message: not on node-c, nor its card.
     assert not has_group(nodes, LATE_NODE, by_hand)
