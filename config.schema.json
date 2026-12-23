@@ -98,7 +98,7 @@
       }
     },
     "libraries": {
-      "description": "A list of libraries whose signed newsgroups this node accepts. Optional.",
+      "description": "Libraries whose namespace only their signed newgroups may create channels in. Without it, every peer may create channels under ome. Optional.",
       "type": "array"
     }
   },
