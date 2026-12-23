@@ -95,5 +95,16 @@
     "uuid": "^14.0.3",
     "video.js": "^8.24.2",
     "videojs-hls-quality-selector": "^2.0.0"
+  },
+  "overrides": {
+    "jest-environment-jsdom": {
+      "jsdom": "^31.3.0",
+      "@types/jsdom": "^30.0.0"
+    },
+    "domutils": "^4.1.2",
+    "renderkid": {
+      "css-select": "^7.0.0",
+      "htmlparser2": "^12.0.0"
+    }
   }
 }
