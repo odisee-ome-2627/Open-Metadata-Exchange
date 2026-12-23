@@ -116,8 +116,11 @@ innd_pid=$!
 ) &
 flusher_pid=$!
 
-python3 /usr/local/lib/ome/seed_peers.py --loop --first-wait "${seed_first_wait}" \
-	--retry "${seed_retry}" --interval "${seed_interval}" --group-wait "${seed_group_wait}" &
+# As user news, like innd: a root process that writes in the folders of news could be
+# tricked by a link into overwriting any file of the system.
+setpriv --reuid=news --regid=news --init-groups python3 /usr/local/lib/ome/seed_peers.py --loop \
+	--first-wait "${seed_first_wait}" --retry "${seed_retry}" \
+	--interval "${seed_interval}" --group-wait "${seed_group_wait}" &
 seeder_pid=$!
 
 stopping=

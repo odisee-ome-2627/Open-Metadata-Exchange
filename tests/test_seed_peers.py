@@ -10,9 +10,9 @@ import os
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).parent.parent
 _spec = importlib.util.spec_from_file_location(
-    "seed_peers",
-    Path(__file__).parent.parent / "server_config" / "news_server" / "seed_peers.py",
+    "seed_peers", ROOT / "server_config" / "news_server" / "seed_peers.py"
 )
 assert _spec is not None
 assert _spec.loader is not None
@@ -32,29 +32,65 @@ def article(spool: Path, name: str, mtime: float) -> Path:
     return path
 
 
-def test_peers_without_tls_are_reached_on_their_name_and_port() -> None:
-    config = {
-        "peers": [
-            {"name": "a", "dns_name": "a.example"},
-            {"name": "b", "dns_name": "b.example", "port": 1119},
-        ]
-    }
-    assert seed_peers.read_peers(config) == [
-        Peer("a", "a.example", 119),
-        Peer("b", "b.example", 1119),
+PLAIN = """
+peer widget {
+     ip-name: ome.widget.example
+     port-number: 119
+}
+
+peer acme {
+     ip-name: ome.acme.example
+     port-number: 1119
+}
+"""
+
+TLS = """
+peer widget {
+     # With TLS, innfeed talks plain NNTP to the stunnel sidecar of this node.
+     ip-name: 127.0.2.1
+     port-number: 11901
+}
+"""
+
+
+def test_peers_are_reached_the_way_innfeed_does() -> None:
+    assert seed_peers.read_peers(PLAIN) == [
+        Peer("widget", "ome.widget.example", 119),
+        Peer("acme", "ome.acme.example", 1119),
     ]
 
 
-def test_peers_with_tls_go_through_the_sidecar_like_innfeed() -> None:
-    """Peer N on 127.0.2.N:11901, as innfeed.conf.j2 and stunnel.conf.j2 have it."""
-    config = {
-        "tls": {"enabled": True},
-        "peers": [{"name": "a", "dns_name": "a.example"},
-                  {"name": "b", "dns_name": "b.example", "tls_port": 6119}],
-    }  # fmt: skip
-    assert seed_peers.read_peers(config) == [
-        Peer("a", "127.0.2.1", 11901),
-        Peer("b", "127.0.2.2", 11901),
+def test_peers_with_tls_go_through_the_sidecar() -> None:
+    assert seed_peers.read_peers(TLS) == [Peer("widget", "127.0.2.1", 11901)]
+
+
+def test_no_peers() -> None:
+    assert seed_peers.read_peers("streaming: false\n") == []
+
+
+def test_the_rendered_template_gives_the_peers() -> None:
+    """The real innfeed.conf.j2, rendered with and without TLS, as the node does."""
+    render = importlib.util.spec_from_file_location(
+        "render_config", ROOT / "tools/docker_tools/j2_related/render_config.py"
+    )
+    assert render is not None
+    assert render.loader is not None
+    renderer = importlib.util.module_from_spec(render)
+    render.loader.exec_module(renderer)
+    template = ROOT / "server_config/news_server/etc/news/innfeed.conf.j2"
+    peers = [
+        {"name": "widget", "dns_name": "ome.widget.example"},
+        {"name": "acme", "dns_name": "ome.acme.example", "port": 1119},
+    ]
+    plain = renderer.render(template, {"peers": peers})
+    tls = renderer.render(template, {"peers": peers, "tls": {"enabled": True}})
+    assert seed_peers.read_peers(plain) == [
+        Peer("widget", "ome.widget.example", 119),
+        Peer("acme", "ome.acme.example", 1119),
+    ]
+    assert seed_peers.read_peers(tls) == [
+        Peer("widget", "127.0.2.1", 11901),
+        Peer("acme", "127.0.2.2", 11901),
     ]
 
 

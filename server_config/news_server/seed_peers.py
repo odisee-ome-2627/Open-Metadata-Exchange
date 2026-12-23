@@ -24,21 +24,25 @@ reach a peer: the peer's admin creates it too, or its library sends a newgroup m
 
 The articles are found as files: the storage method is tradspool (storage.conf), where
 a card posted to several newsgroups is one file with a hard link per newsgroup.
+
+Runs as user news, like innd and innfeed (the entrypoint and ome-seed start it so). It
+needs no config.json, which only root may read: it reads the peers from innfeed.conf,
+so it reaches each peer exactly the way innfeed does, also through the TLS sidecar.
 """
 
 from __future__ import annotations
 
 import argparse
 import fcntl
-import json
 import os
+import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-CONFIG = Path(os.environ.get("OME_CONFIG", "/run/secrets/ome_config"))
+INNFEED_CONF = Path("/etc/news/innfeed.conf")  # Rendered from config.json at start
 ARTICLES = Path("/var/spool/news/articles")
 OUTGOING = Path("/var/spool/news/outgoing")
 # One file per peer: when its last full round ended
@@ -46,8 +50,6 @@ STATE = Path("/var/lib/news/ome-seed")
 INNXMIT = "/usr/lib/news/bin/innxmit"
 NOT_CARDS = {"control", "junk"}  # Top folders of the spool that hold no cards
 CONNECT_TIMEOUT = 30  # seconds for innxmit to reach the peer
-# The TLS sidecar takes plain NNTP for peer N on 127.0.2.N (stunnel.conf.j2)
-TLS_PORT = 11901
 
 
 @dataclass(frozen=True)
@@ -61,15 +63,17 @@ def log(message: str) -> None:
     print(f"ome-seed: {message}", file=sys.stderr, flush=True)
 
 
-def read_peers(config: dict) -> list[Peer]:
-    """Where innfeed reaches each peer (innfeed.conf.j2): seeding goes there too."""
-    tls = config.get("tls", {}).get("enabled", False)
+PEER_BLOCK = re.compile(r"^peer\s+(\S+)\s*\{(.*?)^\}", re.MULTILINE | re.DOTALL)
+
+
+def read_peers(innfeed_conf: str) -> list[Peer]:
+    """The peers of innfeed.conf, with the host and port innfeed uses for each."""
     peers = []
-    for number, peer in enumerate(config.get("peers", []), start=1):
-        if tls:
-            peers.append(Peer(peer["name"], f"127.0.2.{number}", TLS_PORT))
-        else:
-            peers.append(Peer(peer["name"], peer["dns_name"], peer.get("port", 119)))
+    for name, block in PEER_BLOCK.findall(innfeed_conf):
+        host = re.search(r"^\s*ip-name:\s*(\S+)", block, re.MULTILINE)
+        port = re.search(r"^\s*port-number:\s*(\d+)", block, re.MULTILINE)
+        if host:
+            peers.append(Peer(name, host.group(1), int(port.group(1)) if port else 119))
     return peers
 
 
@@ -114,7 +118,6 @@ def send(peer: Peer, lines: list[str], kind: str) -> bool:
         return True
     batch = OUTGOING / f"ome-seed-{peer.name}.{kind}"
     batch.write_text("\n".join(lines) + "\n")
-    os.chown(batch, *_news())
     command = [
         INNXMIT,
         "-t",
@@ -124,10 +127,9 @@ def send(peer: Peer, lines: list[str], kind: str) -> bool:
         peer.host,
         str(batch),
     ]
-    result = subprocess.run(  # noqa: S603 - fixed program, arguments from config.json
-        command, user="news", group="news", extra_groups=[],
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    result = subprocess.run(  # noqa: S603 - fixed program, arguments from innfeed.conf
+        command, capture_output=True, text=True, check=False
+    )
     if batch.exists():
         batch.unlink()
         why = (
@@ -138,13 +140,6 @@ def send(peer: Peer, lines: list[str], kind: str) -> bool:
         )
         return False
     return True
-
-
-def _news() -> tuple[int, int]:
-    import pwd  # noqa: PLC0415 - only on the node, not where the tests import this file
-
-    entry = pwd.getpwnam("news")
-    return entry.pw_uid, entry.pw_gid
 
 
 def seed(peer: Peer, group_wait: float) -> bool:
@@ -226,11 +221,14 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     args = parser.parse_args(argv)
 
-    peers = read_peers(json.loads(CONFIG.read_text()))
+    if os.geteuid() == 0:
+        log("run me as user news, not as root (ome-seed does that)")
+        return 2
+    peers = read_peers(INNFEED_CONF.read_text())
     if args.peers:
         unknown = sorted(set(args.peers) - {peer.name for peer in peers})
         if unknown:
-            log(f"not a peer in {CONFIG}: {', '.join(unknown)}")
+            log(f"not a peer in config.json: {', '.join(unknown)}")
             return 2
         peers = [peer for peer in peers if peer.name in args.peers]
 

@@ -128,6 +128,10 @@ def test_a_node_that_joins_late_gets_everything(
     )
     assert has_group(nodes, LATE_NODE, signed)
 
+    # The seeding runs as news, like innd, never as root: its files are owned by news.
+    owner = nodes.exec(NODE, "stat", "-c", "%U", f"/var/lib/news/ome-seed/{LATE_NODE}")
+    assert owner.stdout.strip() == "news"
+
     # A newsgroup made by hand has no newgroup message: not on node-c, nor its card.
     assert not has_group(nodes, LATE_NODE, by_hand)
     assert not is_stored(nodes, LATE_NODE, hand_card)
@@ -137,8 +141,11 @@ def test_a_node_that_joins_late_gets_everything(
     nodes.exec(NODE, "ome-seed", "--group-wait", "1", LATE_NODE)
     assert wait_for(lambda: is_stored(nodes, LATE_NODE, hand_card) or None, timeout=20)
 
-    # Sending everything once more stores nothing twice.
+    # Sending everything once more stores nothing twice. ome-seed runs as root here, as
+    # in `docker compose exec`, and switches to news itself.
     nodes.exec(NODE, "ome-seed", "--group-wait", "1", LATE_NODE)
+    owner = nodes.exec(NODE, "stat", "-c", "%U", f"/var/lib/news/ome-seed/{LATE_NODE}")
+    assert owner.stdout.strip() == "news"
     assert count_in(nodes, LATE_NODE, signed) == 1
     assert count_in(nodes, LATE_NODE, by_hand) == 1
 
