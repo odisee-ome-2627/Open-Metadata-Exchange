@@ -10,6 +10,7 @@ ome_faq.md
 README.md
 INSTALL.md
 FIREWALL.md
+deploy/README.md
 server/README.md
 server/migrations/README.md
 frontend/README.md
