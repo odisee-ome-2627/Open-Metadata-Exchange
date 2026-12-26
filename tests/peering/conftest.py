@@ -17,7 +17,7 @@ import pytest
 
 from tools.ome_control.control import Signer
 
-from .nodes import BUILD_TIMEOUT, COMPOSE_FILE, NEWSGROUP, NODES, PeeringNodes
+from .nodes import BUILD_TIMEOUT, COMPOSE_FILE, NODES, PeeringNodes
 
 HERE = Path(__file__).parent
 # The libraries whose signed newgroups both nodes accept: Odisee runs node-a, HoGent
@@ -89,7 +89,7 @@ def node_configs(libraries: dict[str, Signer], folder: Path) -> Path:
 def peering_nodes(
     libraries: dict[str, Signer], tmp_path_factory: pytest.TempPathFactory
 ) -> Iterator[PeeringNodes]:
-    """Start both nodes, wait until INN is ready, create the test group, clean up."""
+    """Start both nodes, wait until INN and the test group are ready, clean up."""
     docker = shutil.which("docker")
     if docker is None:
         pytest.fail("The peering test needs Docker with Docker Compose v2 on PATH.")
@@ -99,8 +99,9 @@ def peering_nodes(
         nodes.compose("up", "--detach", "--build", timeout=BUILD_TIMEOUT)
         for node in NODES:
             nodes.wait_ready(node)
-            # A node only stores articles in groups it knows.
-            nodes.exec(node, "ctlinnd", "newgroup", NEWSGROUP)
+            # A node only stores articles in groups it knows. preseed.sh creates
+            # the group from local_newsgroups in node-*.json (post_start hook).
+            nodes.wait_group(node)
         yield nodes
     finally:
         save_logs(nodes)
