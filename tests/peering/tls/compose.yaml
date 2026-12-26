@@ -6,9 +6,11 @@
 # Every node has "tls": {"enabled": true} in node-*.json. The NNTP container and its sidecar
 # render their config from that same file, as on a real node (see "TLS between peers" in
 # INSTALL.md): innfeed sends to 127.0.2.N:11901, the sidecar connects to innd from 127.0.1.N.
-# Each sidecar shares the network of its node, as in deploy/compose.tls.yaml, so the plain legs
-# only exist on the loopback of that node. Port 119 of INN is still reachable on the test
-# network, but INN refuses a feeder it does not know.
+# As in deploy/compose.tls.yaml, a small container holds the network of each node (node-a-net,
+# like the pause container of a Kubernetes pod), and INN and its sidecar both join it. So the
+# plain legs only exist on the loopback of that node, and the network stays the same when INN
+# restarts. Port 119 of INN is still reachable on the test network, but INN refuses a feeder it
+# does not know.
 
 name: ome-peering-tls-test
 
@@ -24,8 +26,11 @@ x-sidecar: &sidecar
     context: ../../..
     dockerfile: Dockerfile-stunnel
   image: ome-stunnel:peering-test
-  # As in deploy/compose.tls.yaml: when the NNTP container restarts on its own, the watchdog in
-  # the sidecar exits, and this policy starts it again in the new network of the node.
+  restart: unless-stopped
+
+x-network: &network
+  # Holds the network of a node, so it survives a restart of INN or of the sidecar.
+  image: registry.k8s.io/pause:3.10.1@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c
   restart: unless-stopped
 
 x-tools: &tools
@@ -44,9 +49,18 @@ services:
       - ./gen-certs.sh:/gen-certs.sh:ro
     restart: "no"
 
+  node-a-net:
+    <<: *network
+    hostname: node-a
+    networks:
+      default:
+        # The name the peers and the intruder use for this node.
+        aliases: [node-a]
+
   node-a:
     <<: *nntp-node
-    hostname: node-a
+    network_mode: "service:node-a-net"
+    restart: unless-stopped
     environment:
       OME_CONFIG: /run/secrets/node_a_config
     secrets:
@@ -55,9 +69,18 @@ services:
       - node-a-db:/var/lib/news
       - node-a-spool:/var/spool/news
 
+  node-b-net:
+    <<: *network
+    hostname: node-b
+    networks:
+      default:
+        # The name the peers and the intruder use for this node.
+        aliases: [node-b]
+
   node-b:
     <<: *nntp-node
-    hostname: node-b
+    network_mode: "service:node-b-net"
+    restart: unless-stopped
     environment:
       OME_CONFIG: /run/secrets/node_b_config
     secrets:
@@ -66,9 +89,18 @@ services:
       - node-b-db:/var/lib/news
       - node-b-spool:/var/spool/news
 
+  node-c-net:
+    <<: *network
+    hostname: node-c
+    networks:
+      default:
+        # The name the peers and the intruder use for this node.
+        aliases: [node-c]
+
   node-c:
     <<: *nntp-node
-    hostname: node-c
+    network_mode: "service:node-c-net"
+    restart: unless-stopped
     environment:
       OME_CONFIG: /run/secrets/node_c_config
     secrets:
@@ -81,7 +113,7 @@ services:
   # of that node in the certificate volume.
   tls-a:
     <<: *sidecar
-    network_mode: "service:node-a"
+    network_mode: "service:node-a-net"
     environment:
       OME_CONFIG: /run/secrets/node_a_config
     secrets:
@@ -96,7 +128,7 @@ services:
 
   tls-b:
     <<: *sidecar
-    network_mode: "service:node-b"
+    network_mode: "service:node-b-net"
     environment:
       OME_CONFIG: /run/secrets/node_b_config
     secrets:
@@ -111,7 +143,7 @@ services:
 
   tls-c:
     <<: *sidecar
-    network_mode: "service:node-c"
+    network_mode: "service:node-c-net"
     environment:
       OME_CONFIG: /run/secrets/node_c_config
     secrets:
@@ -139,7 +171,7 @@ services:
   # leg on the loopback, and the TLS leg on eth0.
   sniffer:
     <<: *tools
-    network_mode: "service:node-a"
+    network_mode: "service:node-a-net"
     cap_add:
       - NET_RAW
     depends_on:

@@ -18,13 +18,17 @@ What is proven:
   6. a sidecar connects to INN from a separate address for each peer, and innd
      knows each peer by that address;
   7. both containers of a node use the config rendered from its config.json;
-  8. peering still works after Docker restarts an NNTP container by itself: the watchdog
-     in its sidecar notices, and the sidecar comes back in the new network of the node.
+  8. peering recovers by itself when Docker restarts an NNTP container (not through
+     Compose), when it was down for a while, and when it restarts twice in a row: a
+     small container holds the network of the node, so the sidecar never loses innd
+     and never has to restart (#510).
 """
 
 import re
 import subprocess
+import time
 import uuid
+from collections.abc import Callable
 
 import pytest
 
@@ -47,6 +51,8 @@ pytestmark = [
 ]
 
 ARRIVAL_TIMEOUT = 90
+# Longer than the 15 seconds after which the old watchdog had given up (#510).
+DOWN_SECONDS = 40
 # innd greets with 200 (posting allowed) or 201 (not allowed) when it accepts.
 GREETING = re.compile(r"^20[01] ", re.MULTILINE)
 # What INN answers when it lets a feeder send an article.
@@ -260,19 +266,24 @@ def count_in_logs(nodes: TlsNodes, service: str, pattern: str) -> int:
     return len(re.findall(pattern, logs))
 
 
-# Keep this test last: it restarts node-a, and the sniffer, which shares the network of
-# node-a and has no watchdog, stays behind in the old network.
-def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -> None:
-    """Restart node-a the way Docker does after a crash: not through Compose.
+def docker(nodes: TlsNodes, *args: str) -> None:
+    """Run docker itself, not Compose: as Docker does after a crash."""
+    subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [nodes.docker, *args], capture_output=True, check=True, timeout=120,
+    )  # fmt: skip
 
-    depends_on with restart: true does not cover this, so without the watchdog the
-    sidecar stays in the old network of node-a and nothing arrives any more.
+
+def assert_peering_recovers(nodes: TlsNodes, disturb: Callable[[str], None]) -> None:
+    """Disturb the NNTP container of node-a, then show that a and b peer again.
+
+    The sidecar tls-a must keep running: it shares the network of node-a-net, which
+    does not change when node-a restarts.
     """
-    node = tls_nodes.compose("ps", "--quiet", "node-a").stdout.strip()
-    sidecar = tls_nodes.compose("ps", "--quiet", "tls-a").stdout.strip()
-    before = restart_count(tls_nodes, sidecar)
+    node = nodes.compose("ps", "--quiet", "node-a").stdout.strip()
+    sidecar = nodes.compose("ps", "--quiet", "tls-a").stdout.strip()
+    sidecar_restarts = restart_count(nodes, sidecar)
     # innd of the receiver logs each connection of the sender's innfeed, from the
-    # address of the sender. A new line after the restart: the link works again.
+    # address of the sender. A new line after the disturbance: the link works again.
     links = {
         (sender, receiver): (
             rf"innd: {re.escape(peer_source(receiver, sender))} connected \d+ "
@@ -281,40 +292,60 @@ def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -
         for sender, receiver in (("node-a", "node-b"), ("node-b", "node-a"))
     }
     seen = {
-        (sender, receiver): count_in_logs(tls_nodes, receiver, pattern)
+        (sender, receiver): count_in_logs(nodes, receiver, pattern)
         for (sender, receiver), pattern in links.items()
     }
 
-    subprocess.run(  # noqa: S603 - fixed arguments, no shell
-        [tls_nodes.docker, "restart", node],
-        capture_output=True, check=True, timeout=120,
-    )  # fmt: skip
-    tls_nodes.wait_ready("node-a")
-
-    restarted = wait_for(
-        lambda: True if restart_count(tls_nodes, sidecar) > before else None,
-        ARRIVAL_TIMEOUT,
-    )
-    assert restarted, (
-        f"The sidecar tls-a did not restart after node-a restarted.\n\n"
-        f"{tls_nodes.sidecar_diagnostics()}"
-    )
+    disturb(node)
+    nodes.wait_ready("node-a")
 
     # Wait until innfeed is connected again in both directions before posting. An
     # article posted earlier goes to the backlog of innfeed, which sends it much later.
     for (sender, receiver), pattern in links.items():
         reconnected = wait_for(
             lambda r=receiver, p=pattern, n=seen[sender, receiver]: (
-                True if count_in_logs(tls_nodes, r, p) > n else None
+                True if count_in_logs(nodes, r, p) > n else None
             ),
             ARRIVAL_TIMEOUT,
         )
         assert reconnected, (
-            f"innfeed on {sender} did not connect to {receiver} again after the "
-            f"restart.\n\n{tls_nodes.sidecar_diagnostics()}"
+            f"innfeed on {sender} did not connect to {receiver} again.\n\n"
+            f"{nodes.sidecar_diagnostics()}"
         )
 
     for sender, receiver in links:
         message_id = f"<tls-restart-{uuid.uuid4().hex}@{sender}.invalid>"
-        tls_nodes.post(sender, message_id, f"After a restart, from {sender}")
-        wait_for_article(tls_nodes, sender, receiver, message_id)
+        nodes.post(sender, message_id, f"After a disturbance, from {sender}")
+        wait_for_article(nodes, sender, receiver, message_id)
+
+    assert restart_count(nodes, sidecar) == sidecar_restarts, (
+        "The sidecar tls-a had to restart: it lost the network of node-a."
+    )
+
+
+def test_peering_survives_a_restart_of_the_nntp_container(tls_nodes: TlsNodes) -> None:
+    """Restart node-a the way Docker does after a crash: not through Compose."""
+    assert_peering_recovers(tls_nodes, lambda node: docker(tls_nodes, "restart", node))
+
+
+def test_peering_recovers_after_the_nntp_container_was_down(
+    tls_nodes: TlsNodes,
+) -> None:
+    """#510, case 1: node-a stays down for longer than 30 seconds, then starts again."""
+
+    def stop_for_a_while(node: str) -> None:
+        docker(tls_nodes, "stop", node)
+        time.sleep(DOWN_SECONDS)
+        docker(tls_nodes, "start", node)
+
+    assert_peering_recovers(tls_nodes, stop_for_a_while)
+
+
+def test_peering_recovers_after_two_restarts_in_a_row(tls_nodes: TlsNodes) -> None:
+    """#510, case 2: node-a restarts again before innd listens after the first."""
+
+    def restart_twice(node: str) -> None:
+        docker(tls_nodes, "restart", node)
+        docker(tls_nodes, "restart", node)
+
+    assert_peering_recovers(tls_nodes, restart_twice)

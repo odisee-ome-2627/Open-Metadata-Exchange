@@ -285,21 +285,48 @@ def tls_compose(**settings: str) -> dict:
     return json.loads(result.stdout)
 
 
+PAUSE_IMAGE = (
+    "registry.k8s.io/pause:3.10.1"
+    "@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c"
+)
+
+
+@needs_docker
+def test_a_holder_container_owns_the_network_of_the_node() -> None:
+    """#510: INN and the sidecar share a network that survives a restart of either."""
+    services = tls_compose()["services"]
+    holder = services["nntp-net"]
+    assert holder["image"] == PAUSE_IMAGE, "pinned by digest"
+    assert holder["restart"] == "unless-stopped"
+    # Updating it would take the network away from INN and the sidecar while they run.
+    assert "labels" not in holder
+    ome_net = holder["networks"]["ome_net"]
+    # The API reaches INN by this name and address, as without TLS.
+    assert ome_net["ipv4_address"] == "172.21.0.2"
+    assert ome_net["aliases"] == ["nntp-server"]
+    assert holder["hostname"] == "nntp-server"
+    nntp = services["nntp-server"]
+    assert nntp["network_mode"] == "service:nntp-net"
+    assert not nntp.get("networks"), "network_mode and networks cannot be combined"
+    assert not nntp.get("hostname"), "the holder has the name"
+
+
 @needs_docker
 def test_sidecar_shares_the_network_of_innd() -> None:
     sidecar = tls_compose()["services"]["nntp-tls"]
-    assert sidecar["network_mode"] == "service:nntp-server"
+    assert sidecar["network_mode"] == "service:nntp-net"
     assert not sidecar.get("ports"), "ports belong to the service that owns the network"
     assert sidecar["image"] == "ghcr.io/odisee-ome-2627/ome-stunnel:stable"
-    assert sidecar["depends_on"]["nntp-server"]["restart"] is True
-    # The watchdog exits when the NNTP container restarted; this brings it back.
+    assert sidecar["depends_on"]["nntp-server"]["condition"] == "service_healthy"
     assert sidecar["restart"] == "unless-stopped"
     assert sidecar["labels"]["com.centurylinklabs.watchtower.enable"] == "true"
 
 
 @needs_docker
 def test_only_the_tls_port_is_published_by_the_node() -> None:
-    ports = tls_compose()["services"]["nntp-server"]["ports"]
+    services = tls_compose()["services"]
+    assert not services["nntp-server"].get("ports"), "port 119 is not published"
+    ports = services["nntp-net"]["ports"]
     assert [(p["host_ip"], p["published"], p["target"]) for p in ports] == [
         ("0.0.0.0", "5119", 5119)  # noqa: S104 - what the file publishes, like compose.yaml
     ]
@@ -307,7 +334,7 @@ def test_only_the_tls_port_is_published_by_the_node() -> None:
 
 @needs_docker
 def test_tls_port_can_be_set() -> None:
-    ports = tls_compose(OME_TLS_PORT="5200")["services"]["nntp-server"]["ports"]
+    ports = tls_compose(OME_TLS_PORT="5200")["services"]["nntp-net"]["ports"]
     assert [(p["published"], p["target"]) for p in ports] == [("5200", 5200)]
 
 
