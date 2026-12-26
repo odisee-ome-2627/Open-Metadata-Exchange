@@ -1,7 +1,7 @@
 """
-Prove that three INN nodes peer over mutual TLS with the opt-in TLS of #116: the real
-sidecar image (Dockerfile-stunnel), sharing the network of its node, and the NNTP and
-sidecar config rendered from "tls": {"enabled": true} in node-*.json.
+Prove that three INN nodes peer over mutual TLS (#116, on by default since #531): the
+real sidecar image (Dockerfile-stunnel), sharing the network of its node, and the NNTP
+and sidecar config rendered from "tls": {"enabled": true} in node-*.json.
 
 Skipped by default. Run it with:
     uv run pytest tests/peering/tls -m peering -v

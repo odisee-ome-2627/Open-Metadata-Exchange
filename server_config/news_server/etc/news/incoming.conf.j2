@@ -159,7 +159,7 @@ peer ME {
 }
 
 
-{% set tls_on = (tls | default({})).enabled | default(false) %}{% for peer in peers %}
+{% set tls_on = (tls | default({})).enabled | default(true) %}{% for peer in peers %}
 peer {{ peer.name }} {
 {%- if tls_on %}
      # With TLS every peer arrives through the stunnel sidecar, which connects to innd from

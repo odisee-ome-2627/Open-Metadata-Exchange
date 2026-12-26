@@ -1,33 +1,29 @@
 """
-Opt-in TLS between peers (#116): "tls": {"enabled": true} in config.json.
-
-With TLS off, so without "tls" or with "enabled": false, the output of the INN
-templates must not change at all: test_inn_config_examples.py and test_peer_fields.py
-check that for config.json.example and the peer fields, and the first tests here for the
-rest. With TLS on, innfeed talks to the stunnel sidecar of the node, innd accepts the
+TLS between peers (#116, on by default since #531): without "tls" in config.json, or
+with "enabled": true, innfeed talks to the stunnel sidecar of the node, innd accepts the
 loopback address the sidecar connects from for each peer, and stunnel gets a service
 for each peer.
+
+"tls": {"enabled": false} is for development only (docker-compose.yml): peers then
+use plain NNTP, as before TLS. test_inn_config_examples.py and test_peer_fields.py check
+that output for config.json.example and the peer fields. The compose file for production
+(deploy/compose.yaml) is checked in test_deploy_compose.py.
 """
 
 import copy
 import json
-import os
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import jinja2
 import pytest
 
 from .test_check_config import VALID, problems
-from .test_deploy_compose import COMPOSE_FILE, DEPLOY, TEST_CONFIG
 from .test_inn_config_examples import TEMPLATES, render_config
 
 NEWS_SERVER = TEMPLATES.parents[1]
 PRESEED = NEWS_SERVER / "preseed.sh.j2"
 STUNNEL = NEWS_SERVER.parent / "stunnel" / "stunnel.conf.j2"
-TLS_COMPOSE_FILE = DEPLOY / "compose.tls.yaml"
 INN_TEMPLATES = [
     TEMPLATES / "innfeed.conf.j2",
     TEMPLATES / "incoming.conf.j2",
@@ -54,13 +50,16 @@ def lines(text: str) -> list[str]:
     return [line for line in stripped if line]
 
 
-# --- TLS off: nothing changes
+# --- TLS is on by default
 
 
 @pytest.mark.parametrize("template", [*INN_TEMPLATES, PRESEED], ids=lambda t: t.name)
-@pytest.mark.parametrize("tls", [{"enabled": False}, {}])
-def test_tls_off_changes_nothing(template: Path, tls: dict) -> None:
-    assert render(template, tls=tls) == render(template)
+@pytest.mark.parametrize("tls", [None, {}, {"cert_dir": "/certs"}])
+def test_tls_is_on_without_enabled_false(template: Path, tls: dict | None) -> None:
+    assert render(template, tls=tls) == render(template, tls={"enabled": True})
+
+
+# --- TLS off (development only): the peers' own address and port
 
 
 def test_tls_off_still_uses_the_peers_own_address_and_port() -> None:
@@ -68,7 +67,8 @@ def test_tls_off_still_uses_the_peers_own_address_and_port() -> None:
     assert "ip-name: ome.widget.example" in innfeed
     assert "port-number: 1119" in innfeed
     assert "127.0.2" not in innfeed
-    assert "127.0.1" not in render(TEMPLATES / "incoming.conf.j2")
+    incoming = render(TEMPLATES / "incoming.conf.j2", tls={"enabled": False})
+    assert "127.0.1" not in incoming
 
 
 # --- TLS on: the INN files
@@ -195,13 +195,14 @@ def test_stunnel_never_publishes_a_plain_port() -> None:
             assert service["connect"].startswith("127."), name
 
 
-def test_ports_and_cert_dir_can_be_set() -> None:
-    tls = {"enabled": True, "port": 6000, "cert_dir": "/etc/ome"}
+def test_tls_port_of_a_peer_and_cert_dir_can_be_set() -> None:
+    """The TLS port inside the node is always 5119; a peer may be reached on another."""
+    tls = {"enabled": True, "cert_dir": "/etc/ome"}
     peers = [{**PEERS[0], "tls_port": 7000}, PEERS[1]]
     found = sections(render(STUNNEL, tls=tls, peers=peers))
-    assert found["tls-in"]["accept"] == "6000"
+    assert found["tls-in"]["accept"] == "5119"
     assert found["to-peer-1"]["connect"] == "ome.widget.example:7000"
-    assert found["to-peer-2"]["connect"] == "ome.gadget.example:6000"
+    assert found["to-peer-2"]["connect"] == "ome.gadget.example:5119"
     assert found["tls-in"]["cert"] == "/etc/ome/own.crt"
     assert found["to-peer-2"]["key"] == "/etc/ome/own.key"
 
@@ -211,10 +212,9 @@ def test_no_peers_means_only_the_refusing_service() -> None:
     assert set(found) == {"global", "tls-in"}
 
 
-@pytest.mark.parametrize("tls", [None, {"enabled": False}])
-def test_stunnel_template_refuses_to_render_without_tls(tls: dict | None) -> None:
+def test_stunnel_template_refuses_to_render_with_tls_off() -> None:
     with pytest.raises(jinja2.UndefinedError, match="tls_enabled_is_false"):
-        render(STUNNEL, tls=tls)
+        render(STUNNEL, tls={"enabled": False})
 
 
 # --- config.json
@@ -223,9 +223,10 @@ def test_stunnel_template_refuses_to_render_without_tls(tls: dict | None) -> Non
 @pytest.mark.parametrize(
     "tls",
     [
+        {},
         {"enabled": True},
         {"enabled": False},
-        {"enabled": True, "port": 5119, "cert_dir": "/certs"},
+        {"cert_dir": "/certs"},
     ],
 )
 def test_tls_block_is_accepted(tls: dict) -> None:
@@ -240,10 +241,9 @@ def test_peer_tls_port_is_accepted() -> None:
 @pytest.mark.parametrize(
     ("tls", "field"),
     [
-        ({}, "tls.enabled is missing."),
         ({"enabled": "yes"}, "tls.enabled is not valid."),
-        ({"enabled": True, "port": 0}, "tls.port is not valid."),
-        ({"enabled": True, "port": "5119"}, "tls.port is not valid."),
+        # The TLS port inside the node is always 5119; the host port is OME_TLS_PORT.
+        ({"port": 5119}, 'tls has an unknown field "port".'),
         ({"enabled": True, "cert_dir": ""}, "tls.cert_dir is not valid."),
         ({"enabled": True, "certdir": "/x"}, 'tls has an unknown field "certdir".'),
     ],
@@ -263,82 +263,6 @@ def test_wrong_peer_tls_port_is_reported(port: object) -> None:
 
 
 def test_example_has_tls_off() -> None:
+    """config.json.example is for the development compose: it has no TLS container."""
     example = json.loads((NEWS_SERVER.parents[1] / "config.json.example").read_text())
     assert example["tls"] == {"enabled": False}
-
-
-# --- deploy/compose.tls.yaml, read through "docker compose config"
-
-DOCKER = shutil.which("docker")
-needs_docker = pytest.mark.skipif(DOCKER is None, reason="needs Docker Compose")
-
-
-def tls_compose(**settings: str) -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OME_")}
-    env |= {"OME_CONFIG": str(TEST_CONFIG)} | settings
-    result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-        [DOCKER, "compose", "-f", COMPOSE_FILE, "-f", TLS_COMPOSE_FILE, "config",
-         "--format", "json"],
-        capture_output=True, text=True, check=False, env=env, timeout=60,
-    )  # fmt: skip
-    assert result.returncode == 0, f"docker compose config failed: {result.stderr}"
-    return json.loads(result.stdout)
-
-
-PAUSE_IMAGE = (
-    "registry.k8s.io/pause:3.10.1"
-    "@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c"
-)
-
-
-@needs_docker
-def test_a_holder_container_owns_the_network_of_the_node() -> None:
-    """#510: INN and the sidecar share a network that survives a restart of either."""
-    services = tls_compose()["services"]
-    holder = services["nntp-net"]
-    assert holder["image"] == PAUSE_IMAGE, "pinned by digest"
-    assert holder["restart"] == "unless-stopped"
-    # Updating it would take the network away from INN and the sidecar while they run.
-    assert "labels" not in holder
-    ome_net = holder["networks"]["ome_net"]
-    # The API reaches INN by this name and address, as without TLS.
-    assert ome_net["ipv4_address"] == "172.21.0.2"
-    assert ome_net["aliases"] == ["nntp-server"]
-    assert holder["hostname"] == "nntp-server"
-    nntp = services["nntp-server"]
-    assert nntp["network_mode"] == "service:nntp-net"
-    assert not nntp.get("networks"), "network_mode and networks cannot be combined"
-    assert not nntp.get("hostname"), "the holder has the name"
-
-
-@needs_docker
-def test_sidecar_shares_the_network_of_innd() -> None:
-    sidecar = tls_compose()["services"]["nntp-tls"]
-    assert sidecar["network_mode"] == "service:nntp-net"
-    assert not sidecar.get("ports"), "ports belong to the service that owns the network"
-    assert sidecar["image"] == "ghcr.io/odisee-ome-2627/ome-stunnel:stable"
-    assert sidecar["depends_on"]["nntp-server"]["condition"] == "service_healthy"
-    assert sidecar["restart"] == "unless-stopped"
-    assert sidecar["labels"]["com.centurylinklabs.watchtower.enable"] == "true"
-
-
-@needs_docker
-def test_only_the_tls_port_is_published_by_the_node() -> None:
-    services = tls_compose()["services"]
-    assert not services["nntp-server"].get("ports"), "port 119 is not published"
-    ports = services["nntp-net"]["ports"]
-    assert [(p["host_ip"], p["published"], p["target"]) for p in ports] == [
-        ("0.0.0.0", "5119", 5119)  # noqa: S104 - what the file publishes, like compose.yaml
-    ]
-
-
-@needs_docker
-def test_tls_port_can_be_set() -> None:
-    ports = tls_compose(OME_TLS_PORT="5200")["services"]["nntp-net"]["ports"]
-    assert [(p["published"], p["target"]) for p in ports] == [("5200", 5200)]
-
-
-@needs_docker
-def test_the_certificates_are_mounted_read_only() -> None:
-    volumes = tls_compose()["services"]["nntp-tls"]["volumes"]
-    assert [(v["target"], v["read_only"]) for v in volumes] == [("/certs", True)]

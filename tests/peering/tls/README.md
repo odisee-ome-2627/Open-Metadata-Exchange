@@ -1,6 +1,6 @@
 # TLS peering test
 
-Three INN nodes peer with each other over **mutual TLS**, with the opt-in TLS of #116 (see
+Three INN nodes peer with each other over **mutual TLS**, as every node does since #531 (see
 "TLS between peers" in `INSTALL.md`): the real sidecar image (`Dockerfile-stunnel` in the root),
 and `"tls": {"enabled": true}` in `node-*.json`. The NNTP container and its sidecar both render
 their config from that file, as on a real node. The test shows that peering is encrypted and

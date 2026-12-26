@@ -92,7 +92,7 @@ streaming:                false
 #backlog-feed-first:       false
 
 ##  Peers.
-{% set tls_on = (tls | default({})).enabled | default(false) %}{% for peer in peers %}
+{% set tls_on = (tls | default({})).enabled | default(true) %}{% for peer in peers %}
 peer {{ peer.name }} {
 {%- if tls_on %}
      # With TLS, innfeed talks plain NNTP to the stunnel sidecar of this node, on its own

@@ -17,7 +17,7 @@ config = json.load(open(sys.argv[1]))
 tls = config.get("tls", {})
 what = sys.argv[2]
 if what == "enabled":
-    print("yes" if tls.get("enabled") else "no")
+    print("yes" if tls.get("enabled", True) else "no")
 elif what == "cert_dir":
     print(tls.get("cert_dir", "/certs"))
 elif what == "hostname":
@@ -29,7 +29,7 @@ else:
 }
 
 if [ "$(config enabled)" != yes ]; then
-	echo '"tls": {"enabled": true} is not set in config.json: this container is only for nodes that use TLS between peers.' >&2
+	echo '"tls": {"enabled": false} is set in config.json, but this node peers over TLS: remove it from config.json. Plain NNTP between peers is only for development (docker-compose.yml in the repository).' >&2
 	exit 1
 fi
 
@@ -66,6 +66,6 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 
 
 python3 /usr/local/lib/ome/render_config.py "${OME_CONFIG}" /etc/stunnel/stunnel.conf.j2 || exit 1
 
-# This container shares a network that a small holder container owns (see deploy/compose.tls.yaml),
+# This container shares a network that a small holder container owns (see deploy/compose.yaml),
 # so that network stays the same when the NNTP container restarts: stunnel keeps working.
 exec stunnel4 /etc/stunnel/stunnel.conf

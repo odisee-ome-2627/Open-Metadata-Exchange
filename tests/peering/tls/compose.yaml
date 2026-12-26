@@ -6,7 +6,7 @@
 # Every node has "tls": {"enabled": true} in node-*.json. The NNTP container and its sidecar
 # render their config from that same file, as on a real node (see "TLS between peers" in
 # INSTALL.md): innfeed sends to 127.0.2.N:11901, the sidecar connects to innd from 127.0.1.N.
-# As in deploy/compose.tls.yaml, a small container holds the network of each node (node-a-net,
+# As in deploy/compose.yaml, a small container holds the network of each node (node-a-net,
 # like the pause container of a Kubernetes pod), and INN and its sidecar both join it. So the
 # plain legs only exist on the loopback of that node, and the network stays the same when INN
 # restarts. Port 119 of INN is still reachable on the test network, but INN refuses a feeder it

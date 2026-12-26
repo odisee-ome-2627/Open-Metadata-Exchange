@@ -6,7 +6,7 @@
 ; pinned certificate of the peer it expects. Files in "tls.cert_dir" (default /certs):
 ;   own.crt, own.key         the certificate and private key of this node
 ;   peers/<peer name>.crt    the certificate of each peer in "peers" of config.json
-{% set tls = tls | default({}) %}{% set cert_dir = tls.cert_dir | default("/certs") %}{% set port = tls.port | default(5119) %}{% if not tls.enabled | default(false) %}{{ tls_enabled_is_false_in_config_json() }}{% endif %}
+{% set tls = tls | default({}) %}{% set cert_dir = tls.cert_dir | default("/certs") %}{% set port = 5119 %}{% if not tls.enabled | default(true) %}{{ tls_enabled_is_false_in_config_json() }}{% endif %}
 foreground = yes
 debug = info
 sslVersionMin = TLSv1.2
@@ -27,7 +27,8 @@ CAfile = {{ cert_dir }}/peers/{{ peer.name }}.crt
 checkHost = {{ peer.dns_name }}
 {% endfor %}
 
-; Incoming: one TLS port for all peers. This service takes the connection and refuses
+; Incoming: one TLS port for all peers: 5119 inside the node; the host may publish another one.
+; This service takes the connection and refuses
 ; everybody: its CAfile is a certificate that nobody has the key of (made by the entrypoint).
 ; A peer that sends the name of a service below is handled by that service (SNI) instead.
 [tls-in]
