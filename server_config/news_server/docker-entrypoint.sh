@@ -90,6 +90,12 @@ for stale in "${PATHRUN}"/*.pid "${PATHRUN}/control" "${PATHRUN}/nntpin" "${PATH
 	fi
 done
 
+# Once, after the update to seeding (#362): forget the old cards innd refused and remembered,
+# so the peers can send them now. As user news, like innd, before innd starts.
+if ! setpriv --reuid=news --regid=news --init-groups /usr/local/lib/ome/forget-refusals.sh; then
+	echo "Could not forget the old refusals: history is unchanged, trying again at the next start" >&2
+fi
+
 # Support for implicit TLS
 nnrpd -D -p 563 -S
 
