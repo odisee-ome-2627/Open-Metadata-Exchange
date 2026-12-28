@@ -64,6 +64,9 @@ services:
     <<: *nntp-node
     profiles: [late]
     hostname: node-c
+    # Like a node of deploy/compose.yaml: no preseed.sh, whose actsync would copy every
+    # newsgroup of node-a. node-c must get its newsgroups from seeding only.
+    post_start: []
     extra_hosts:
       - "node-a:172.30.0.11"
     environment:
