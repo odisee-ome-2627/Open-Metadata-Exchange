@@ -46,7 +46,7 @@ checkgroups:*:ome.*:mail
 rmgroup:*:ome.*:mail
 {% for library in libraries | default([]) %}
 ## {{ library.name }}
-newgroup:*:{{ library.namespace }}.*:verify-{{ library.namespace }}
+newgroup:*:{{ library.namespace }}|{{ library.namespace }}.*:verify-{{ library.namespace }}
 checkgroups:*:{{ library.namespace }}.*:mail
 rmgroup:*:{{ library.namespace }}.*:mail
 {% endfor -%}
