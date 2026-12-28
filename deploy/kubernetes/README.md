@@ -35,7 +35,7 @@ Then: [Change the config or update](#change-the-config-or-update) ·
 |---|---|---|
 | A cluster and `kubectl` with Kustomize (any recent `kubectl`) | To run the node | k3s 1.36 |
 | A StorageClass with `ReadWriteOnce` volumes that keep their data | Articles, history and the backlog for the peers must survive a restart | OpenEBS LVM LocalPV |
-| A way in for the peers: **A.** a gateway with a TCP listener (Gateway API, such as Envoy Gateway), **B.** a Service of type `LoadBalancer`, or both | Peers push articles to your node | Both: Envoy Gateway and MetalLB |
+| A way in for the peers: **A.** a gateway with a TCP listener and `TCPRoute` `v1` (Gateway API 1.6 or later, such as Envoy Gateway 1.9 or later), **B.** a Service of type `LoadBalancer`, or both | Peers push articles to your node | Both: Envoy Gateway and MetalLB |
 | Outgoing TCP from the pods to the TLS port of your peers (5119 by default) | Your node pushes articles to its peers | |
 | A DNS name for your node, pointing to the address of step 7 | Your peers use it to reach you, and the certificate is made for it | |
 | `openssl` and `git` on the machine where you run `kubectl` | Step 3; and Kustomize fetches the product files from GitHub with `git` | |
