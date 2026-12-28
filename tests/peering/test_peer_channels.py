@@ -156,6 +156,8 @@ def test_one_card_in_three_kinds_of_channel(
     channels = (library, subject, kind)
     assert until(lambda: all(status(nodes, "node-b", g) for g in channels)), why(nodes)
 
+    # innfeed misses a channel added in the second it last read tradspool.map
+    time.sleep(2)
     card = f"<cross-{tag}@node-a.invalid>"
     nodes.exec("node-a", "inews", "-h", input_text=(
         f"Newsgroups: {','.join(channels)}\nFrom: test@node-a.invalid\n"
