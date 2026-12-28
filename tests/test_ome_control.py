@@ -75,12 +75,23 @@ def test_the_signature_is_valid(odisee: Signer, tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("group", ["ome.hogent.physics", "ome.odisee", "ome.odiseex.a"])
+@pytest.mark.parametrize("group", ["ome.hogent.physics", "ome", "ome.odiseex.a"])
 def test_a_group_outside_the_namespace_is_not_signed(
     odisee: Signer, group: str
 ) -> None:
     with pytest.raises(ValueError, match="not in the namespace"):
         newgroup(odisee, group, "not ours")
+
+
+def test_the_namespace_itself_is_signed(odisee: Signer) -> None:
+    """control.ctl.local protects ome.odisee as well as ome.odisee.*, so its library
+    must be able to create it."""
+    assert "Control: newgroup ome.odisee" in newgroup(odisee, "ome.odisee", "Odisee")
+
+
+def test_a_part_of_only_digits_is_not_signed(odisee: Signer) -> None:
+    with pytest.raises(ValueError, match="only digits"):
+        newgroup(odisee, "ome.odisee.2026", "INN refuses it")
 
 
 def test_resend_is_one_rnews_batch_of_newgroups(odisee: Signer) -> None:

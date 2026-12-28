@@ -178,6 +178,8 @@ def test_one_card_in_three_kinds_of_channel(
     ("group", "text", "reason"),
     [
         ("ome.odisee.physics", "Physics", "protected by the key"),
+        ("ome.odisee", "Odisee", "protected by the key"),
+        ("ome.math.2026", "2026", "only digits"),
         ("alt.spam", "Spam", "not a channel name"),
         ("ome.Upper", "Upper", "not a channel name"),
         ("ome", "Root", "not a channel name"),
@@ -193,13 +195,14 @@ def test_ome_newgroup_refuses(
     assert status(peering_nodes, "node-a", group) is None
 
 
+@pytest.mark.parametrize("name", ["ome.hogent.test", "ome.hogent"])
 def test_a_protected_namespace_refuses_an_unsigned_newgroup(
-    peering_nodes: PeeringNodes,
+    peering_nodes: PeeringNodes, name: str
 ) -> None:
-    """A peer sends an unsigned newgroup for ome.hogent.*, which HoGent protects: the
-    rule of the library wins over the rule for ome.*."""
+    """A peer sends an unsigned newgroup for ome.hogent or ome.hogent.*, which HoGent
+    protects: the rule of the library wins over the rule for ome.*."""
     nodes = peering_nodes
-    group = new_group("ome.hogent.test")
+    group = new_group(name) if name != "ome.hogent" else name
     article = message(group)
     inject(nodes, "node-a", article)
     # controlchan names the message, not the group, when the signature check fails
@@ -208,6 +211,16 @@ def test_a_protected_namespace_refuses_an_unsigned_newgroup(
     time.sleep(SETTLE)
     assert status(nodes, "node-b", group) is None
     assert status(nodes, "node-a", group) is None
+
+
+def test_a_library_creates_its_namespace_itself(
+    peering_nodes: PeeringNodes, libraries: dict[str, Signer]
+) -> None:
+    """ome.iskme is protected like ome.iskme.*, so only a newgroup signed by ISKME
+    creates it, and then on both nodes."""
+    nodes = peering_nodes
+    inject(nodes, "node-a", newgroup(libraries["iskme"], "ome.iskme", "ISKME"))
+    assert until(lambda: status(nodes, "node-b", "ome.iskme") == "y"), why(nodes)
 
 
 def test_a_newgroup_outside_ome_is_refused(peering_nodes: PeeringNodes) -> None:

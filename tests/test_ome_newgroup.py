@@ -21,10 +21,10 @@ _spec.loader.exec_module(ome_newgroup)
 CONTROL_CTL_LOCAL = """\
 newgroup:*:ome.*:doit
 ## Odisee
-newgroup:*:ome.odisee.*:verify-ome.odisee
+newgroup:*:ome.odisee|ome.odisee.*:verify-ome.odisee
 checkgroups:*:ome.odisee.*:mail
 ## HoGent
-newgroup:*:ome.hogent.*:verify-ome.hogent
+newgroup:*:ome.hogent|ome.hogent.*:verify-ome.hogent
 """
 PROTECTED = ["ome.odisee", "ome.hogent"]
 
@@ -34,7 +34,14 @@ def test_the_protected_namespaces_come_from_the_verify_rules() -> None:
 
 
 @pytest.mark.parametrize(
-    "group", ["ome.compsci", "ome.compsci.algo", "ome.math.predicate_calc", "ome.a-b+c"]
+    "group",
+    [
+        "ome.compsci",
+        "ome.compsci.algo",
+        "ome.math.predicate_calc",
+        "ome.a-b+c",
+        "ome.y2026",
+    ],
 )
 def test_a_channel_name_is_accepted(group: str) -> None:
     ome_newgroup.check(group, "A channel", PROTECTED)
@@ -50,6 +57,9 @@ def test_a_channel_name_is_accepted(group: str) -> None:
         ("ome.Compsci", "not a channel name"),
         ("ome.comp sci", "not a channel name"),
         ("ome.x\nControl: rmgroup ome.x", "not a channel name"),
+        ("ome.math.2026", "only digits"),
+        ("ome.2026.math", "only digits"),
+        ("ome.odisee", "protected by the key"),
         ("ome.odisee.math", "protected by the key"),
         ("ome.hogent.x.y", "protected by the key"),
     ],

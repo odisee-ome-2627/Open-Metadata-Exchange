@@ -41,7 +41,8 @@ WAIT = 15  # seconds for this node to create the channel
 # Stricter than INN, so a name is the same on every node and safe in every file.
 GROUP = re.compile(r"ome(\.[a-z0-9][a-z0-9+_-]*)+")
 MAX_DESCRIPTION = 200  # characters; one line in INN's newsgroups file
-PROTECTED = re.compile(r"^newgroup:\*:(\S+)\.\*:verify-", re.MULTILINE)
+# "newgroup:*:ome.odisee|ome.odisee.*:verify-ome.odisee": the namespace and its channels
+PROTECTED = re.compile(r"^newgroup:\*:(\S+)\|\1\.\*:verify-", re.MULTILINE)
 PATHHOST = re.compile(r"^pathhost:\s*(\S+)", re.MULTILINE)
 
 
@@ -61,11 +62,18 @@ def check(group: str, description: str, protected: list[str]) -> None:
             "digits, '+', '-' or '_', separated by dots (such as ome.compsci.algo)"
         )
         raise NewgroupError(msg)
+    if any(part.isdigit() for part in group.split(".")):
+        msg = (
+            f"{group!r} has a part of only digits, which INN refuses: add a letter "
+            "(such as ome.math.y2026)"
+        )
+        raise NewgroupError(msg)
     for namespace in protected:
-        if group.startswith(namespace + "."):
+        if group == namespace or group.startswith(namespace + "."):
             msg = (
-                f"{namespace}.* is protected by the key of its library: create "
-                f"{group} with a newgroup signed by that library (tools/ome_control)"
+                f"{namespace} and {namespace}.* are protected by the key of its "
+                f"library: create {group} with a newgroup signed by that library "
+                "(tools/ome_control)"
             )
             raise NewgroupError(msg)
     if not description.strip() or len(description) > MAX_DESCRIPTION:
