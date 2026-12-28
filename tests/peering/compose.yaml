@@ -9,14 +9,18 @@ x-nntp-node: &nntp-node
     dockerfile: Dockerfile-nntp
   image: ome-nntp:peering-test
   stop_grace_period: 30s  # innd needs a few seconds to stop cleanly; Docker Desktop waits only 1 s
-  # Same hook as docker-compose.yml: preseed.sh creates the groups in local_newsgroups.
-  post_start:
-    - command: sh -c "/usr/local/bin/wait_for_tcp.sh 119 20 && /usr/local/bin/preseed.sh"
+
+# Same hook as docker-compose.yml: preseed.sh creates the groups in local_newsgroups.
+# node-a and node-b only: node-c is a node of deploy/compose.yaml, which has no preseed.sh,
+# whose actsync would copy every newsgroup of node-a. node-c gets them from seeding only.
+x-preseed: &preseed
+  - command: sh -c "/usr/local/bin/wait_for_tcp.sh 119 20 && /usr/local/bin/preseed.sh"
 
 services:
   node-a:
     <<: *nntp-node
     hostname: node-a
+    post_start: *preseed
     # The peer's fixed address, also while it is stopped: Docker's DNS forgets a stopped
     # container, and the host's search domain could then send the name to an outside server.
     extra_hosts:
@@ -40,6 +44,7 @@ services:
   node-b:
     <<: *nntp-node
     hostname: node-b
+    post_start: *preseed
     # See node-a: keep the peer's address while it is stopped.
     extra_hosts:
       - "node-a:172.30.0.11"
@@ -64,9 +69,6 @@ services:
     <<: *nntp-node
     profiles: [late]
     hostname: node-c
-    # Like a node of deploy/compose.yaml: no preseed.sh, whose actsync would copy every
-    # newsgroup of node-a. node-c must get its newsgroups from seeding only.
-    post_start: []
     extra_hosts:
       - "node-a:172.30.0.11"
     environment:
