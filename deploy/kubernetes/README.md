@@ -116,8 +116,8 @@ chmod 600 secrets/config.json
 - `hostname` is the DNS name of your node: your peers put the same name in their `config.json`, and
   your certificate is made for it (step 3).
 - `peers` stays empty for now. You add them in step 8.
-- `"tls": {"enabled": true}` is needed with the `tls/` layer. Leave out `tls.cert_dir`: the
-  certificates are mounted at the default place.
+- `"tls": {"enabled": true}` is needed with the `tls/` layer. Leave out `tls.cert_dir` and
+  `tls.port`: the layer mounts the certificates at the default place and only uses port 5119.
 - All fields: [Reference: the config file](../../INSTALL.md#reference-the-config-file).
 
 ## 3. Make a certificate
