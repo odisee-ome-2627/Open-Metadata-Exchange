@@ -3,12 +3,16 @@ The parts of seed_peers.py (#362) that need no INN: where each peer is reached, 
 articles go in each batch and in what order, and when a peer is due again.
 
 The sending itself (innxmit) is tested with real nodes in tests/peering/test_seeding.py.
+Here a fake innxmit stands in for a peer that stops answering.
 """
 
 import importlib.util
 import os
 import sys
+import time
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).parent.parent
 _spec = importlib.util.spec_from_file_location(
@@ -139,3 +143,51 @@ def test_a_peer_is_due_again_after_the_interval(tmp_path: Path) -> None:
 def test_a_broken_state_file_means_send_again(tmp_path: Path) -> None:
     (tmp_path / "b").write_text("not a time\n")
     assert seed_peers.is_due(Peer("b", "h", 119), now=1, interval=DAY, state=tmp_path)
+
+
+def fake_innxmit(tmp_path: Path) -> str:
+    """Hangs for a peer whose host starts with "silent", like a peer that stopped
+    answering; for any other peer it sends the batch (removes it), as innxmit does."""
+    script = tmp_path / "innxmit"
+    # innxmit -t SECONDS -P PORT HOST BATCH; exec, so the timeout stops the sleep too
+    script.write_text(
+        '#!/bin/sh\ncase "$5" in silent*) exec sleep 30 ;; esac\nrm -f "$6"\n'
+    )
+    script.chmod(0o755)
+    return str(script)
+
+
+def test_a_peer_that_stops_answering_is_given_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(seed_peers, "INNXMIT", fake_innxmit(tmp_path))
+    monkeypatch.setattr(seed_peers, "OUTGOING", tmp_path)
+    monkeypatch.setattr(seed_peers, "SEND_TIMEOUT", 1)
+    peer = Peer("widget", "silent.widget.example", 119)
+    assert not seed_peers.send(peer, ["ome/test/1"], "cards")
+    assert (
+        "widget (silent.widget.example:119) stopped answering"
+        in capsys.readouterr().err
+    )
+    assert not (tmp_path / "ome-seed-widget.cards").exists()
+
+
+def test_the_next_peer_gets_its_round_after_a_silent_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seed_peers, "newgroup_batch", list)
+    monkeypatch.setattr(seed_peers, "card_batch", lambda: ["ome/test/1"])
+    monkeypatch.setattr(seed_peers, "INNXMIT", fake_innxmit(tmp_path))
+    monkeypatch.setattr(seed_peers, "OUTGOING", tmp_path)
+    monkeypatch.setattr(seed_peers, "STATE", tmp_path / "state")
+    monkeypatch.setattr(seed_peers, "SEND_TIMEOUT", 1)
+    done: list[str] = []
+    monkeypatch.setattr(
+        seed_peers, "mark_done", lambda peer, _now: done.append(peer.name)
+    )
+    peers = [Peer("widget", "silent.widget.example", 119),
+             Peer("acme", "ome.acme.example", 119)]  # fmt: skip
+    start = time.monotonic()
+    assert not seed_peers.run(peers, 0, interval=None)
+    assert done == ["acme"]
+    assert time.monotonic() - start < 10, "acme waited for the silent peer"

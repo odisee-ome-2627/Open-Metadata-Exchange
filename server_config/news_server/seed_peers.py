@@ -50,6 +50,10 @@ STATE = Path("/var/lib/news/ome-seed")
 INNXMIT = "/usr/lib/news/bin/innxmit"
 NOT_CARDS = {"control", "junk"}  # Top folders of the spool that hold no cards
 CONNECT_TIMEOUT = 30  # seconds for innxmit to reach the peer
+# Seconds for one batch. innxmit has no timeout once it is connected, so a peer that
+# stops answering would hold up every other peer. A first round that hits the limit
+# still gets further next time: the peer refuses what it already has.
+SEND_TIMEOUT = 3600
 
 
 @dataclass(frozen=True)
@@ -127,9 +131,17 @@ def send(peer: Peer, lines: list[str], kind: str) -> bool:
         peer.host,
         str(batch),
     ]
-    result = subprocess.run(  # noqa: S603 - fixed program, arguments from innfeed.conf
-        command, capture_output=True, text=True, check=False
-    )
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed program, arguments from innfeed.conf
+            command, capture_output=True, text=True, check=False, timeout=SEND_TIMEOUT
+        )
+    except subprocess.TimeoutExpired:
+        batch.unlink(missing_ok=True)
+        log(
+            f"{peer.name} ({peer.host}:{peer.port}) stopped answering: gave up on the "
+            f"{kind} after {SEND_TIMEOUT} s, the next round tries again"
+        )
+        return False
     if batch.exists():
         batch.unlink()
         why = (
