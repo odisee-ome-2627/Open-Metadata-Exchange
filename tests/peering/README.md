@@ -32,6 +32,7 @@ entrypoint, peers in `config.json`) without the API or the frontend.
 | `test_seeding.py` | node-c joins late: node-a adds it as a peer and sends it the signed newsgroups and their cards, also after a first failed try; a newsgroup made by hand does not go, until node-c creates it and `ome-seed` sends again; nothing arrives twice (#362) |
 | `test_old_articles.py` | node-b offers node-a a card from 400 days ago, and a card that node-a refused before its newsgroup existed: node-a takes both, so a node that joins late can get them (#362) |
 | `test_stranger.py` | A container that is not a peer cannot feed, stream or post an article; a client that logs in can read and post |
+| `test_peer_channels.py` | `ome-newgroup` on one node creates a channel on both; a peer cannot create one outside `ome.` or in a namespace protected by a key, cannot make a channel moderated or remove one; the API user cannot create a channel (#506) |
 | `test_signed_newgroups.py` | A newgroup signed by a library creates the group on both nodes; unsigned, untrusted, changed or out-of-namespace messages, `rmgroup` and `checkgroups` change nothing; sending the newgroups again brings a missed group and restarts nothing; a wrong fingerprint stops the node |
 
 Each config is mounted as a Docker secret in `/run/secrets/`, and `OME_CONFIG` tells the
