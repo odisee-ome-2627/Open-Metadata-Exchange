@@ -169,8 +169,11 @@ def signed_article(
 
 
 def _check_group(signer: Signer, group: str) -> None:
-    if not group.startswith(signer.namespace + "."):
+    if group != signer.namespace and not group.startswith(signer.namespace + "."):
         msg = f"{group} is not in the namespace of {signer.name} ({signer.namespace}.*)"
+        raise ValueError(msg)
+    if any(part.isdigit() for part in group.split(".")):
+        msg = f"{group} has a part of only digits, which INN refuses"
         raise ValueError(msg)
 
 
