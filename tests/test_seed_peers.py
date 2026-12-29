@@ -86,8 +86,9 @@ def test_the_rendered_template_gives_the_peers() -> None:
         {"name": "widget", "dns_name": "ome.widget.example"},
         {"name": "acme", "dns_name": "ome.acme.example", "port": 1119},
     ]
-    plain = renderer.render(template, {"peers": peers})
-    tls = renderer.render(template, {"peers": peers, "tls": {"enabled": True}})
+    # TLS is the default; plain NNTP only when config.json turns it off (development).
+    plain = renderer.render(template, {"peers": peers, "tls": {"enabled": False}})
+    tls = renderer.render(template, {"peers": peers})
     assert seed_peers.read_peers(plain) == [
         Peer("widget", "ome.widget.example", 119),
         Peer("acme", "ome.acme.example", 1119),
