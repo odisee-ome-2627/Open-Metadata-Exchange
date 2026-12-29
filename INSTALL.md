@@ -561,6 +561,21 @@ From then on, every article reaches the other node within a few minutes. When a 
 reached, your node keeps the articles for it and sends them later. There is no need to post a
 test article: articles are never removed, so it would stay on every node of the network.
 
+**The articles from before.** Within a minute after the restart, your node also sends the new
+peer everything it already has: first the newsgroups, then their articles. It does that again
+for every peer once a day, so a newsgroup that the peer creates later still gets its older
+articles. The peer refuses what it already has, so nothing arrives twice. To send everything
+now, for example after the peer lost its data:
+
+```shell
+cd /opt/ome
+sudo docker compose exec nntp-server ome-seed PEER_NAME
+```
+
+`PEER_NAME` is the `name` of the peer in your `config.json`; without it, all peers. A
+newsgroup that was made by hand on your node (`ctlinnd newgroup`) does not reach the peer: its
+admin creates it too, and the next round brings its articles.
+
 ## Coming from a node without TLS
 
 Nodes installed before TLS became the default peered over plain NNTP on port 119. A node with
@@ -895,7 +910,7 @@ exist; they are added to this guide when partners need them.
 
 | Platform or tool | Status |
 |---|---|
-| **Kubernetes** | Experimental: tested on a local cluster only, the NNTP server only. See [deploy/kubernetes](deploy/kubernetes/README.md). |
+| **Kubernetes** | The NNTP server only, with TLS between peers. Tested on a bare-metal cluster. See [deploy/kubernetes](deploy/kubernetes/README.md). |
 | **NAS, Raspberry Pi** | Not supported yet: the images are for x86-64 only, and most NAS systems have no nftables for step 5. |
 | **Docker Desktop** (Windows, macOS) | For development only, not for a node that peers: see [README.md](README.md). |
 | **Ansible** | The Odisee OME team, which wrote this guide, configures its own nodes with Ansible. Not part of this repository yet. |
