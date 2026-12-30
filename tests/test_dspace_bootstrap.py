@@ -145,6 +145,24 @@ def test_empty_dspace_gets_admin_collection_and_deposit_account(
     assert fake.member_posts == [("text/uri-list", DEPOSIT["_links"]["self"]["href"])]
 
 
+def test_skip_admin_never_calls_docker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """--skip-admin, for a DSpace on a server, without our docker-compose.yml."""
+
+    def no_docker(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("--skip-admin must not run docker")
+
+    monkeypatch.setattr(dspace_bootstrap.subprocess, "run", no_docker)
+    fake = FakeDSpace(complete=False)
+    fake.admin_exists = True  # made in the container before the script ran
+    transport = httpx2.MockTransport(fake.handle)
+    with dspace_bootstrap.make_client(BASE, transport) as client:
+        creator = dspace_bootstrap.admin_creator(skip=True)
+        assert dspace_bootstrap.bootstrap(client, SETTINGS, creator) == COLLECTION
+    assert dspace_bootstrap.admin_creator(skip=False) is (
+        dspace_bootstrap.create_admin_in_container
+    )
+
+
 def test_second_run_changes_nothing() -> None:
     fake = FakeDSpace(complete=True)
     assert run(fake) == COLLECTION

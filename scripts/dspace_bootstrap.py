@@ -16,6 +16,10 @@ what exists before it creates anything. Prints the collection UUID and handle
 for `.env`. An existing deposit account keeps its password.
 
     uv run --env-file .env scripts/dspace_bootstrap.py
+
+For a DSpace on a server, without docker-compose.yml of this repository: create the
+admin in its container first, then run with --skip-admin and --url. The rest only uses
+the REST API.
 """
 
 import argparse
@@ -122,6 +126,14 @@ def create_admin_in_container(email: str, password: str) -> None:
         env={**os.environ, "OME_ADMIN_PASSWORD": password},
         stdout=sys.stderr,  # keep stdout for the two lines that go into .env
     )
+
+
+def admin_exists_already(_email: str, _password: str) -> None:
+    """--skip-admin: the admin was made in the container before this script ran."""
+
+
+def admin_creator(*, skip: bool) -> Callable[[str, str], None]:
+    return admin_exists_already if skip else create_admin_in_container
 
 
 def embedded(response: httpx2.Response, key: str) -> list[dict]:
@@ -236,8 +248,14 @@ def main() -> None:
     parser.add_argument(
         "--url",
         default=os.getenv("DSPACE_URL", DEFAULT_URL),
-        help="REST server of the DSpace in this compose project. The admin is"
-        " always created in its container, so do not point this elsewhere.",
+        help="REST server of DSpace. Without --skip-admin the admin is created in"
+        " the container of this compose project: add --skip-admin for another one.",
+    )
+    parser.add_argument(
+        "--skip-admin",
+        action="store_true",
+        help="the admin exists already (made in the container of a DSpace on a server:"
+        " /dspace/bin/dspace create-administrator)",
     )
     args = parser.parse_args()
     env = {
@@ -261,7 +279,7 @@ def main() -> None:
         collection=args.collection,
     )
     with make_client(args.url) as client:
-        collection = bootstrap(client, settings)
+        collection = bootstrap(client, settings, admin_creator(skip=args.skip_admin))
     print(f"DSPACE_COLLECTION_UUID={collection['uuid']}")
     print(f"DSPACE_COLLECTION_HANDLE={collection['handle']}")
 
