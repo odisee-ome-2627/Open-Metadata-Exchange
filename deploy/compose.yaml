@@ -2,8 +2,8 @@
 # For development (build from source, code mounted) use docker-compose.yml in the repository root.
 #
 # How to install a node: INSTALL.md. In short: copy this file to a folder on the server, write
-# config.json next to it, make the TLS certificate of the node in ./tls (step 4). Then, in that
-# folder:
+# config.json next to it, make the TLS certificate of the node in ./tls (step 4) and the secret of
+# the node database in ./ome_db_password (step 3). Then, in that folder:
 #   docker compose up -d
 #
 # Peers reach this node only over TLS (mutual TLS with pinned certificates, with stunnel), on one
@@ -97,8 +97,12 @@ services:
     command: ["uv", "run", "--env-file=.env", "fastapi", "run", "--host=0.0.0.0", "--port=8000", "server/main.py"]
     environment:
       INN_SERVER_NAME: nntp-server
+      # Saved cards and subscribed channels. No secret in the URL: the API reads it from the file.
+      OME_DATABASE_URL: postgresql://ome@ome-db:5432/ome
+      OME_DB_PASSWORD_FILE: /run/secrets/ome_db_password
     secrets:
       - ome_config
+      - ome_db_password
     # Not published on the host: the frontend passes /api/ on to it.
     networks:
       ome_net:
@@ -107,6 +111,37 @@ services:
       nntp-server:
         condition: service_healthy
         restart: true
+      # The API creates its tables at start, so the database must take connections first.
+      ome-db:
+        condition: service_healthy
+        restart: true
+    labels: *autoupdate
+    logging: *logging
+
+  ome-db:
+    # The node database (PostgreSQL), only for the API: no port on the host. The tag fixes the
+    # major version: a pull brings its security fixes, never a new major version, which would
+    # need a dump and restore.
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ome
+      POSTGRES_USER: ome
+      POSTGRES_PASSWORD_FILE: /run/secrets/ome_db_password
+    secrets:
+      - ome_db_password
+    volumes:
+      # See "Where the data is" in INSTALL.md.
+      - ome_pgdata:/var/lib/postgresql
+    networks:
+      ome_net:
+        # A fixed address like the others: Docker would otherwise give it the first free one,
+        # which may be the address of the API, and the API would not start.
+        ipv4_address: 172.21.0.5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ome -d ome"]
+      interval: 5s
+      retries: 20
     labels: *autoupdate
     logging: *logging
 
@@ -141,10 +176,14 @@ services:
 secrets:
   ome_config:
     file: ${OME_CONFIG:-./config.json}
+  ome_db_password:
+    # Made on the server at install (INSTALL.md, step 3); nobody types or sees it.
+    file: ./ome_db_password
 
 volumes:
   nntp-db:
   nntp-spool:
+  ome_pgdata:
 
 networks:
   ome_net:

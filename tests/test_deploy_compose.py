@@ -18,9 +18,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = REPO_ROOT / "deploy"
 COMPOSE_FILE = DEPLOY / "compose.yaml"
 TEST_CONFIG = REPO_ROOT / "tests" / "peering" / "node-a.json"  # No real credentials
-NODE_SERVICES = {"nntp-net", "nntp-server", "nntp-tls", "fastapi-server", "imls-react"}
+NODE_SERVICES = {
+    "nntp-net", "nntp-server", "nntp-tls", "fastapi-server", "ome-db", "imls-react",
+}  # fmt: skip
 # Only holds the network of the node, like the pause container of a pod.
 NETWORK_HOLDER = "nntp-net"
+# The node database: the official image, its major version fixed by the tag.
+DATABASE = "ome-db"
+DATABASE_IMAGE = "postgres:18"
 PAUSE_IMAGE = (
     "registry.k8s.io/pause:3.10.1"
     "@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c"
@@ -48,9 +53,10 @@ def test_only_published_images() -> None:
     services = compose_config()["services"]
     assert set(services) == NODE_SERVICES
     assert services[NETWORK_HOLDER]["image"] == PAUSE_IMAGE, "pinned by digest"
+    assert services[DATABASE]["image"] == DATABASE_IMAGE
     for name, service in services.items():
         assert "build" not in service, f"{name} builds an image"
-        if name == NETWORK_HOLDER:
+        if name in {NETWORK_HOLDER, DATABASE}:
             continue
         assert service["image"].startswith("ghcr.io/odisee-ome-2627/ome-"), name
         assert service["image"].endswith(":stable"), name
@@ -130,6 +136,47 @@ def test_the_certificates_are_mounted_read_only() -> None:
     assert tls["depends_on"]["nntp-server"]["condition"] == "service_healthy"
 
 
+def test_the_api_has_its_database() -> None:
+    """#503: saved cards and subscribed channels need PostgreSQL."""
+    services = compose_config()["services"]
+    api, database = services["fastapi-server"], services[DATABASE]
+    assert api["environment"]["OME_DATABASE_URL"] == "postgresql://ome@ome-db:5432/ome"
+    # The API creates its tables at start: it waits until the database is ready.
+    assert api["depends_on"][DATABASE]["condition"] == "service_healthy"
+    assert "pg_isready" in " ".join(database["healthcheck"]["test"])
+    # Kept in a volume, like the articles of INN.
+    assert [(v["source"], v["target"]) for v in database["volumes"]] == [
+        ("ome_pgdata", "/var/lib/postgresql")
+    ]
+    assert not database.get("ports"), "only the API may reach the database"
+
+
+def test_every_container_on_the_network_has_its_own_fixed_address() -> None:
+    """A container without one gets the first free address, maybe that of the API."""
+    services = compose_config()["services"]
+    addresses = [
+        service["networks"]["ome_net"]["ipv4_address"]
+        for service in services.values()
+        if "ome_net" in service.get("networks", {})
+    ]
+    assert len(addresses) == len(set(addresses)) == 4
+
+
+def test_the_database_secret_is_a_file_not_in_the_url() -> None:
+    config = compose_config()
+    secret = "ome_db_password"  # noqa: S105 - the name of the secret, not a value
+    assert config["secrets"][secret]["file"] == str(DEPLOY / secret)
+    api, database = config["services"]["fastapi-server"], config["services"][DATABASE]
+    for service in (api, database):
+        assert secret in [s["source"] for s in service["secrets"]]
+    assert api["environment"]["OME_DB_PASSWORD_FILE"] == f"/run/secrets/{secret}"
+    assert database["environment"]["POSTGRES_PASSWORD_FILE"] == f"/run/secrets/{secret}"
+    assert "POSTGRES_PASSWORD" not in database["environment"], "only the _FILE form"
+    # postgresql://USER@HOST: no secret between "//" and "@".
+    user, host = api["environment"]["OME_DATABASE_URL"].split("//", 1)[1].split("@", 1)
+    assert (user, host) == ("ome", "ome-db:5432/ome")
+
+
 def test_watchtower_only_with_the_autoupdate_profile() -> None:
     services = compose_config("--profile", "autoupdate")["services"]
     assert "watchtower" in services
@@ -139,6 +186,10 @@ def test_watchtower_only_with_the_autoupdate_profile() -> None:
         assert labels.get(WATCHTOWER_LABEL) == "true", f"{name} has no Watchtower label"
     # Updating the holder would take the network away from INN and stunnel.
     assert WATCHTOWER_LABEL not in services[NETWORK_HOLDER].get("labels", {})
+
+
+# The longest first, so a shorter name does not cut a longer one in two.
+SECRET_NAMES = ("postgres_password_file", "ome_db_password_file", "ome_db_password")
 
 
 def committed_deploy_files() -> list[str]:
@@ -163,4 +214,8 @@ def committed_deploy_files() -> list[str]:
 )
 def test_no_password_in_deploy(name: str) -> None:
     text = (REPO_ROOT / name).read_text(errors="replace").lower()
+    # Only the names of the database secret may appear: its file and the variables that
+    # point to that file. A password itself never does.
+    for allowed in SECRET_NAMES:
+        text = text.replace(allowed, "")
     assert "password" not in text, f"{name} mentions a password"
