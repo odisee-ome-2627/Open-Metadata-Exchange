@@ -4,7 +4,11 @@ name: promotion-guard
 # main → staging → production. Anything else into these branches fails.
 
 on:
-  pull_request:
+  # pull_request_target runs this file as it is on the target branch (staging or production),
+  # not the copy in the pull request. So a pull request that edits this file cannot weaken
+  # the check for itself. Safe here: no checkout, no code of the pull request runs, and the
+  # job only compares branch names, with no permissions.
+  pull_request_target: # zizmor: ignore[dangerous-triggers] (no checkout, no code of the PR runs)
     branches: [staging, production]
     # 'edited' re-runs the check when the base branch of an open PR is changed,
     # so a PR cannot pass as main → staging and then be retargeted to production.
