@@ -33,7 +33,8 @@ images, so the server needs no source code and builds nothing. To work on the co
 | A node that is running, and a new peer | [8. Add a peer](#8-add-a-peer) |
 | Your library's own channels | [Create a channel](#create-a-channel) |
 | Kubernetes, a NAS, Ansible, OpenTofu or cloud-init | [Other platforms and tools](#other-platforms-and-tools) |
-| Connecting your CMS, or working on the code | [CMS integration and development](#cms-integration-and-development) |
+| Connecting your CMS | [Backend](#backend) (the plugin) and [Frontend](#frontend) (the script for your pages) |
+| A DSpace repository to test with (development only) | [DSpace test repository](#dspace-test-repository-development-only) |
 
 ## 0. What you need
 
