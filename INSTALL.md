@@ -186,14 +186,22 @@ sudo chmod 600 config.json
 `chmod 600` lets only root read the file, because it holds the passwords. For the same reason,
 never paste `config.json` in an e-mail, a chat or an issue.
 
+The node also keeps its own database (PostgreSQL), for the cards your library saves and the
+channels it follows. Make its secret the same way, generated on the server:
+
+```shell
+sudo sh -c 'openssl rand -hex 32 > ome_db_password'
+sudo chmod 600 ome_db_password
+```
+
 Check it:
 
 ```shell
 sudo ls -l /opt/ome
 ```
 
-You should see `-rw------- 1 root root` in front of `config.json`. If a value in `config.json` is
-wrong, the node says which one when it starts (step 6), and does not start.
+You should see `-rw------- 1 root root` in front of `config.json` and of `ome_db_password`. If a
+value in `config.json` is wrong, the node says which one when it starts (step 6), and does not start.
 
 ## 4. Make the certificate of your node
 
@@ -608,6 +616,10 @@ image. The articles stay. Read the release notes first: they say when a release 
 A node installed before TLS became the default: see
 [Coming from a node without TLS](#coming-from-a-node-without-tls) first.
 
+A node installed before the node database was in `compose.yaml`: download the new `compose.yaml`
+(step 2) and make `ome_db_password` (step 3) before `up -d`. Without that file, `docker compose`
+stops with an error that names it. The articles stay; the database starts empty.
+
 To stay on one release instead of following `stable`, put it in a file `.env` next to
 `compose.yaml`, such as `OME_VERSION=2026.11.25`. See [Settings](#settings).
 
@@ -618,21 +630,22 @@ and it does not check who published an image.
 
 ## Where the data is
 
-INN keeps its data in two Docker volumes, so a new image or `docker compose down` keeps it:
+The node keeps its data in three Docker volumes, so a new image or `docker compose down` keeps it:
 
 | Volume       | Folder in the container | What is in it                                                   |
 |--------------|-------------------------|-----------------------------------------------------------------|
 | `nntp-db`    | `/var/lib/news`         | The newsgroups (`active`) and the history of every article      |
 | `nntp-spool` | `/var/spool/news`       | The articles, their overview, and the backlog for unreachable peers |
+| `ome_pgdata` | `/var/lib/postgresql`   | The node database: the cards your library saved and the channels it follows. Never shared with peers |
 
 INN never removes an article of a newsgroup (`expire.ctl`). 100,000 metadata cards take about 1 GB.
 
 The config is not in a volume: it is made again from `config.json` at every start. Keep a copy
-of `config.json` and of the folder `tls` in a safe place: together they are all you need to
-rebuild the node. Without `tls/own.key`, a rebuilt node needs a new certificate, and every peer
+of `config.json`, `ome_db_password` and the folder `tls` in a safe place: together they are all you
+need to rebuild the node. Without `tls/own.key`, a rebuilt node needs a new certificate, and every peer
 has to pin it again (step 8). The copy holds secrets: keep it where only you can read it.
 
-`docker compose down --volumes` deletes all articles. To keep the data in a folder of your own
+`docker compose down --volumes` deletes all articles and the node database. To keep the data in a folder of your own
 (for example on a NAS), use a host folder instead, such as `./data/nntp-db:/var/lib/news`:
 an empty folder is filled at the first start.
 
@@ -692,14 +705,15 @@ channels the library subscribes to. FastAPI opens it at start and applies the SQ
 `server/migrations/` that are new. Without `OME_DATABASE_URL` FastAPI starts
 without it.
 
-`docker-compose.yml` in the root starts this database. `deploy/compose.yaml` does not have it yet, so
-a node installed with the steps above runs without it.
+Both `deploy/compose.yaml` (production) and `docker-compose.yml` in the root (development) start
+this database.
 
 Its password is the Docker secret `ome_db_password`, a file next to
-`config.json` that is never in git. Create it once:
+`config.json` that is never in git. On a production node, step 3 makes it. For development, create
+it once in the root of the repository:
 
 ```sh
-openssl rand -base64 24 > ome_db_password
+openssl rand -hex 32 > ome_db_password
 ```
 
 ```sh
