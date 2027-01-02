@@ -23,8 +23,17 @@ The guide uses [`deploy/compose.yaml`](deploy/compose.yaml): the node runs from 
 images, so the server needs no source code and builds nothing. To work on the code of OME, see
 [README.md](README.md) instead (`docker-compose.yml` in the root is for development only).
 
-Other platforms (Kubernetes, a NAS) and tools (Ansible, OpenTofu, cloud-init) are in
-[Other platforms and tools](#other-platforms-and-tools).
+## Where to start
+
+| Your situation | Go to |
+|---|---|
+| A new node, on an empty server | [Step 0](#0-what-you-need) to [step 8](#8-add-a-peer), in order |
+| A node that runs without TLS (installed before release 2026.12.29) | [Coming from a node without TLS](#coming-from-a-node-without-tls) |
+| A node with TLS that needs a new release | [Update the node](#update-the-node) |
+| A node that is running, and a new peer | [8. Add a peer](#8-add-a-peer) |
+| Your library's own channels | [Create a channel](#create-a-channel) |
+| Kubernetes, a NAS, Ansible, OpenTofu or cloud-init | [Other platforms and tools](#other-platforms-and-tools) |
+| Connecting your CMS, or working on the code | [CMS integration and development](#cms-integration-and-development) |
 
 ## 0. What you need
 
