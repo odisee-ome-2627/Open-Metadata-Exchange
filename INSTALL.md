@@ -400,11 +400,11 @@ certificate) or step 8 (the certificate of a peer), and start the node again the
 
    ```shell
    curl -s -o /dev/null -w "%{http_code}\n" http://localhost/imls/
-   curl -s http://localhost/api/list; echo
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost/api/imls/v2/explore-oer-exchange/
    ```
 
-   You should see `200`, and then a list of newsgroups between `[` and `]`, with at least
-   `local.general` and `local.test`: INN makes those two itself.
+   You should see `200` twice. The second one is the Explore page of the API: it reads the
+   channels from INN, so a `200` means the website, the API and INN all work.
 
 2. **The TLS port is closed for strangers, and port 119 is not open.** Test from a computer
    **outside** your server that is not one of your peers, such as your own laptop.
@@ -441,6 +441,10 @@ certificate) or step 8 (the certificate of a peer), and start the node again the
 
    `YOU` is your user on the server. Keep that SSH session open and browse to
    `http://localhost:8080/imls/`.
+
+   At a cloud provider where SSH goes through the provider (port 22 not open to the internet), use
+   its tunnel instead, with the same `-L 8080:localhost:80`. On Google Cloud:
+   `gcloud compute ssh YOUR_VM --zone YOUR_ZONE --tunnel-through-iap -- -L 8080:localhost:80`.
 
 ## 8. Add a peer
 
@@ -581,17 +585,61 @@ admin creates it too, and the next round brings its articles.
 Nodes installed before TLS became the default peered over plain NNTP on port 119. A node with
 TLS cannot peer with a node without, so agree on a moment with your peers and switch together.
 
-1. Make the certificate of your node (step 4), and exchange certificates with each peer
+1. Keep a copy of the two files you are about to change, so you can always go back:
+
+   ```shell
+   cd /opt/ome
+   sudo cp -p compose.yaml compose.yaml.before-tls
+   sudo cp -p config.json config.json.before-tls
+   ```
+
+2. Make the certificate of your node (step 4), and exchange certificates with each peer
    (step 8, part 1).
-2. In `/etc/nftables/ome-nntp-peers.nft`, replace `dport 119` by `dport 5119` (twice), and load
-   it: `sudo nft -c -f /etc/nftables/ome-nntp-peers.nft && sudo systemctl reload ome-nntp-firewall`.
+3. In `/etc/nftables/ome-nntp-peers.nft`, replace `dport 119` by `dport 5119` (twice), and load
+   it:
+
+   ```shell
+   sudo nft -c -f /etc/nftables/ome-nntp-peers.nft && sudo systemctl reload ome-nntp-firewall
+   sudo nft list table inet ome_nntp | grep dport
+   ```
+
+   You should see `dport 5119` twice. Still `119`? Then the file was not saved, or not loaded.
    At a cloud provider or on a router: open 5119 for your peers instead of 119.
-3. Remove `OME_NNTP_PORT` from `/opt/ome/.env`, if it is there, and `"port"` and `"incoming_ip"`
-   from the peers in `config.json`: with TLS they are not used. A `"tls"` block with
-   `"enabled": false` must go too.
-4. Download the new `compose.yaml` (step 2) and start the node:
-   `sudo docker compose up -d --remove-orphans`.
-5. Check the node (step 7) and the connection to each peer (step 8, part 5).
+4. Remove what TLS does not use:
+   - `OME_NNTP_PORT` from `/opt/ome/.env`, if that file exists;
+   - `"port"` and `"incoming_ip"` from each peer in `config.json`, so that a peer only keeps
+     `"name"` and `"dns_name"`;
+   - a `"tls"` block with `"enabled": false`, if there is one.
+
+   For example, this peer:
+
+   ```json
+   {"name": "acme", "dns_name": "ome.acme.example", "port": 119, "incoming_ip": "203.0.113.7"}
+   ```
+
+   becomes:
+
+   ```json
+   {"name": "acme", "dns_name": "ome.acme.example"}
+   ```
+
+   Has your node none of these, for example because it has no peers yet? Then nothing changes.
+5. Download the new `compose.yaml` into the same folder, download the new images, and start the
+   node:
+
+   ```shell
+   cd /opt/ome
+   sudo curl -fsSLO https://raw.githubusercontent.com/ISKME/Open-Metadata-Exchange/main/deploy/compose.yaml
+   sudo docker compose pull
+   sudo docker compose up -d --remove-orphans
+   ```
+
+   Run the `curl` in `/opt/ome`: it saves the file in the folder you are in. And do not skip
+   `pull`: `up` only downloads images that are not on the server yet, so without it the node
+   keeps the old NNTP, API and frontend images next to the new TLS container.
+6. Check the node (step 7) and the connection to each peer (step 8, part 5).
+   `sudo docker compose ps` shows five containers now: `nntp-net`, `nntp-server`, `nntp-tls`,
+   `fastapi-server` and `imls-react`.
 
 ## Update the node
 
