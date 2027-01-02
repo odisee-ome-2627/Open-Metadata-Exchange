@@ -195,3 +195,20 @@ After a manual release, run **Actions → promote-images** with the same version
 4. Set the release title to the tag name.
 5. Click **Generate release notes**.
 6. Click **Publish release**.
+
+### Promote to staging and production (fork only)
+
+The fork `odisee-ome-2627/Open-Metadata-Exchange` has two more branches, one per environment:
+`main` → `staging` → `production`. A push to one of them makes CI publish the three images
+with the name of the branch as tag (`ome-nntp:staging`, `ome-api:staging`, ...). Our servers
+follow that tag.
+
+1. Open a pull request from `main` into `staging`. Only this direction, and `staging` into
+   `production`, is allowed: `promotion-guard.yml` fails for any other pair of branches, and
+   that check is required by the ruleset `environment-branches`.
+2. Two approvals, then merge (a merge commit; the ruleset allows nothing else).
+3. Check that **Actions → publish-images** on `staging` is green, and that the three images
+   have the new `staging` tag.
+4. Update the staging servers (ome-infra) and run the peering test there.
+5. When staging works, open a pull request from `staging` into `production` and repeat
+   steps 2 to 4.
